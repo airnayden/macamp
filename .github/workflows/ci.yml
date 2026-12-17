@@ -210,6 +210,11 @@ jobs:
       - name: Tuist generate (headless)
         run: tuist generate --no-open
 
+      # AIChatE2EUITests' MCP scenario spawns this stdio server from
+      # AIConnectorKit/.build/debug; nothing else builds it.
+      - name: Build the MCP fixture server
+        run: swift build --package-path AIConnectorKit --product MCPFixtureServer
+
       - name: Run UITest smoke (entitlement-free signing override)
         run: |
           set -o pipefail
@@ -218,11 +223,33 @@ jobs:
             -scheme macampMac \
             -destination 'platform=macOS,arch=arm64' \
             -only-testing:macampMacUITests \
+            -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_ENTITLEMENTS= \
             | xcbeautify
+
+      # The result bundle holds each failure's screenshot; the crash reports and
+      # a last screen grab show what a run left behind on the runner.
+      - name: Collect UI test diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/uitest-diagnostics"
+          find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports \
+            -iname '*macamp*' -exec cp {} "$RUNNER_TEMP/uitest-diagnostics/" \; 2>/dev/null || true
+          screencapture -x "$RUNNER_TEMP/uitest-diagnostics/screen-at-end.png" || true
+
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uitest-results
+          path: |
+            ${{ runner.temp }}/UITests.xcresult
+            ${{ runner.temp }}/uitest-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ---------------------------------------------------------------------------
   # build-ios — generate the Xcode workspace and test the iOS app (macampiOS)
