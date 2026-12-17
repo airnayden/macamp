@@ -90,9 +90,14 @@ private extension ProfilesUITests {
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "profiles toggle should be reachable")
         toggle.click()
         closeSettingsWindow()
+        // With only Guest on file, switching profiles on opens the picker straight
+        // away (Req 2), over the player bar: either one proves the switch took. The
+        // avatar itself is asserted once the picker is dismissed.
+        let enabled = NSPredicate { _, _ in self.profileButton.exists || self.overlay.exists }
         XCTAssertTrue(
-            profileButton.waitForExistence(timeout: 15),
-            "avatar button must appear once profiles are enabled"
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: nil)], timeout: 15)
+                == .completed,
+            "the avatar button or the profile picker must appear once profiles are enabled"
         )
     }
 

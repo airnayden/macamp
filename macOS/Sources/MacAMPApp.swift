@@ -37,7 +37,7 @@ struct MacAMPApp: App {
         TextEditingKeyMonitor.shared.start()
         // Seeded through `State(initialValue:)` so the updater's delegate reads the
         // very same settings object the Preferences window edits.
-        let settings = AppSettings()
+        let settings = AppSettings(defaults: Self.settingsDefaults())
         _settings = State(initialValue: settings)
         let delegate = SparkleUpdaterDelegate(settings: settings)
         let controller = SPUStandardUpdaterController(
@@ -120,6 +120,16 @@ struct MacAMPApp: App {
             Image(systemName: "music.note")
         }
         .menuBarExtraStyle(.window)
+    }
+
+    /// `.standard`, except under XCUITest: there settings live in the run's throwaway
+    /// suite with every other preference, so what one test switches on in Settings
+    /// cannot leak into the next test, or into the developer's own MacAMP settings.
+    private static func settingsDefaults() -> UserDefaults {
+        #if DEBUG
+            if let suite = SidebarSelectionStore.uiTestDefaults() { return suite }
+        #endif
+        return .standard
     }
 
     @MainActor

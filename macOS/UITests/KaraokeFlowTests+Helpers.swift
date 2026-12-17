@@ -139,9 +139,8 @@ extension KaraokeFlowTests {
         if legacyCachedFixture {
             app.launchEnvironment["UITEST_KARAOKE_LEGACY_CACHED"] = "1"
         }
-        // Force karaoke + profiles OFF and cache-pruning ON at launch regardless of any value a
-        // prior REAL run persisted in `.standard` (AppSettings reads `.standard`, not the throwaway
-        // suite). NSArgumentDomain shadows the initial read without writing disk; the in-memory
+        // Pin karaoke + profiles OFF and cache-pruning ON at launch, whatever the defaults say.
+        // NSArgumentDomain shadows the initial read without writing disk; the in-memory
         // @Observable value still flips when the UI toggles it during the session.
         app.launchArguments += [
             "-com.example.macamp.settings.karaokeEnabled", "NO",

@@ -35,14 +35,9 @@ final class AIChatE2EUITests: XCTestCase {
     var runID: String!
 
     static let intelligenceKey = "com.example.macamp.settings.ai.intelligenceEnabled"
-    /// The app's own defaults domain — NOT this test process's.
-    static let applicationDomain = "si.macamp.MacAMP"
-    static let mcpServersDefaultsKey = "com.example.macamp.settings.ai.mcp.servers"
-    static let mcpConsentDefaultsKey = "com.example.macamp.settings.ai.mcp.consentedServerIds"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        Self.resetMCPConfiguration()
         let identifier = UUID().uuidString
         runID = identifier
         seedPath = (NSTemporaryDirectory() as NSString)
@@ -58,43 +53,9 @@ final class AIChatE2EUITests: XCTestCase {
     override func tearDownWithError() throws {
         app?.terminate()
         app = nil
-        Self.resetMCPConfiguration()
         if let seedPath { try? FileManager.default.removeItem(atPath: seedPath) }
         if let audioPath { try? FileManager.default.removeItem(atPath: audioPath) }
         if let runID { UserDefaults().removePersistentDomain(forName: "com.example.macamp.uitest.\(runID)") }
-    }
-
-    /// Drops any MCP server this suite configured, before AND after every test.
-    ///
-    /// REQUIRED, and the reason is a real gap in the hermetic seam rather than a
-    /// nicety: `AppEnvironment.liveForUITesting` hands its throwaway `UserDefaults`
-    /// suite to `ProfileService`, but `AppSettings` — which owns `mcpServers` and
-    /// `mcpConsentedServerIDs` — keeps reading the app's REAL
-    /// `com.example.macamp` domain. So a scenario that adds a server writes it into
-    /// the developer's own preferences and it survives the run. Measured: five
-    /// duplicate `fixture` servers accumulated across five executions, and the
-    /// consent record from the FIRST of them made every later run's disclosure
-    /// correctly not appear — which is what failed this scenario, not the product.
-    /// `synchronize()` and the re-read are both load-bearing: `cfprefsd` caches the
-    /// app's domain, and the app FLUSHES its own copy as it quits — so a removal that
-    /// is not forced through and then confirmed can be resurrected under the next
-    /// launch, which is precisely how a stale consent record made this scenario fail
-    /// intermittently after the first fix.
-    static func resetMCPConfiguration() {
-        for _ in 0 ..< 20 {
-            guard let defaults = UserDefaults(suiteName: applicationDomain) else { return }
-            defaults.removeObject(forKey: mcpServersDefaultsKey)
-            defaults.removeObject(forKey: mcpConsentDefaultsKey)
-            defaults.synchronize()
-            let fresh = UserDefaults(suiteName: applicationDomain)
-            fresh?.synchronize()
-            if fresh?.object(forKey: mcpServersDefaultsKey) == nil,
-               fresh?.object(forKey: mcpConsentDefaultsKey) == nil
-            {
-                return
-            }
-            Thread.sleep(forTimeInterval: 0.25)
-        }
     }
 }
 

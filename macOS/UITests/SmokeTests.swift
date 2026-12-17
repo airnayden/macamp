@@ -2,15 +2,27 @@ import XCTest
 
 final class SmokeTests: XCTestCase {
     private var app: XCUIApplication!
+    private var seedPath: String!
+    private var runID: String!
 
+    /// Seeded like every other suite, so it runs against a throwaway library and
+    /// defaults rather than whatever the machine's own MacAMP has stored.
     override func setUpWithError() throws {
         continueAfterFailure = false
+        let identifier = UUID().uuidString
+        runID = identifier
+        seedPath = (NSTemporaryDirectory() as NSString).appendingPathComponent("macamp-smoke-uitest-\(identifier)")
         app = XCUIApplication()
+        app.launchEnvironment["UITEST_SEED_PATH"] = seedPath
+        app.launchEnvironment["UITEST_RUN_ID"] = identifier
         app.launch()
     }
 
     override func tearDownWithError() throws {
+        app?.terminate()
         app = nil
+        if let seedPath { try? FileManager.default.removeItem(atPath: seedPath) }
+        if let runID { UserDefaults().removePersistentDomain(forName: "com.example.macamp.uitest.\(runID)") }
     }
 
     func testAppLaunchesMainWindowExists() {

@@ -86,9 +86,7 @@ extension AssistantFlowTests {
     }
 
     func submitRequest(_ text: String) {
-        let field = element("assistant.promptField")
-        field.click()
-        field.typeText(text)
+        app.typeIntoAssistantPrompt(text)
         element("assistant.submitButton").click()
     }
 

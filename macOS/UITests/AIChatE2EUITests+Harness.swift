@@ -79,11 +79,8 @@ extension AIChatE2EUITests {
         let add = element("intelligence.mcp.addButton")
         XCTAssertTrue(add.waitForExistence(timeout: 30), "the MCP section should offer an add button")
         // The rows this test did NOT create, so the switch it drives afterwards is
-        // provably its own. `firstMatch` on the identifier prefix is NOT good enough:
-        // `AppSettings` persists MCP servers in the app's REAL defaults domain (see
-        // `resetMCPConfiguration`), so a leftover row from an earlier run can sit
-        // first — and because that row is already CONSENTED, toggling it correctly
-        // raises no disclosure and the scenario fails against working software.
+        // provably its own. Each run starts from its own empty defaults suite, so
+        // there should be none; the subtraction keeps the test honest if one appears.
         let existing = toggleIdentifiers()
         add.click()
         type(command, into: "intelligence.mcp.edit.commandField")

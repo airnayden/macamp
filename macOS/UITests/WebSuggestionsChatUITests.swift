@@ -235,39 +235,9 @@ private extension WebSuggestionsChatUITests {
     }
 
     func submitChat(_ text: String) {
-        type(text, into: "assistant.promptField", focusVia: "assistant.submitButton")
+        app.typeIntoAssistantPrompt(text)
         element("assistant.submitButton").click()
     }
-
-    /// Types into a field that cannot be focused by pointing at it — measured and
-    /// recorded by `AIChatE2EUITests+Harness`: the assistant's prompt field is
-    /// reachable only by clicking its key-view-loop SUCCESSOR and stepping back.
-    func type(_ text: String, into identifier: String, focusVia successor: String) {
-        let field = element(identifier)
-        XCTAssertTrue(field.waitForExistence(timeout: 60), "\(identifier) should be on screen")
-        for attempt in 0 ..< Self.focusAttempts {
-            if attempt > 0 {
-                app.typeKey("a", modifierFlags: .command)
-                app.typeKey(.delete, modifierFlags: [])
-            }
-            field.click()
-            let neighbour = element(successor)
-            if neighbour.exists {
-                neighbour.click()
-                app.typeKey(.tab, modifierFlags: .shift)
-            }
-            app.typeText(text)
-            if waitUntil("\(identifier) carries the typed text", timeout: 3, {
-                (field.value as? String)?.contains(text) == true
-            }) {
-                return
-            }
-        }
-        attachAccessibilityTree(named: "type-failure-\(identifier)")
-        XCTFail("\(identifier) never accepted the typed text")
-    }
-
-    static let focusAttempts = 8
 }
 
 // MARK: - Queries and waiting
@@ -315,13 +285,6 @@ private extension WebSuggestionsChatUITests {
 
     func snap(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    func attachAccessibilityTree(named name: String) {
-        let attachment = XCTAttachment(string: app.debugDescription)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
