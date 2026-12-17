@@ -26,8 +26,9 @@ final class StatsPageUITests: XCTestCase {
     /// this proves the drag really reached the constraint rather than nudging.
     private static let minimumWindowWidth: CGFloat = 900
 
-    /// Far wider than any screen, so the resize drag always lands on the clamp.
-    private static let oversizedDragDistance: CGFloat = 1600
+    /// Where the resize drag aims: well under the 880 pt minimum, so it always ends
+    /// on the clamp, and still on screen.
+    private static let dragTargetWidth: CGFloat = 500
 
     override func tearDownWithError() throws {
         app?.terminate()
@@ -52,7 +53,7 @@ final class StatsPageUITests: XCTestCase {
         for (index, segment) in segments.enumerated() {
             segment.click()
             XCTAssertTrue(
-                wait(segment, "isSelected == true"),
+                waitUntilSelected(segment),
                 "clicking period segment \(index) should select it"
             )
             snap("stats-window-\(index)")
@@ -99,8 +100,13 @@ final class StatsPageUITests: XCTestCase {
         launch(lifetimePlayCounts: false)
         openStats()
 
+        // `StateView` combines its title and message into ONE accessibility element,
+        // whose value reads "No Stats Yet, Play…": it starts with the title.
+        let emptyState = app.descendants(matching: .any).matching(
+            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "No Stats Yet", "No Stats Yet")
+        ).firstMatch
         XCTAssertTrue(
-            app.staticTexts["No Stats Yet"].waitForExistence(timeout: 30),
+            emptyState.waitForExistence(timeout: 30),
             "an untouched library should show the whole-page empty state"
         )
         XCTAssertFalse(element("stats.hourChart").exists, "there is no clock to draw without plays")
@@ -176,12 +182,18 @@ private extension StatsPageUITests {
         return radios.isEmpty ? filter.buttons.allElementsBoundByIndex : radios
     }
 
-    /// Drags the window's bottom-right corner far to the left so AppKit clamps the
-    /// frame at `minWidth`. XCUITest has no direct resize API.
+    /// Drags the window's bottom-right corner to the left, past `minWidth`, so AppKit
+    /// clamps the frame there. XCUITest has no direct resize API.
+    ///
+    /// Pressed 2 pt INSIDE the corner, as `SettingsWindowTests` does: the exact corner
+    /// lies outside the window's resize area. The drag stays on screen (a CI display is
+    /// 1024 pt wide), ending well left of where the clamp stops the edge.
     func shrinkWindowToMinimumWidth() {
-        let corner = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
-        let target = corner.withOffset(CGVector(dx: -Self.oversizedDragDistance, dy: 0))
-        corner.press(forDuration: 0.4, thenDragTo: target)
+        let window = app.windows.firstMatch
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
+            .withOffset(CGVector(dx: -2, dy: -2))
+        let overshoot = window.frame.width - Self.dragTargetWidth
+        corner.press(forDuration: 0.4, thenDragTo: corner.withOffset(CGVector(dx: -overshoot, dy: 0)))
     }
 
     func waitForWindowWidth(atMost limit: CGFloat, timeout: TimeInterval = 15) -> Bool {
@@ -191,11 +203,19 @@ private extension StatsPageUITests {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
-    func wait(_ element: XCUIElement, _ predicateFormat: String, timeout: TimeInterval = 10) -> Bool {
-        let expectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: predicateFormat),
-            object: element
-        )
+    /// A segment of a macOS segmented control is an AX radio button, which reports
+    /// its state through its VALUE (1 when chosen); `isSelected` stays false.
+    func waitUntilSelected(_ segment: XCUIElement, timeout: TimeInterval = 10) -> Bool {
+        let chosen = NSPredicate { _, _ in
+            if segment.isSelected { return true }
+            switch segment.value {
+            case let number as Int: return number == 1
+            case let flag as Bool: return flag
+            case let text as String: return text == "1"
+            default: return false
+            }
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: chosen, object: nil)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 

@@ -89,10 +89,11 @@ private extension ProfilesUITests {
         let toggle = element("preferences.profiles.toggle")
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "profiles toggle should be reachable")
         toggle.click()
-        closeSettingsWindow()
         // With only Guest on file, switching profiles on opens the picker straight
-        // away (Req 2), over the player bar: either one proves the switch took. The
-        // avatar itself is asserted once the picker is dismissed.
+        // away (Req 2) and brings the main window in front of Settings, so Settings
+        // is left open behind it rather than closed. Either the picker or the avatar
+        // proves the switch took; the avatar itself is asserted once the picker is
+        // dismissed.
         let enabled = NSPredicate { _, _ in self.profileButton.exists || self.overlay.exists }
         XCTAssertTrue(
             XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: nil)], timeout: 15)
@@ -175,10 +176,11 @@ private extension ProfilesUITests {
         XCTAssertTrue(wait(overlay, "exists == false", timeout: 15), "overlay should dismiss after switching to Guest")
 
         selectSidebarRow("favourites")
-        XCTAssertTrue(
-            app.staticTexts["No Favourites"].waitForExistence(timeout: 15),
-            "Guest's favourites should be empty"
-        )
+        // `StateView` combines title and message into one element: match its start.
+        let emptyFavourites = app.descendants(matching: .any).matching(
+            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "No Favourites", "No Favourites")
+        ).firstMatch
+        XCTAssertTrue(emptyFavourites.waitForExistence(timeout: 15), "Guest's favourites should be empty")
         XCTAssertFalse(
             app.staticTexts[fixtureTrack].exists,
             "a track favourited by Alex must not appear for Guest"
@@ -226,17 +228,15 @@ private extension ProfilesUITests {
         app.selectSettingsSection("profiles")
     }
 
-    /// Closes the Settings window without any focus/title assumptions: locate the
-    /// window that hosts the profiles toggle and click its standard close button.
+    /// Closes the Settings window without any focus/title assumptions: the window
+    /// that hosts the profiles toggle, found by QUERY. Elements from
+    /// `allElementsBoundByIndex` re-resolve by position when used, so a window that
+    /// came to the front in between (as the main window does when profiles are
+    /// switched on) would take the click instead.
     func closeSettingsWindow() {
-        for window in app.windows.allElementsBoundByIndex {
-            let toggle = window.descendants(matching: .any)
-                .matching(identifier: "preferences.profiles.toggle").firstMatch
-            if toggle.exists {
-                window.buttons[XCUIIdentifierCloseWindow].firstMatch.click()
-                return
-            }
-        }
+        let settings = app.windows.containing(.any, identifier: "preferences.profiles.toggle").firstMatch
+        guard settings.exists else { return }
+        settings.buttons[XCUIIdentifierCloseWindow].firstMatch.click()
     }
 
     func ensureOverlayOpen() {

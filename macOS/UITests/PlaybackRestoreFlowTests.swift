@@ -49,8 +49,13 @@ final class PlaybackRestoreFlowTests: XCTestCase {
 
         let identity = app.descendants(matching: .any).matching(identifier: "player.identity").firstMatch
         XCTAssertTrue(identity.waitForExistence(timeout: 30), "the relaunched player bar should exist")
+        // The identity is a pair of combined elements (title, artist) that carry
+        // their text in the LABEL; there is no child static text to find.
+        let restoredTitle = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ AND label == %@", "player.identity", "Aurora Anthem")
+        ).firstMatch
         XCTAssertTrue(
-            identity.staticTexts["Aurora Anthem"].waitForExistence(timeout: 10),
+            restoredTitle.waitForExistence(timeout: 10),
             "the relaunched player bar should show the last-played track"
         )
         XCTAssertTrue(app.buttons["Play"].exists, "restored playback should remain paused")

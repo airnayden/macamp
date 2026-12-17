@@ -33,10 +33,11 @@ extension KaraokeFlowTests {
         expect(track, "the rendered track should be listed in the Karaoke ready list")
         track.rightClick()
 
-        expect(
-            firstElement(labelContaining: removeKaraokeVersionLabel),
-            "the ready-list context menu should offer the Remove Karaoke Version action"
-        )
+        // A menu item carries its text as TITLE with an empty label, so the label
+        // search the rest of this suite uses cannot see it.
+        let removeItem = app.menuItems
+            .matching(NSPredicate(format: "title CONTAINS %@", removeKaraokeVersionLabel)).firstMatch
+        expect(removeItem, "the ready-list context menu should offer the Remove Karaoke Version action")
         snapshot("07-ready-list-remove-menu")
     }
 }
