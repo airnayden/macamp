@@ -175,6 +175,33 @@ struct PlaylistImportExportViewModelTests {
         #expect(model.isBusy == false)
     }
 
+    // MARK: - File read: encodings other players write
+
+    @Test(arguments: [
+        String.Encoding.utf16LittleEndian, .utf16BigEndian, .utf16, .utf8, .windowsCP1252,
+    ])
+    func importPlaylistDecodesFileEncoding(_ encoding: String.Encoding) async throws {
+        let database = try AppDatabase.makeEmpty()
+        let trackRepository = TrackRepository(database)
+        let path = "/Music/Caf\u{E9} \u{2013} Live.flac"
+        _ = try trackRepository.insert(makeTrackRecord(filePath: path, title: "Live"))
+        let model = makeModel(database)
+        let directory = try makeTemporaryDirectory("macamp-import-encoding")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("Mixed.m3u")
+        // A UTF-16 file without its byte-order mark still has to be recognised,
+        // so the mark is written only by `.utf16` (which always emits one).
+        let text = "#EXTM3U\r\n#EXTINF:-1,Live\r\n\(path)\r\n"
+        let data = try #require(text.data(using: encoding))
+        try data.write(to: source)
+
+        let outcome = try await model.importPlaylist(from: source)
+
+        #expect(outcome.unresolved.isEmpty, "encoding \(encoding) left \(outcome.unresolved.map(\.rawPath))")
+        #expect(outcome.resolvedCount == 1)
+        #expect(try await filePaths(database, playlistId: outcome.playlistId) == [path])
+    }
+
     private func makeTemporaryDirectory(_ prefix: String) throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(prefix)-\(UUID().uuidString)", isDirectory: true)

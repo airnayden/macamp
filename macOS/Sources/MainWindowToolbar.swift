@@ -45,7 +45,9 @@ extension MainWindowView {
 
             if destination == .fixed(.playlists) {
                 MacAMPToolbarButton(icon: "square.and.arrow.down", help: MacAMPStrings.helpImportPlaylist) {
-                    showImportPlaylist = true
+                    PlaylistImportFlow.start(in: environment) {
+                        importError = String(localized: MacAMPStrings.playlistImportFailed)
+                    }
                 }
                 MacAMPToolbarButton(icon: "plus", help: MacAMPStrings.helpNewPlaylist) {
                     newItemName = ""

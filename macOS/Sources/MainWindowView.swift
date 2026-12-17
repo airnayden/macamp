@@ -30,7 +30,6 @@ struct MainWindowView: View {
     /// until the LAST animation completes, not the first.
     @State var paneTransitionCount = 0
     @State var showNewPlaylistSheet = false
-    @State var showImportPlaylist = false
     @State var importError: String?
     @State var newItemName = ""
 
@@ -183,13 +182,6 @@ struct MainWindowView: View {
             ) { name in
                 Task { try? await environment.playlists.createPlaylist(named: name) }
             }
-        }
-        .fileImporter(
-            isPresented: $showImportPlaylist,
-            allowedContentTypes: [.json, .plainText],
-            allowsMultipleSelection: false
-        ) { result in
-            handlePlaylistImport(result)
         }
         .alert(Text(MacAMPStrings.helpImportPlaylist), isPresented: Binding(
             get: { importError != nil },

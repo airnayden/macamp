@@ -77,17 +77,38 @@ enum PlaylistParser {
         return entries
     }
 
+    /// The filesystem path a `file:` URI names: percent-decoded, a `localhost` host
+    /// dropped, the run of leading slashes collapsed to one. Anything else (a plain
+    /// path, or a stream URL that simply will not resolve) comes back unchanged.
+    ///
+    /// Decoded by hand rather than through `URL`, for two reasons. `URL` rewrites a
+    /// path's Unicode normalization, and the library matches on exact bytes. And
+    /// players write sloppy URIs (unescaped spaces, `#` and `%` in names, `file:/x`),
+    /// which `URL(string:)` either rejects or splits into a query and fragment.
     static func locationPath(_ location: String) -> String {
-        guard location.hasPrefix("file://") else {
+        guard let scheme = location.range(of: "file:", options: [.anchored, .caseInsensitive]) else {
             return location
         }
-        return URL(string: location)?.path ?? location
+        var remainder = location[scheme.upperBound...]
+        if let host = remainder.range(of: "//localhost/", options: [.anchored, .caseInsensitive]) {
+            remainder = remainder[remainder.index(before: host.upperBound)...]
+        }
+        let decoded = remainder.removingPercentEncoding ?? String(remainder)
+        guard let firstNonSlash = decoded.firstIndex(where: { $0 != "/" }) else {
+            return "/"
+        }
+        return decoded.hasPrefix("/") ? "/" + decoded[firstNonSlash...] : decoded
     }
 
-    /// Splits on `\n` after normalizing CRLF, so line numbers track the source file
-    /// exactly (a Windows `\r\n` counts as one line, not two).
+    /// Splits into lines, so line numbers track the source file exactly: a Windows
+    /// `\r\n` is one line, and a classic-Mac `\r` (what Music.app's M3U export
+    /// writes) is a line break rather than part of one long line.
     private static func numberedLines(_ contents: String) -> [String] {
-        contents.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        let text = contents.hasPrefix("\u{FEFF}") ? String(contents.dropFirst()) : contents
+        return text
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .components(separatedBy: "\n")
     }
 }
 
@@ -201,18 +222,71 @@ private struct JSPFExtension: Codable {
 // MARK: - Path & title resolution
 
 extension PlaylistFileIO {
-    /// Resolves a raw playlist path to an absolute, standardized library path:
-    /// absolute paths pass through; relative paths resolve against `basePath`.
-    static func normalizedPath(_ rawPath: String, basePath: String) -> String {
-        let trimmed = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
-        let url: URL
-        if trimmed.hasPrefix("/") {
-            url = URL(fileURLWithPath: trimmed)
-        } else {
-            let base = URL(fileURLWithPath: basePath, isDirectory: true)
-            url = URL(fileURLWithPath: trimmed, relativeTo: base)
+    /// Every absolute path the library might hold a raw playlist entry under, most
+    /// literal first: `file:` URIs decode to their path, absolute paths pass
+    /// through, relative paths resolve against `basePath`. The first candidate keeps
+    /// the entry's own Unicode normalization and is what an unresolved entry reports.
+    ///
+    /// `track.filePath` is matched byte for byte, but the scanner stores each path in
+    /// whatever Unicode normalization the volume holds it in (APFS keeps the creating
+    /// app's, usually NFC; HFS+ forces NFD), and a playlist from another player or
+    /// machine may use the other. So the NFC and NFD forms follow the literal one.
+    /// Then, only for an entry containing `\`, the same with `\` read as a separator:
+    /// foobar2000 and Winamp write relative Windows paths, but `\` is a legal
+    /// character in a macOS filename, so the literal reading is always tried first.
+    static func candidatePaths(_ rawPath: String, basePath: String) -> [String] {
+        let location = PlaylistParser.locationPath(rawPath.trimmingCharacters(in: .whitespacesAndNewlines))
+        var spellings = [standardizedPath(location, basePath: basePath)]
+        if location.contains("\\") {
+            let forwardSlashed = location.replacingOccurrences(of: "\\", with: "/")
+            spellings.append(standardizedPath(forwardSlashed, basePath: basePath))
         }
-        return url.standardizedFileURL.path
+        // Deduplicated on bytes: Swift's `==` treats NFC and NFD as equal.
+        var seen = Set<[UInt8]>()
+        var candidates: [String] = []
+        for spelling in spellings {
+            let forms = [
+                spelling,
+                spelling.precomposedStringWithCanonicalMapping,
+                spelling.decomposedStringWithCanonicalMapping,
+            ]
+            for form in forms where seen.insert(Array(form.utf8)).inserted {
+                candidates.append(form)
+            }
+        }
+        return candidates
+    }
+
+    /// `realpath(3)` of `path`, or nil when nothing exists there. Symlinks are
+    /// resolved and every component comes back as the volume stores it (its case
+    /// and Unicode normalization), which is exactly what a scan of a library folder
+    /// records: library roots are canonicalized with `realpath` too.
+    static func realPath(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else {
+            return nil
+        }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    /// Joins a relative `path` onto `basePath` and drops `.`, `..` and empty
+    /// components. Purely lexical, and deliberately not `URL`-based:
+    /// `URL(fileURLWithPath:)` rewrites the path to NFD, so a library path the
+    /// scanner stored as NFC could never match.
+    static func standardizedPath(_ path: String, basePath: String) -> String {
+        let absolute = path.hasPrefix("/") ? path : basePath + "/" + path
+        var components: [Substring] = []
+        for component in absolute.split(separator: "/") {
+            switch component {
+            case ".":
+                continue
+            case "..":
+                _ = components.popLast()
+            default:
+                components.append(component)
+            }
+        }
+        return "/" + components.joined(separator: "/")
     }
 
     static func outputPath(

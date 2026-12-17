@@ -5,7 +5,9 @@
 // playlist and imports a file; a row's context menu renames, deletes (membership
 // only — the tracks stay in the library), and exports. All file IO runs off the
 // main actor in ``PlaylistImportExportViewModel``; entries that don't resolve to a
-// library track are surfaced in a sheet, never silently dropped.
+// library track are surfaced in a sheet, never silently dropped. The sheet follows
+// the model's state rather than this view's, so an import started from the
+// main-window toolbar (``PlaylistImportFlow``) reports here too.
 import DesignSystem
 import Persistence
 import SwiftUI
@@ -18,7 +20,6 @@ struct PlaylistsView: View {
 
     @State private var sheet: PlaylistSheet?
     @State private var exportRequest: ExportRequest?
-    @State private var showUnresolved = false
     @State private var importFailed = false
     @State private var selectedPlaylist: PlaylistRecord?
 
@@ -33,7 +34,7 @@ struct PlaylistsView: View {
         .accessibilityIdentifier("playlists.view")
         .sheet(item: $sheet, content: sheetContent)
         .sheet(item: $exportRequest, content: exportSheet)
-        .sheet(isPresented: $showUnresolved, content: unresolvedSheet)
+        .sheet(isPresented: showsUnresolved, content: unresolvedSheet)
         .alert(Text(MacAMPStrings.playlistImportFailedTitle), isPresented: $importFailed) {
             Button(role: .cancel) {} label: { Text(MacAMPStrings.playlistImportDone) }
         } message: {
@@ -192,11 +193,19 @@ private extension PlaylistsView {
             .designTokens(tokens)
     }
 
+    /// Up while the latest import has unresolved entries; dismissing forgets them.
+    var showsUnresolved: Binding<Bool> {
+        let importer = environment.playlistImportExport
+        return Binding(
+            get: { !importer.unresolved.isEmpty },
+            set: { if !$0 { importer.clearUnresolved() } }
+        )
+    }
+
     func unresolvedSheet() -> some View {
-        PlaylistUnresolvedSheet(entries: environment.playlistImportExport.unresolved) {
-            environment.playlistImportExport.clearUnresolved()
-        }
-        .designTokens(tokens)
+        PlaylistUnresolvedSheet()
+            .environment(environment)
+            .designTokens(tokens)
     }
 }
 
@@ -204,21 +213,7 @@ private extension PlaylistsView {
 
 private extension PlaylistsView {
     func startImport() {
-        guard let url = PlaylistFilePanels.chooseImportFile() else { return }
-        Task {
-            let didAccess = url.startAccessingSecurityScopedResource()
-            defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
-            do {
-                _ = try await environment.playlistImportExport.importPlaylist(
-                    from: url,
-                    profileId: environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-                )
-                await reload()
-                showUnresolved = !environment.playlistImportExport.unresolved.isEmpty
-            } catch {
-                importFailed = true
-            }
-        }
+        PlaylistImportFlow.start(in: environment) { importFailed = true }
     }
 
     func create(named name: String) {
@@ -241,10 +236,6 @@ private extension PlaylistsView {
             _ = try? await model.deletePlaylist(id: playlistId)
             try? await model.loadInitialPlaylists()
         }
-    }
-
-    func reload() async {
-        try? await model.loadInitialPlaylists()
     }
 
     func paginate(_ item: PlaylistWithTrackCount) {

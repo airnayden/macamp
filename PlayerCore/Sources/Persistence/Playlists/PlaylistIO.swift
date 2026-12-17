@@ -31,11 +31,17 @@ public struct UnresolvedPlaylistEntry: Sendable, Equatable {
     public let lineNumber: Int
     public let rawPath: String
     public let resolvedPath: String
+    /// The real path of the file the entry names when that file exists, so it
+    /// is only missing from the library; nil when there is no such file. Spelled
+    /// as `realpath(3)` spells it (symlinks resolved, the volume's own case and
+    /// Unicode normalization), which is how a library-folder scan records it.
+    public let onDiskPath: String?
 
-    public init(lineNumber: Int, rawPath: String, resolvedPath: String) {
+    public init(lineNumber: Int, rawPath: String, resolvedPath: String, onDiskPath: String? = nil) {
         self.lineNumber = lineNumber
         self.rawPath = rawPath
         self.resolvedPath = resolvedPath
+        self.onDiskPath = onDiskPath
     }
 }
 
@@ -104,18 +110,38 @@ public struct PlaylistFileIO: PlaylistIO {
         var unresolved: [UnresolvedPlaylistEntry] = []
 
         for entry in parsed {
-            let resolvedPath = Self.normalizedPath(entry.rawPath, basePath: basePath)
-            if let track = try trackRepository.fetchTrack(filePath: resolvedPath) {
+            let candidates = Self.candidatePaths(entry.rawPath, basePath: basePath)
+            if let track = try firstTrack(at: candidates) {
                 tracks.append(track)
-            } else {
-                unresolved.append(UnresolvedPlaylistEntry(
-                    lineNumber: entry.lineNumber,
-                    rawPath: entry.rawPath,
-                    resolvedPath: resolvedPath
-                ))
+                continue
             }
+            // Only now touch the disk: the library holds a scanned file under its
+            // real path, which an entry can miss by a symlink, letter case, or a
+            // folder whose Unicode normalization differs from the file name's.
+            let onDiskPath = candidates.lazy.compactMap(Self.realPath).first
+            if let onDiskPath, let track = try trackRepository.fetchTrack(filePath: onDiskPath) {
+                tracks.append(track)
+                continue
+            }
+            unresolved.append(UnresolvedPlaylistEntry(
+                lineNumber: entry.lineNumber,
+                rawPath: entry.rawPath,
+                resolvedPath: candidates.first ?? entry.rawPath,
+                onDiskPath: onDiskPath
+            ))
         }
         return PlaylistImportResult(tracks: tracks, unresolved: unresolved)
+    }
+
+    /// The library track at the first of `paths` that has one. An ASCII entry has a
+    /// single candidate, so the extra lookups cost only entries that need them.
+    private func firstTrack(at paths: [String]) throws -> TrackRecord? {
+        for path in paths {
+            if let track = try trackRepository.fetchTrack(filePath: path) {
+                return track
+            }
+        }
+        return nil
     }
 
     public func exportPlaylist(

@@ -56218,6 +56218,60 @@
         }
       }
     },
+    "app.playlists.import.addedToLibrary": {
+      "comment": "Toast confirming every remaining playlist file was added to the library and the playlist",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавено в библиотеката"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zur Mediathek hinzugefügt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to library"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añadido a la biblioteca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouté à la bibliothèque"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aggiunto alla libreria"
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Added to library"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавлено в медиатеку"
+          }
+        }
+      }
+    },
     "app.playlists.import.done": {
       "comment": "Button that dismisses the unresolved-entries summary",
       "extractionState": "manual",
@@ -56358,6 +56412,330 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Ошибка импорта"
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.addFailed": {
+      "comment": "Shown under the unmatched-entries list when adding the playlist's files to the library failed for some",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Някои файлове не можаха да бъдат добавени. Може да са повредени или във формат, който MacAMP не може да чете."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Einige Dateien konnten nicht hinzugefügt werden. Sie sind möglicherweise beschädigt oder in einem Format, das MacAMP nicht lesen kann."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn't be added. They may be damaged or in a format MacAMP can't read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se han podido añadir algunos archivos. Puede que estén dañados o en un formato que MacAMP no puede leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Certains fichiers n’ont pas pu être ajoutés. Ils sont peut-être endommagés ou dans un format que MacAMP ne sait pas lire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Non è stato possibile aggiungere alcuni file. Potrebbero essere danneggiati o in un formato che MacAMP non sa leggere."
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Some files couldn't be added. They may be damaged or in a format MacAMP can't read."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Не удалось добавить некоторые файлы. Возможно, они повреждены или в формате, который MacAMP не может прочитать."
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.addFiles": {
+      "comment": "Button that adds the playlist's files found on this Mac to the library and the new playlist",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавяне в библиотеката"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zur Mediathek hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Library"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añadir a la biblioteca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouter à la bibliothèque"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aggiungi alla libreria"
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Add to Library"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавить в медиатеку"
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.addFolders": {
+      "comment": "Button that adds the folders holding the playlist's files as library folders",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавяне на ^[%lld папка](inflect: true)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "^[%lld Ordner](inflect: true) hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add ^[%lld Folder](inflect: true)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añadir ^[%lld carpeta](inflect: true)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouter ^[%lld dossier](inflect: true)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aggiungi ^[%lld cartella](inflect: true)"
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Add ^[%lld Folder](inflect: true)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавить ^[%lld папку](inflect: true)"
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.addFolders.help": {
+      "comment": "Tooltip for the button that adds the folders holding the playlist's files as library folders",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавя папките с тези файлове в библиотеката ви заедно с всичко останало в тях и ги поддържа актуални."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fügt die Ordner dieser Dateien samt ihrem übrigen Inhalt zu deiner Mediathek hinzu und hält sie aktuell."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the folders these files are in to your library, with everything else in them, and keeps them up to date."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añade a tu biblioteca las carpetas que contienen estos archivos, con todo lo demás que haya en ellas, y las mantiene al día."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajoute à votre bibliothèque les dossiers contenant ces fichiers, avec tout leur contenu, et les tient à jour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aggiunge alla libreria le cartelle che contengono questi file, con tutto il resto del loro contenuto, e le mantiene aggiornate."
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Adds the folders these files are in to your library, with everything else in them, and keeps them up to date."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавляет в медиатеку папки с этими файлами вместе со всем их содержимым и следит за их обновлением."
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.addable": {
+      "comment": "Under the unmatched-entries list: how many of those files exist on this Mac and can be added",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Можете да добавите ^[%lld файл](inflect: true) от този Mac в библиотеката си."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du kannst ^[%lld Datei](inflect: true) von diesem Mac zu deiner Mediathek hinzufügen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add ^[%lld file](inflect: true) from this Mac to your library."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Puedes añadir ^[%lld archivo](inflect: true) de este Mac a tu biblioteca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous pouvez ajouter ^[%lld fichier](inflect: true) de ce Mac à votre bibliothèque."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Puoi aggiungere ^[%lld file](inflect: true) di questo Mac alla libreria."
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "You can add ^[%lld file](inflect: true) from this Mac to your library."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Можно добавить в медиатеку ^[%lld файл](inflect: true) с этого Mac."
+          }
+        }
+      }
+    },
+    "app.playlists.import.unresolved.adding": {
+      "comment": "Progress label while the playlist's files are being added to the library",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавяне в библиотеката…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wird zur Mediathek hinzugefügt …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding to library…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añadiendo a la biblioteca…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajout à la bibliothèque…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aggiunta alla libreria…"
+          }
+        },
+        "pseudo": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Adding to library…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Добавление в медиатеку…"
           }
         }
       }

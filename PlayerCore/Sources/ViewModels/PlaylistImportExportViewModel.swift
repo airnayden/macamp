@@ -60,14 +60,20 @@ public enum PlaylistImportExportError: Error, Equatable {
 public final class PlaylistImportExportViewModel {
     /// Entries from the most recent import whose path did not resolve to a track.
     /// Drives the "could not be found" sheet; cleared by ``clearUnresolved()``.
-    public private(set) var unresolved: [UnresolvedPlaylistEntry] = []
+    public internal(set) var unresolved: [UnresolvedPlaylistEntry] = []
     /// The playlist created by the most recent successful import, if any.
     public private(set) var lastImportedPlaylistId: Int64?
     /// `true` while an import/export operation is in flight (UI can disable input).
-    public private(set) var isBusy = false
+    public internal(set) var isBusy = false
+    /// Real paths that an add to the library scanned but that still match no track
+    /// (damaged or unreadable files), so the sheet stops offering to add them.
+    public internal(set) var failedAdditionPaths: Set<String> = []
+    /// The most recent import, kept until ``clearUnresolved()`` so its entries can
+    /// be matched again once missing files join the library.
+    @ObservationIgnored var importContext: ImportContext?
 
-    @ObservationIgnored private let playlistIO: any PlaylistIO
-    @ObservationIgnored private let repository: any PlaylistRepositoryProviding
+    @ObservationIgnored let playlistIO: any PlaylistIO
+    @ObservationIgnored let repository: any PlaylistRepositoryProviding
     @ObservationIgnored private let pageSize: Int
 
     /// Creates the model over an injected ``PlaylistIO`` + playlist repository.
@@ -90,6 +96,8 @@ public final class PlaylistImportExportViewModel {
     /// import-summary sheet).
     public func clearUnresolved() {
         unresolved = []
+        failedAdditionPaths = []
+        importContext = nil
     }
 }
 
@@ -188,12 +196,13 @@ public extension PlaylistImportExportViewModel {
         let importer = playlistIO
         isBusy = true
         defer { isBusy = false }
-        let result = try await Task.detached {
+        let (contents, result) = try await Task.detached {
             let contents = try Self.readContents(of: url)
-            return try importer.importPlaylist(contents: contents, format: format, basePath: basePath)
+            return try (contents, importer.importPlaylist(contents: contents, format: format, basePath: basePath))
         }.value
         let playlistName = name ?? url.deletingPathExtension().lastPathComponent
-        return try await finishImport(result, named: playlistName, profileId: profileId)
+        let source = ImportSource(contents: contents, format: format, basePath: basePath)
+        return try await finishImport(result, from: source, named: playlistName, profileId: profileId)
     }
 
     /// Imports a playlist from in-memory `contents` (the tested, file-free path).
@@ -212,7 +221,8 @@ public extension PlaylistImportExportViewModel {
         let result = try await Task.detached {
             try importer.importPlaylist(contents: contents, format: format, basePath: basePath)
         }.value
-        return try await finishImport(result, named: name, profileId: profileId)
+        let source = ImportSource(contents: contents, format: format, basePath: basePath)
+        return try await finishImport(result, from: source, named: name, profileId: profileId)
     }
 }
 
@@ -223,11 +233,18 @@ private extension PlaylistImportExportViewModel {
     /// the unresolved entries + new playlist id.
     func finishImport(
         _ result: PlaylistImportResult,
+        from source: ImportSource,
         named name: String,
         profileId: Int64
     ) async throws -> ImportOutcome {
         let playlistId = try await createPlaylist(named: name, from: result.tracks, profileId: profileId)
         unresolved = result.unresolved
+        failedAdditionPaths = []
+        importContext = ImportContext(
+            source: source,
+            playlistId: playlistId,
+            trackIds: result.tracks.compactMap(\.id)
+        )
         lastImportedPlaylistId = playlistId
         return ImportOutcome(
             playlistId: playlistId,
@@ -359,18 +376,6 @@ private extension PlaylistImportExportViewModel {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let base = cleaned.isEmpty ? "playlist" : cleaned
         return "\(base).\(fileExtension(for: format))"
-    }
-
-    /// Reads a file as text, tolerating non-UTF-8 (legacy m3u) via Latin-1.
-    nonisolated static func readContents(of url: URL) throws -> String {
-        let data = try Data(contentsOf: url)
-        if let utf8 = String(data: data, encoding: .utf8) {
-            return utf8
-        }
-        if let latin1 = String(data: data, encoding: .isoLatin1) {
-            return latin1
-        }
-        throw PlaylistImportExportError.unreadableFile
     }
 
     /// The deepest directory shared by all `paths` (or nil if they share only the

@@ -102,4 +102,52 @@ extension MacAMPStrings {
         defaultValue: "Playlist exported",
         comment: "Toast confirming an exported playlist file was written"
     )
+
+    // MARK: Import: adding files that are on disk but not in the library
+
+    static func playlistUnresolvedAddable(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.playlists.import.unresolved.addable",
+            defaultValue: "You can add ^[\(count) file](inflect: true) from this Mac to your library.",
+            comment: "Under the unmatched-entries list: how many of those files exist on this Mac and can be added"
+        )
+    }
+
+    static let playlistUnresolvedAddFiles = LocalizedStringResource(
+        "app.playlists.import.unresolved.addFiles",
+        defaultValue: "Add to Library",
+        comment: "Button that adds the playlist's files found on this Mac to the library and the new playlist"
+    )
+
+    static func playlistUnresolvedAddFolders(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.playlists.import.unresolved.addFolders",
+            defaultValue: "Add ^[\(count) Folder](inflect: true)",
+            comment: "Button that adds the folders holding the playlist's files as library folders"
+        )
+    }
+
+    static let playlistUnresolvedAddFoldersHelp = LocalizedStringResource(
+        "app.playlists.import.unresolved.addFolders.help",
+        defaultValue: "Adds the folders these files are in to your library, with everything else in them, and keeps them up to date.",
+        comment: "Tooltip for the button that adds the folders holding the playlist's files as library folders"
+    )
+
+    static let playlistUnresolvedAdding = LocalizedStringResource(
+        "app.playlists.import.unresolved.adding",
+        defaultValue: "Adding to library…",
+        comment: "Progress label while the playlist's files are being added to the library"
+    )
+
+    static let playlistUnresolvedAddFailed = LocalizedStringResource(
+        "app.playlists.import.unresolved.addFailed",
+        defaultValue: "Some files couldn't be added. They may be damaged or in a format MacAMP can't read.",
+        comment: "Shown under the unmatched-entries list when adding the playlist's files to the library failed for some"
+    )
+
+    static let playlistAddedToLibrary = LocalizedStringResource(
+        "app.playlists.import.addedToLibrary",
+        defaultValue: "Added to library",
+        comment: "Toast confirming every remaining playlist file was added to the library and the playlist"
+    )
 }

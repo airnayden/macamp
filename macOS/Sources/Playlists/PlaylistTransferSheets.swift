@@ -1,5 +1,5 @@
-// PlaylistTransferSheets — the export-options sheet and the post-import
-// "unresolved entries" summary for the macOS playlists pane.
+// PlaylistTransferSheets — the export-options sheet for the macOS playlists pane.
+// (The post-import "unresolved entries" summary is `PlaylistUnresolvedSheet`.)
 import DesignSystem
 import os
 import Persistence
@@ -122,49 +122,4 @@ struct PlaylistExportSheet: View {
     }
 
     private static let log = Logger(subsystem: "si.macamp.MacAMP", category: "playlist-export")
-}
-
-/// Lists imported entries that matched no library track, so an import never
-/// silently drops anything.
-struct PlaylistUnresolvedSheet: View {
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.dismiss) private var dismiss
-
-    let entries: [UnresolvedPlaylistEntry]
-    let onDone: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            Text(MacAMPStrings.playlistUnresolvedTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            Text(MacAMPStrings.playlistUnresolvedMessage)
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            List(entries, id: \.lineNumber) { entry in
-                HStack(spacing: tokens.spacing.small) {
-                    Text(verbatim: "\(entry.lineNumber)")
-                        .font(tokens.typography.timecode.font)
-                        .monospacedDigit()
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                    Text(verbatim: entry.rawPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                }
-            }
-            .frame(minHeight: 180)
-            HStack {
-                Spacer()
-                Button { onDone(); dismiss() } label: {
-                    Text(MacAMPStrings.playlistImportDone)
-                }
-                .keyboardShortcut(.defaultAction)
-                .pointingHandCursor()
-            }
-        }
-        .padding(tokens.spacing.large)
-        .frame(width: 440)
-    }
 }

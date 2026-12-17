@@ -1,7 +1,8 @@
-// MainWindowActions — the drop-import, folder-refresh and playlist-import
-// behaviour behind ``MainWindowView``. Split out (like LibraryBrowserActions) to
-// keep the view file under the SwiftLint length budget; the members are internal
-// (not private) because the view's body invokes them.
+// MainWindowActions — the drop-import and folder-refresh behaviour behind
+// ``MainWindowView`` (a toolbar playlist import runs ``PlaylistImportFlow``).
+// Split out (like LibraryBrowserActions) to keep the view file under the SwiftLint
+// length budget; the members are internal (not private) because the view's body
+// invokes them.
 import Persistence
 import Services
 import SwiftUI
@@ -53,30 +54,5 @@ extension MainWindowView {
     func removeFolder(rootId: Int64) {
         guard let path = environment.libraryFolders.sidebar.path(forId: rootId) else { return }
         environment.libraryAccess.removeRoot(matchingPath: path)
-    }
-
-    func handlePlaylistImport(_ result: Result<[URL], any Error>) {
-        switch result {
-        case let .success(urls):
-            guard let url = urls.first else { return }
-            do {
-                let data = try Data(contentsOf: url)
-                _ = try JSONSerialization.jsonObject(with: data)
-                Task {
-                    do {
-                        try await environment.playlistImportExport.importPlaylist(
-                            from: url,
-                            profileId: environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-                        )
-                    } catch {
-                        importError = error.localizedDescription
-                    }
-                }
-            } catch {
-                importError = String(localized: MacAMPStrings.playlistImportFailed)
-            }
-        case let .failure(error):
-            importError = error.localizedDescription
-        }
     }
 }
