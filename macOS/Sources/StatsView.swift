@@ -70,6 +70,7 @@ struct StatsView: View {
                 title: StatsPanelStrings.emptyTitle,
                 message: StatsPanelStrings.emptyMessage
             )
+            .accessibilityIdentifier("stats.emptyState")
             .frame(maxWidth: .infinity)
         } else {
             windowGroup

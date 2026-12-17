@@ -100,13 +100,8 @@ final class StatsPageUITests: XCTestCase {
         launch(lifetimePlayCounts: false)
         openStats()
 
-        // `StateView` combines its title and message into ONE accessibility element,
-        // whose value reads "No Stats Yet, Play…": it starts with the title.
-        let emptyState = app.descendants(matching: .any).matching(
-            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "No Stats Yet", "No Stats Yet")
-        ).firstMatch
         XCTAssertTrue(
-            emptyState.waitForExistence(timeout: 30),
+            element("stats.emptyState").waitForExistence(timeout: 30),
             "an untouched library should show the whole-page empty state"
         )
         XCTAssertFalse(element("stats.hourChart").exists, "there is no clock to draw without plays")

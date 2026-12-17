@@ -87,6 +87,7 @@ private extension FavouritesView {
                 title: FavouritesStrings.emptyTitle,
                 message: FavouritesStrings.emptyMessage
             )
+            .accessibilityIdentifier("favourites.emptyState")
             .synthwaveEmptyBackground()
         }
     }

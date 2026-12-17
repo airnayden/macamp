@@ -29,6 +29,7 @@ struct PINPromptView: View {
                 Text(ProfileStrings.pinError)
                     .font(tokens.typography.caption.font)
                     .foregroundStyle(tokens.colors.danger.resolve(scheme))
+                    .accessibilityIdentifier("profiles.pinError")
             }
             buttons
         }
@@ -105,7 +106,9 @@ struct PINPromptView: View {
     private func sanitize(_ newValue: String) {
         let filtered = String(newValue.filter { $0.isLetter || $0.isNumber }.prefix(boxCount))
         if filtered != pin { pin = filtered }
-        if showError { showError = false }
+        // A failed attempt empties the field itself; only the next keystroke
+        // dismisses the message, or it would vanish before it could be read.
+        if showError, !filtered.isEmpty { showError = false }
     }
 
     private func submit() {

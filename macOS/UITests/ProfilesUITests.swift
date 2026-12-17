@@ -140,12 +140,13 @@ private extension ProfilesUITests {
         XCTAssertTrue(wait(unlock, "isEnabled == true"), "Unlock should enable once four digits are entered")
         unlock.click()
         XCTAssertTrue(
-            app.staticTexts["Incorrect PIN. Try again."].waitForExistence(timeout: 15),
+            element("profiles.pinError").waitForExistence(timeout: 15),
             "a wrong PIN must surface the error message"
         )
         // The prompt clears the field after a failed attempt; observing Unlock
         // becoming disabled is the deterministic signal that the clear completed.
         XCTAssertTrue(wait(unlock, "isEnabled == false"), "the field should clear after a wrong PIN")
+        XCTAssertTrue(element("profiles.pinError").exists, "the message must outlast the field clearing")
 
         // Correct PIN: the overlay dismisses and Alex becomes active.
         typeIntoPINPrompt(pinField, "1234")
@@ -176,11 +177,10 @@ private extension ProfilesUITests {
         XCTAssertTrue(wait(overlay, "exists == false", timeout: 15), "overlay should dismiss after switching to Guest")
 
         selectSidebarRow("favourites")
-        // `StateView` combines title and message into one element: match its start.
-        let emptyFavourites = app.descendants(matching: .any).matching(
-            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "No Favourites", "No Favourites")
-        ).firstMatch
-        XCTAssertTrue(emptyFavourites.waitForExistence(timeout: 15), "Guest's favourites should be empty")
+        XCTAssertTrue(
+            element("favourites.emptyState").waitForExistence(timeout: 15),
+            "Guest's favourites should be empty"
+        )
         XCTAssertFalse(
             app.staticTexts[fixtureTrack].exists,
             "a track favourited by Alex must not appear for Guest"
