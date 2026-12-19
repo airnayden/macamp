@@ -62,6 +62,30 @@ struct LibraryFolderCoordinatorTests {
         #expect(harness.toast.activeToast?.text == String(localized: FileAccessStrings.folderRemoved("Remove")))
     }
 
+    @Test("refresh with no folders clears tracks whose files are gone, and keeps the rest")
+    func refreshWithoutFoldersSweepsGoneTracks() async throws {
+        let harness = try LibraryFolderHarness()
+        let keptFolder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macamp-sweep-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: keptFolder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: keptFolder) }
+        try Data().write(to: keptFolder.appendingPathComponent("Still Here.mp3"))
+        try harness.insertTrack(root: keptFolder, title: "Still Here")
+        try harness.insertTrack(root: URL(fileURLWithPath: "/Gone-\(UUID().uuidString)"), title: "Deleted Download")
+
+        // A projection never touches the disk, so nothing is swept yet.
+        harness.coordinator.refreshProfileScope()
+        await harness.coordinator.waitForIdle()
+        #expect(try harness.track(title: "Deleted Download") != nil)
+
+        harness.coordinator.refreshLibrary()
+        await harness.coordinator.waitForIdle()
+
+        #expect(harness.access.roots.isEmpty)
+        #expect(try harness.track(title: "Deleted Download") == nil)
+        #expect(try harness.track(title: "Still Here")?.availability == .present)
+    }
+
     @Test("profile rescope reloads access roots and refreshes the shared sidebar model")
     func profileRescopeRefreshesFolderOwnership() async throws {
         let harness = try LibraryFolderHarness(initialRoots: [URL(fileURLWithPath: "/Music/Guest")])

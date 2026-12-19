@@ -146,7 +146,8 @@ public final class LibraryFolderCoordinator {
         let roots = operation.roots
         await watchService.reconcile(
             roots: operation.scanPaths,
-            removedRoots: operation.removedPaths
+            removedRoots: operation.removedPaths,
+            evenIfEmpty: operation.alwaysReconciles
         )
         await sidebar.refresh(roots: roots, profileId: activeProfileId())
         await contentRefresh()
@@ -210,6 +211,14 @@ private extension LibraryFolderCoordinator {
         var removedPaths: Set<String> {
             guard case let .rootsChanged(_, .removed(url)) = self else { return [] }
             return [url.path]
+        }
+
+        /// A refresh re-checks the library even with no folders configured, so
+        /// the launch catch-up and Refresh Library still sweep missing tracks
+        /// that no folder covers. Projections never touch the disk.
+        var alwaysReconciles: Bool {
+            guard case .refresh = self else { return false }
+            return true
         }
     }
 }

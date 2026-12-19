@@ -36,32 +36,27 @@ public extension AvailabilityReconciler {
     @discardableResult
     func removeTracks(underRemovedRoot rootPath: String) throws -> Int {
         try dbWriter.write { db in
-            try db.execute(
-                sql: """
-                DELETE FROM \(TrackRecord.databaseTableName)
-                WHERE filePath LIKE ? ESCAPE '\\'
-                AND \(Self.notUnderAnyRootSQL)
-                """,
-                arguments: [TrackRepository.likePrefixPattern(forRoot: rootPath)]
-            )
-            return db.changesCount
+            try Self.deleteTracks(db, underRemovedRoot: rootPath)
         }
     }
 
     /// Deletes tracks that are missing from disk and sit outside every
     /// configured library folder in every profile: the leftovers of folders
     /// removed before ``removeTracks(underRemovedRoot:)`` existed, or of loose
-    /// files that were later deleted.
+    /// files (drops, downloads) that were later deleted.
+    ///
+    /// This runs with no folders configured too. That is the case where the
+    /// leftovers show most: with no folders every track counts as a loose file,
+    /// so every one of them is listed in All Tracks. Only `missing` rows are
+    /// deleted, and the reconcile pass that runs first has just checked each of
+    /// them on disk, so a file that is still there is never swept.
     ///
     /// Tracks on an unplugged drive are `externalOffline`, not `missing`, so they
-    /// are never swept. With no folders configured at all the sweep does nothing,
-    /// so a half-initialised database can never lose its library.
+    /// are never swept.
     /// - Returns: The number of tracks removed from the library.
     @discardableResult
     func pruneOrphanedMissingTracks() throws -> Int {
         try dbWriter.write { db in
-            let rootCount = try LibraryRootRecord.fetchCount(db)
-            guard rootCount > 0 else { return 0 }
             try db.execute(
                 sql: """
                 DELETE FROM \(TrackRecord.databaseTableName)
@@ -72,6 +67,25 @@ public extension AvailabilityReconciler {
             )
             return db.changesCount
         }
+    }
+}
+
+extension AvailabilityReconciler {
+    /// Deletes the tracks under `rootPath` that no remaining `libraryRoot` row
+    /// covers, inside the caller's transaction. Shared by folder removal and
+    /// profile deletion, so both agree on which tracks leave with a folder.
+    /// - Returns: The number of tracks deleted.
+    @discardableResult
+    static func deleteTracks(_ db: Database, underRemovedRoot rootPath: String) throws -> Int {
+        try db.execute(
+            sql: """
+            DELETE FROM \(TrackRecord.databaseTableName)
+            WHERE filePath LIKE ? ESCAPE '\\'
+            AND \(notUnderAnyRootSQL)
+            """,
+            arguments: [TrackRepository.likePrefixPattern(forRoot: rootPath)]
+        )
+        return db.changesCount
     }
 
     /// `track.filePath` is not inside any `libraryRoot.path`. The root is turned

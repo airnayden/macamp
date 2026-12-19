@@ -79,15 +79,51 @@ struct LibraryRootPruningTests {
         ])
     }
 
-    @Test("With no folders configured the sweep never deletes anything")
-    func sweepIsInertWithoutAnyFolder() throws {
+    @Test("With no folders configured the sweep still clears missing tracks, and nothing else")
+    func sweepRunsWithoutAnyFolder() throws {
         let database = try AppDatabase.makeEmpty()
-        try TrackRepository(database).insert(makeTrack("/Anywhere/a.mp3", .missing))
+        let tracks = TrackRepository(database)
+        try tracks.insert(makeTrack("/Old/Folder/gone.mp3", .missing))
+        try tracks.insert(makeTrack("/Volumes/Drive/offline.mp3", .externalOffline))
+        try tracks.insert(makeTrack("/Downloads/loose.mp3"))
 
         let removed = try AvailabilityReconciler(database).pruneOrphanedMissingTracks()
 
-        #expect(removed == 0)
-        #expect(try paths(database).count == 1)
+        #expect(removed == 1)
+        #expect(try paths(database) == ["/Volumes/Drive/offline.mp3", "/Downloads/loose.mp3"])
+    }
+
+    @Test("Removing the last folder removes its tracks too")
+    func removingLastFolderTakesItsTracks() throws {
+        let database = try AppDatabase.makeEmpty()
+        let tracks = TrackRepository(database)
+        try tracks.insert(makeTrack("/Music/Last/a.mp3"))
+        try tracks.insert(makeTrack("/Music/Last/sub/b.flac", .missing))
+        try tracks.insert(makeTrack("/Downloads/loose.mp3"))
+
+        let removed = try AvailabilityReconciler(database).removeTracks(underRemovedRoot: "/Music/Last")
+
+        #expect(removed == 2)
+        #expect(try paths(database) == ["/Downloads/loose.mp3"])
+    }
+
+    @Test("Deleting a profile removes its folders' tracks, except those another profile's folder covers")
+    func deletingProfileRemovesItsFoldersTracks() throws {
+        let database = try AppDatabase.makeEmpty()
+        let tracks = TrackRepository(database)
+        let roots = LibraryRootRepository(database)
+        let departing = try #require(try ProfileRepository(database).create(ProfileRecord(name: "Departing")).id)
+        try roots.addRoot(profileId: departing, path: "/Music/Departing")
+        try roots.addRoot(profileId: departing, path: "/Music/Shared")
+        try roots.addRoot(profileId: guest, path: "/Music/Shared")
+        try tracks.insert(makeTrack("/Music/Departing/a.mp3"))
+        try tracks.insert(makeTrack("/Music/Shared/b.mp3"))
+        try tracks.insert(makeTrack("/Downloads/loose.mp3"))
+
+        try ProfileRepository(database).delete(id: departing)
+
+        #expect(try paths(database) == ["/Music/Shared/b.mp3", "/Downloads/loose.mp3"])
+        #expect(try roots.rootsForProfile(guest).map(\.path) == ["/Music/Shared"])
     }
 
     @Test("Folder paths with LIKE wildcards only match themselves")

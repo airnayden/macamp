@@ -72,7 +72,10 @@ struct ProfileRepositoryTests {
         let profileID = try #require(profile.id)
 
         try appDB.writer.write { db in
-            var track = TrackRecord(filePath: "/music/a.flac")
+            // Outside the profile's folder, so the track itself survives and the
+            // trackState row can only go by the profile cascade. Tracks inside a
+            // deleted profile's folders leave with it (LibraryRootPruningTests).
+            var track = TrackRecord(filePath: "/loose/a.flac")
             try track.insert(db)
             let trackID = try #require(track.id)
             let state = ProfileTrackStateRecord(
@@ -119,7 +122,7 @@ struct ProfileRepositoryTests {
                 arguments: [profileID]
             )
             #expect(playlists == 0)
-            // The track is NOT owned by the profile — it survives.
+            // The track is outside every folder of the profile — it survives.
             try #expect(TrackRecord.fetchCount(db) == 1)
         }
     }

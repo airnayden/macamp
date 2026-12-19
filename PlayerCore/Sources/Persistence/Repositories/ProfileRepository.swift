@@ -83,10 +83,26 @@ public struct ProfileRepository: ProfileRepositoryProviding {
     /// relies on `ON DELETE CASCADE` to drop its `profileTrackState`, `playlist` and
     /// `libraryRoot` rows — so foreign keys MUST be enabled on the writer (they are,
     /// by GRDB default and on ``AppDatabase/makeEmpty()``).
+    ///
+    /// The profile's folders leave the library the way removing each folder does:
+    /// their tracks are deleted unless a folder in another profile still covers
+    /// them. Left in place they would sit outside every folder, count as loose
+    /// files, and show up in every remaining profile's All Tracks. It all happens
+    /// in one transaction, so a failure keeps the profile and its tracks.
     public func delete(id: Int64) throws {
         guard id != ProfileRecord.guestID else {
             throw ProfileRepositoryError.guestUndeletable
         }
-        try dbWriter.write { db in _ = try ProfileRecord.deleteOne(db, key: id) }
+        try dbWriter.write { db in
+            let rootPaths = try String.fetchAll(
+                db,
+                sql: "SELECT path FROM \(LibraryRootRecord.databaseTableName) WHERE profileId = ?",
+                arguments: [id]
+            )
+            _ = try ProfileRecord.deleteOne(db, key: id)
+            for path in rootPaths {
+                try AvailabilityReconciler.deleteTracks(db, underRemovedRoot: path)
+            }
+        }
     }
 }

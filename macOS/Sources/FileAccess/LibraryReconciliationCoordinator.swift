@@ -31,6 +31,8 @@ public actor LibraryReconciliationCoordinator {
     private let reconciler: any AvailabilityReconciling
     private var queuedRoots: Set<String> = []
     private var queuedRemovedRoots: Set<String> = []
+    /// Set by a caller that wants a pass even with nothing to scan or remove.
+    private var passRequested = false
     private var completions: [CheckedContinuation<Void, Never>] = []
     private var isRunning = false
     private var progress: ImportProgressModel?
@@ -55,20 +57,36 @@ public actor LibraryReconciliationCoordinator {
     }
 
     /// Awaitable form of ``handleRootsChanged(_:)`` — returns once the resulting
-    /// pass (and any follow-up coalesced into it) has finished. Used by tests.
-    public func reconcile(roots: Set<String>, removedRoots: Set<String> = []) async {
+    /// pass (and any follow-up coalesced into it) has finished.
+    ///
+    /// With empty `roots` and `removedRoots` no pass runs, unless `evenIfEmpty`
+    /// asks for one: a library refresh with no folders configured still has to
+    /// re-check availability and sweep the missing tracks left outside every
+    /// folder, or they stay listed forever.
+    public func reconcile(
+        roots: Set<String>,
+        removedRoots: Set<String> = [],
+        evenIfEmpty: Bool = false
+    ) async {
         await withCheckedContinuation { continuation in
-            enqueue(roots: roots, removedRoots: removedRoots, completion: continuation)
+            enqueue(
+                roots: roots,
+                removedRoots: removedRoots,
+                evenIfEmpty: evenIfEmpty,
+                completion: continuation
+            )
         }
     }
 
     private func enqueue(
         roots: Set<String>,
         removedRoots: Set<String>,
+        evenIfEmpty: Bool = false,
         completion: CheckedContinuation<Void, Never>? = nil
     ) {
         queuedRoots.formUnion(roots)
         queuedRemovedRoots.formUnion(removedRoots)
+        if evenIfEmpty { passRequested = true }
         if let completion { completions.append(completion) }
         guard !isRunning else { return }
         isRunning = true
@@ -76,11 +94,12 @@ public actor LibraryReconciliationCoordinator {
     }
 
     private func drain() async {
-        while !queuedRoots.isEmpty || !queuedRemovedRoots.isEmpty {
+        while passRequested || !queuedRoots.isEmpty || !queuedRemovedRoots.isEmpty {
             let roots = queuedRoots
             let removedRoots = queuedRemovedRoots.subtracting(roots)
             queuedRoots.removeAll()
             queuedRemovedRoots.removeAll()
+            passRequested = false
             await runPass(roots: roots, removedRoots: removedRoots)
         }
         isRunning = false
@@ -178,8 +197,14 @@ public final class LibraryWatchService: Sendable {
 
     /// Awaitable scan/reconcile used by user-driven folder operations so UI
     /// projections refresh only after the database changes have landed.
-    public func reconcile(roots: Set<String>, removedRoots: Set<String> = []) async {
-        await coordinator.reconcile(roots: roots, removedRoots: removedRoots)
+    /// `evenIfEmpty` runs the availability check and the missing-track sweep
+    /// even when there is nothing to scan or remove.
+    public func reconcile(
+        roots: Set<String>,
+        removedRoots: Set<String> = [],
+        evenIfEmpty: Bool = false
+    ) async {
+        await coordinator.reconcile(roots: roots, removedRoots: removedRoots, evenIfEmpty: evenIfEmpty)
     }
 
     /// Routes every scan this service drives — including watcher-triggered
