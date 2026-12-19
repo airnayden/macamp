@@ -46,7 +46,8 @@
 #                  Then copies the new .dmg into <dist>/releases/ — an ARCHIVE
 #                  that is retained across releases, which is precisely what lets
 #                  Sparkle's generate_appcast emit binary DELTA updates — and
-#                  runs scripts/make-appcast.sh over that directory.
+#                  runs scripts/make-appcast.sh over that directory, which
+#                  embeds release-notes/<v>.md as each update's notes.
 #   [7] VERIFY     codesign -dv (Signature=adhoc / the Developer ID CN),
 #                  spctl --assess, hdiutil verify, the COMPILED
 #                  MelBandRoformer.mlmodelc AND libprojectM-4.4.dylib inside the
@@ -731,6 +732,11 @@ else
             note "✓ ${APPCAST_PATH} references ${DMG_NAME}"
         else
             warn "${APPCAST_PATH} does NOT mention ${DMG_NAME} — check generate_appcast's version parsing"
+        fi
+        if [[ -f "${REPO_ROOT}/release-notes/${VERSION}.md" ]]; then
+            note "✓ release-notes/${VERSION}.md embedded as the update dialog's notes"
+        else
+            warn "no release-notes/${VERSION}.md — the update dialog will show no notes for ${VERSION}"
         fi
 
         # generate_appcast reports success and exits 0 even when it silently

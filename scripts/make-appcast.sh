@@ -10,6 +10,12 @@
 #
 #     generate_appcast <archives-dir>           # writes <archives-dir>/appcast.xml
 #
+# Release notes: release-notes/<v>.md (the same file the GitHub Release uses)
+# is copied next to its image as <archives>/MacAMP-<v>.md, and generate_appcast
+# embeds it in that item's <description> as Markdown, which is what the update
+# dialog shows. Existing items pick up notes added later; the EdDSA signatures
+# don't change. A version with no notes file is published without notes.
+#
 # This is RELEASE SCAFFOLDING: it runs with NO key and NO network.
 #   --dry-run  emits a fully-formed SAMPLE appcast.xml (placeholder EdDSA
 #              signature + enclosure) so the structure can be reviewed and the
@@ -36,7 +42,7 @@
 #   scripts/make-appcast.sh --dry-run [--output dist/appcast.xml]
 #   scripts/make-appcast.sh --archives <dir> [--output <dir>/appcast.xml] \
 #                           [--download-url-prefix https://example.com/releases/] \
-#                           [--channel beta]
+#                           [--channel beta] [--release-notes-dir <dir>]
 #
 # Env:
 #   SPARKLE_BIN   explicit path to `generate_appcast` (else common SPM/Homebrew
@@ -56,6 +62,7 @@ ARCHIVES=""
 OUTPUT=""
 URL_PREFIX="https://downloads.macamp.si/releases/"
 CHANNEL=""
+RELEASE_NOTES_DIR="${REPO_ROOT}/release-notes"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -66,6 +73,7 @@ while [[ $# -gt 0 ]]; do
     --output) [[ $# -ge 2 ]] || die "--output needs a path"; OUTPUT="$2"; shift 2 ;;
     --download-url-prefix) [[ $# -ge 2 ]] || die "--download-url-prefix needs a URL"; URL_PREFIX="$2"; shift 2 ;;
     --channel) [[ $# -ge 2 ]] || die "--channel needs a name"; CHANNEL="$2"; shift 2 ;;
+    --release-notes-dir) [[ $# -ge 2 ]] || die "--release-notes-dir needs a dir"; RELEASE_NOTES_DIR="$2"; shift 2 ;;
     -h|--help)
       sed -n '2,/^set -euo pipefail$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; s/^#$//'
       exit 0 ;;
@@ -193,7 +201,21 @@ echo "    Tool:   ${GENERATE_APPCAST}"
 echo "    Output: ${OUTPUT}"
 echo "    URL prefix: ${URL_PREFIX}"
 
-GA_ARGS=()
+# Put each version's notes next to its image, where generate_appcast looks for
+# them. Always copied, so an edited notes file reaches the feed on the next run.
+NOTES_COUNT=0
+for image in "${ARCHIVES%/}"/MacAMP-*.dmg; do
+  [[ -e "${image}" ]] || continue
+  name="$(basename "${image}" .dmg)"
+  notes="${RELEASE_NOTES_DIR%/}/${name#MacAMP-}.md"
+  if [[ -f "${notes}" ]]; then
+    cp "${notes}" "${ARCHIVES%/}/${name}.md"
+    NOTES_COUNT=$((NOTES_COUNT + 1))
+  fi
+done
+echo "    Release notes: ${NOTES_COUNT} version(s) from ${RELEASE_NOTES_DIR}"
+
+GA_ARGS=(--embed-release-notes)
 [[ -n "${URL_PREFIX}" ]] && GA_ARGS+=(--download-url-prefix "${URL_PREFIX}")
 [[ -n "${CHANNEL}" ]] && GA_ARGS+=(--channel "${CHANNEL}")
 GA_ARGS+=(-o "${OUTPUT}")

@@ -63,7 +63,8 @@ Actions, so Actions billing or limits never block a release.
 ```
 
 Write the notes first as `release-notes/1.2.3.md` (plain Markdown bullets); they
-become the **What's new** section of the GitHub Release page. Commit and push
+become the **What's new** section of the GitHub Release page and the notes in the
+in-app update dialog (stage 6 embeds them in the appcast). Commit and push
 before you run it: `--publish` tags the current commit as `v1.2.3`, and it checks
 that the commit is on GitHub and `gh` is signed in *before* the long build starts.
 
