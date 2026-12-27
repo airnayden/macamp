@@ -8,6 +8,9 @@ struct MediaGridTile: View {
     let title: String
     let subtitle: String?
     let fallbackIcon: String
+    /// How many tracks or albums the tile stands for. The cover is looked for again when
+    /// it changes: a half-imported album may not have shown its cover yet.
+    var contentCount = 0
     /// Handed whether a missing cover may be looked up online.
     var artworkLoader: ((_ online: Bool) async -> CGImage?)?
 
@@ -55,8 +58,15 @@ struct MediaGridTile: View {
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .pointingHandCursor()
-        .task(id: settings.onlineCoversEnabled) {
-            artworkImage = await artworkLoader?(settings.onlineCoversEnabled)
+        .task(id: ArtworkKey(online: settings.onlineCoversEnabled, contentCount: contentCount)) {
+            let image = await artworkLoader?(settings.onlineCoversEnabled)
+            guard !Task.isCancelled else { return }
+            artworkImage = image
         }
+    }
+
+    private struct ArtworkKey: Hashable {
+        let online: Bool
+        let contentCount: Int
     }
 }

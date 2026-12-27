@@ -54,6 +54,10 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
     /// replaces is recognised as stale and dropped.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private var isRefreshing = false
+    @ObservationIgnored private var refreshAgain = false
+    /// The last tile that asked for the next page. See ``refresh()``.
+    @ObservationIgnored private var askedAfter: Int64?
     @ObservationIgnored private let pageSize: Int
     @ObservationIgnored private let debounce: Duration
     @ObservationIgnored private let fetchPage: FetchPage
@@ -91,11 +95,34 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
         reload(after: .zero)
     }
 
+    /// Reads the loaded tiles again because the library changed. In place: as many as
+    /// were loaded, so a scrolled grid stays where it is, and without ``isLoading``, so an
+    /// empty one does not flicker.
+    ///
+    /// Calls made meanwhile become one more pass, so an import that refreshes faster than
+    /// a large library reads still shows progress.
+    func refresh() async {
+        guard !isRefreshing else {
+            refreshAgain = true
+            return
+        }
+        isRefreshing = true
+        repeat {
+            refreshAgain = false
+            await readLoadedTilesAgain()
+        } while refreshAgain
+        isRefreshing = false
+        // Still last, so already on screen: that tile will not ask a second time.
+        if let askedAfter, askedAfter == items.last?.id {
+            await loadMore()
+        }
+    }
+
     func loadMore() async {
-        guard hasMore, !isLoading, query == appliedQuery else { return }
+        guard hasMore, !isLoading, !isRefreshing, query == appliedQuery else { return }
         isLoading = true
         let requested = generation
-        let page = await fetch(appliedQuery, after: cursor)
+        let page = await fetch(appliedQuery, after: cursor, limit: pageSize)
         // A stale page leaves `isLoading` to the first-page load that superseded it.
         guard requested == generation else { return }
         items.append(contentsOf: page?.items ?? [])
@@ -104,7 +131,25 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
 
     func loadMoreIfLast(_ item: Item) {
         guard item.id == items.last?.id else { return }
+        askedAfter = item.id
         Task { await loadMore() }
+    }
+
+    private func readLoadedTilesAgain() async {
+        // A new filter or order is on its way: answer that one, from the top.
+        guard query == appliedQuery else { return await loadFirstPage() }
+        // Drops a page in flight, so that one is read here as well.
+        let loaded = items.count + (isLoading ? pageSize : 0)
+        generation += 1
+        let requested = generation
+        let page = await fetch(appliedQuery, after: nil, limit: max(loaded, pageSize))
+        guard requested == generation else { return }
+        guard let page else {
+            isLoading = false
+            return
+        }
+        items = page.items
+        finishLoading(page)
     }
 
     private func reload(after delay: Duration) {
@@ -123,7 +168,7 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
         generation += 1
         let requested = generation
         let submitted = query
-        let page = await fetch(submitted, after: nil)
+        let page = await fetch(submitted, after: nil, limit: pageSize)
         guard requested == generation else { return }
         items = page?.items ?? []
         appliedQuery = submitted
@@ -136,9 +181,12 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
         isLoading = false
     }
 
-    private func fetch(_ query: Query, after cursor: PageCursor<String>?) async -> Page<Item, String>? {
+    private func fetch(
+        _ query: Query,
+        after cursor: PageCursor<String>?,
+        limit: Int
+    ) async -> Page<Item, String>? {
         let fetchPage = fetchPage
-        let limit = pageSize
         return await Task.detached { try? fetchPage(query, cursor, limit) }.value
     }
 }

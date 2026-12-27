@@ -1,5 +1,7 @@
 import Foundation
 @testable import MacAMP
+import Observation
+import os
 import Persistence
 import Testing
 
@@ -88,11 +90,105 @@ struct LibraryGridModelTests {
         await settle { source.heldCount == 1 }
         model.setFilter("d")
         await settle { model.items.map(\.name) == ["d4"] }
-        source.releaseNextPages()
+        source.release()
         await paging.value
 
         #expect(model.items.map(\.name) == ["d4"])
         #expect(!model.isLoading)
+    }
+
+    // MARK: - Refreshing
+
+    @Test("a refresh fills an empty grid without going back to loading")
+    func refreshShowsNewRows() async {
+        let source = GridSource(rows: [])
+        let model = makeModel(source)
+        await model.loadInitial()
+        #expect(model.items.isEmpty)
+
+        source.append("a1")
+        let sawLoading = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking { _ = model.isLoading } onChange: {
+            sawLoading.withLock { $0 = true }
+        }
+        source.holdFirstPages()
+        let refresh = Task { await model.refresh() }
+        await settle { source.heldCount == 1 }
+        #expect(!model.isLoading)
+        #expect(!sawLoading.withLock { $0 })
+        source.release()
+        await refresh.value
+
+        #expect(model.items.map(\.name) == ["a1"])
+    }
+
+    @Test("a refresh keeps every loaded page, the filter and the order")
+    func refreshKeepsThePlace() async {
+        let source = GridSource()
+        let model = makeModel(source)
+        await model.loadInitial()
+        await model.loadMore()
+        #expect(model.items.map(\.name) == ["a1", "b2", "a3", "d4"])
+        await model.refresh()
+        #expect(model.items.map(\.name) == ["a1", "b2", "a3", "d4"])
+        await model.loadMore()
+        #expect(model.items.map(\.name) == ["a1", "b2", "a3", "d4", "a5"])
+
+        model.setFilter("a")
+        model.setOrder(.descending)
+        await settle { model.appliedOrder == .descending }
+        source.append("a6")
+        await model.refresh()
+        #expect(model.items.map(\.name) == ["a6", "a5"])
+        #expect(model.isFiltering)
+    }
+
+    @Test("rows added below a last tile already on screen are paged in")
+    func refreshPagesOnFromTheVisibleEnd() async throws {
+        let source = GridSource(rows: ["a1", "b2"])
+        let model = makeModel(source)
+        await model.loadInitial()
+        try model.loadMoreIfLast(#require(model.items.last))
+
+        source.append("a3")
+        await model.refresh()
+        #expect(model.items.map(\.name) == ["a1", "b2", "a3"])
+    }
+
+    @Test("a page in flight when the library changes is not lost")
+    func refreshIncludesThePageInFlight() async {
+        let source = GridSource()
+        let model = makeModel(source)
+        await model.loadInitial()
+
+        source.holdNextPages()
+        let paging = Task { await model.loadMore() }
+        await settle { source.heldCount == 1 }
+        await model.refresh()
+        source.release()
+        await paging.value
+
+        #expect(model.items.map(\.name) == ["a1", "b2", "a3", "d4"])
+        #expect(!model.isLoading)
+    }
+
+    @Test("refreshes that arrive during one become a single further pass")
+    func refreshesCoalesce() async {
+        let source = GridSource(rows: ["a1"])
+        let model = makeModel(source)
+        await model.loadInitial()
+
+        source.holdFirstPages()
+        let refresh = Task { await model.refresh() }
+        await settle { source.heldCount == 1 }
+        await model.refresh()
+        await model.refresh()
+        source.append("b2")
+        source.release()
+        await refresh.value
+
+        #expect(model.items.map(\.name) == ["a1", "b2"])
+        #expect(source.firstPageCount == 3, "the initial load, the held refresh and one more")
     }
 
     // MARK: - Fixtures
@@ -116,27 +212,47 @@ private struct GridRow: Identifiable {
     let name: String
 }
 
-/// Five rows behind the grid's paging contract. Pages after the first can be held in
-/// flight; first pages always answer.
+/// Rows behind the grid's paging contract. Either first pages or later ones can be held in
+/// flight.
 private final class GridSource: @unchecked Sendable {
-    private let rows = ["a1", "b2", "a3", "d4", "a5"].enumerated().map {
-        GridRow(id: Int64($0.offset + 1), name: $0.element)
+    private enum Held { case none, firstPages, nextPages }
+
+    private let condition = NSCondition()
+    private var rows: [GridRow] = []
+    private var holding = Held.none
+    private var held = 0
+    private var firstPages = 0
+
+    init(rows names: [String] = ["a1", "b2", "a3", "d4", "a5"]) {
+        names.forEach(append)
     }
 
-    private let lock = NSLock()
-    private var held = 0
-    private let gate = DispatchSemaphore(value: 1)
-
+    /// Pages held so far.
     var heldCount: Int {
-        lock.withLock { held }
+        condition.withLock { held }
+    }
+
+    var firstPageCount: Int {
+        condition.withLock { firstPages }
+    }
+
+    func append(_ name: String) {
+        condition.withLock { rows.append(GridRow(id: Int64(rows.count + 1), name: name)) }
+    }
+
+    func holdFirstPages() {
+        condition.withLock { holding = .firstPages }
     }
 
     func holdNextPages() {
-        gate.wait()
+        condition.withLock { holding = .nextPages }
     }
 
-    func releaseNextPages() {
-        gate.signal()
+    func release() {
+        condition.withLock {
+            holding = .none
+            condition.broadcast()
+        }
     }
 
     func page(
@@ -145,12 +261,18 @@ private final class GridSource: @unchecked Sendable {
         after cursor: PageCursor<String>?,
         limit: Int
     ) -> Page<GridRow, String> {
-        if cursor != nil {
-            lock.withLock { held += 1 }
-            gate.wait()
-            gate.signal()
-        }
+        condition.lock()
+        defer { condition.unlock() }
+        // Read before waiting: what a held page answers is already out of date.
         let ordered = order == .ascending ? rows : rows.reversed()
+        let kind = cursor == nil ? Held.firstPages : .nextPages
+        if kind == .firstPages { firstPages += 1 }
+        if holding == kind {
+            held += 1
+            while holding == kind {
+                condition.wait()
+            }
+        }
         let start = cursor.flatMap { cursor in ordered.firstIndex { $0.id == cursor.id } }.map { $0 + 1 } ?? 0
         let rest = ordered.dropFirst(start).filter { filter.isEmpty || $0.name.contains(filter) }
         let items = Array(rest.prefix(limit))

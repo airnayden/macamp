@@ -24,6 +24,26 @@ struct LibraryFolderCoordinatorTests {
         #expect(harness.toast.activeToast?.text == String(localized: FileAccessStrings.folderAdded("New")))
     }
 
+    @Test("the content mark moves with every operation, during an import, and when one ends")
+    func contentMarkFollowsImports() async throws {
+        let harness = try LibraryFolderHarness()
+        let coordinator = harness.coordinator
+        var marks = [coordinator.contentMark]
+        harness.access.addRoot(URL(fileURLWithPath: "/Music/New"))
+        await coordinator.waitForIdle()
+        marks.append(coordinator.contentMark)
+
+        // What a rescan started by the folder watcher reports; it never moves `revision`.
+        let revision = coordinator.revision
+        await coordinator.importProgress.apply(.progress(ScanProgress(processed: 1, total: 2)))
+        marks.append(coordinator.contentMark)
+        await coordinator.importProgress.apply(.finished(ScanSummary()))
+        marks.append(coordinator.contentMark)
+
+        #expect(coordinator.revision == revision)
+        #expect(zip(marks, marks.dropFirst()).allSatisfy { $0 != $1 })
+    }
+
     @Test("refresh re-probes access, rescans every root, and publishes feedback")
     func refreshRescansAllRoots() async throws {
         let root = URL(fileURLWithPath: "/Music/Refresh")

@@ -34,6 +34,9 @@ struct ArtistsGridView: View {
             }
         }
         .task { await start() }
+        .onChange(of: environment.libraryFolders.contentMark) { _, _ in
+            Task { await model?.refresh() }
+        }
         .task(id: nav.artistDetail) {
             guard let artistId = nav.artistDetail else { return }
             let record = try? await environment.database.writer.read { db in
@@ -138,6 +141,7 @@ struct ArtistsGridView: View {
                             title: entry.artist.name ?? String(localized: LibraryGridStrings.unknownArtist),
                             subtitle: LibraryGridStrings.albumCount(entry.albumCount),
                             fallbackIcon: "person.fill",
+                            contentCount: entry.albumCount,
                             artworkLoader: { online in
                                 await environment.artwork(
                                     for: entry.artist,

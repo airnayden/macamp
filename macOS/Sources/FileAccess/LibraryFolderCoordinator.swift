@@ -18,6 +18,15 @@ public final class LibraryFolderCoordinator {
     public let importProgress: ImportProgressModel
     /// Monotone signal emitted after all library projections have refreshed.
     public private(set) var revision = 0
+    /// Mid-import refreshes so far, see ``contentMark``.
+    private var importRefreshes = 0
+    /// Changes whenever the library may hold something new: with ``revision``, and also
+    /// while an import runs and when it ends. An import started by the folder watcher
+    /// moves only the latter two.
+    public var contentMark: ContentMark {
+        ContentMark(revision: revision, importRefreshes: importRefreshes, isImporting: importProgress.isImporting)
+    }
+
     /// `false` until the launch catch-up scan has landed, so background work that
     /// must not compete with it for file I/O can stand down during launch and run
     /// normally on every later refresh.
@@ -169,6 +178,7 @@ public final class LibraryFolderCoordinator {
     private func refreshProjections() async {
         await sidebar.refresh(roots: access.roots.map(\.url), profileId: activeProfileId())
         await contentRefresh()
+        importRefreshes &+= 1
     }
 
     private func showFeedback(for operation: Operation) {
@@ -182,6 +192,14 @@ public final class LibraryFolderCoordinator {
         case .refresh(_, false), .projection:
             break
         }
+    }
+}
+
+public extension LibraryFolderCoordinator {
+    struct ContentMark: Equatable {
+        let revision: Int
+        let importRefreshes: Int
+        let isImporting: Bool
     }
 }
 

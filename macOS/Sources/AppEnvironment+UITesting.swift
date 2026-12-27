@@ -42,7 +42,7 @@ import Visualizer
                 profileId: ProfileRecord.guestID
             )
             let watchService = LibraryWatchService(
-                scanner: FakeLibraryScanner(),
+                scanner: AlbumGridUITestFixture.scanner(for: database),
                 reconciler: AvailabilityReconciler(database),
                 store: rootsStore
             )
@@ -94,11 +94,11 @@ import Visualizer
                     : FakeLyricsProvider(),
                 presetStore: FakeEQPresetStore(),
                 spectrumSource: SpectrumProvider(),
-                scanner: FakeLibraryScanner(),
+                scanner: AlbumGridUITestFixture.scanner(for: database),
                 watchService: watchService,
                 libraryAccess: LibraryAccessController(
                     store: rootsStore,
-                    picker: FakeFolderPicker(),
+                    picker: AlbumGridUITestFixture.folderPicker(),
                     probe: FakeFileAccessProbe(),
                     settings: FakeSystemSettingsOpener()
                 ),

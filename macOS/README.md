@@ -264,7 +264,9 @@ favourite toggle; 0.55 opacity when not `present`).
 ### Albums / Artists grids ([`Library/`](Sources/Library))
 
 `LazyVGrid` with `.adaptive(minimum: 150)` of `MediaGridTile`s, above a sort bar
-(search + name/year toggle). **Artist detail** drills in with a back bar, a 120×120
+(search + name/year toggle). Both re-read their loaded tiles in place whenever
+`LibraryFolderCoordinator.contentMark` moves, so an import shows up while it runs.
+**Artist detail** drills in with a back bar, a 120×120
 circular hero, `displayMedium` name, an info button, an optional bio, and the
 artist's album grid.
 

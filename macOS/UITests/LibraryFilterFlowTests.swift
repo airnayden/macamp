@@ -28,7 +28,8 @@ final class LibraryFilterFlowTests: XCTestCase {
         app.launchEnvironment["UITEST_SEED_PATH"] = seedPath
         app.launchEnvironment["UITEST_RUN_ID"] = identifier
         // Read by the album and artist tests; the others never look past the first rows.
-        app.launchEnvironment["UITEST_SEED_ALBUM_GRID"] = name.contains("Grid") ? "1" : "0"
+        app.launchEnvironment["UITEST_SEED_ALBUM_GRID"] = name.contains("Import")
+            ? "import" : name.contains("Grid") ? "1" : "0"
         app.launchEnvironment["UITEST_SEED_FOLDER_TREE"] = name.contains("Reorder") ? "1" : "0"
         app.launch()
     }
@@ -143,6 +144,34 @@ final class LibraryFilterFlowTests: XCTestCase {
         element(button).click()
         XCTAssertTrue(tile(first).waitForExistence(timeout: 10))
         XCTAssertFalse(tile(last).exists)
+    }
+
+    func testAlbumsGridFillsInDuringAnImport() throws {
+        try checkGridImport(section: "albums", empty: "No albums yet", last: "Zulu Nights", first: "Album 001")
+    }
+
+    func testArtistsGridFillsInDuringAnImport() throws {
+        try checkGridImport(section: "artists", empty: "No artists yet", last: "Zulu Quartet", first: "Artist 001")
+    }
+
+    /// A first folder added while the grid is open: what has been imported so far shows
+    /// up while the rest is still coming, and the rest once it is in.
+    private func checkGridImport(section: String, empty: String, last: String, first: String) throws {
+        let sidebarRow = element("sidebar.row.\(section)")
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 30))
+        sidebarRow.click()
+        XCTAssertTrue(app.staticTexts[empty].waitForExistence(timeout: 15))
+
+        app.typeKey(",", modifierFlags: .command)
+        app.selectSettingsSection("library")
+        app.buttons["Add Folder…"].firstMatch.click()
+
+        XCTAssertTrue(tile(last).waitForExistence(timeout: 10), "an import in progress should already show")
+        XCTAssertTrue(element("sidebar.importProgress").exists)
+        XCTAssertFalse(tile(first).exists)
+
+        try Data().write(to: URL(fileURLWithPath: seedPath).appendingPathComponent("finish-import"))
+        XCTAssertTrue(tile(first).waitForExistence(timeout: 10), "the finished import should show")
     }
 
     // MARK: - Favourites order

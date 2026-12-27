@@ -28,6 +28,9 @@ struct AlbumsGridView: View {
             }
         }
         .task { await start() }
+        .onChange(of: environment.libraryFolders.contentMark) { _, _ in
+            Task { await model?.refresh() }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("albums.view")
     }
@@ -149,6 +152,7 @@ struct AlbumsGridView: View {
                             title: entry.album.title ?? String(localized: LibraryGridStrings.untitledAlbum),
                             subtitle: entry.album.year.map(String.init),
                             fallbackIcon: "music.note",
+                            contentCount: entry.trackCount,
                             artworkLoader: { online in
                                 await environment.artwork(
                                     for: entry.album,
