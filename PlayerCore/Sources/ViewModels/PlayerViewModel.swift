@@ -48,7 +48,7 @@ public final class PlayerViewModel {
 
     @ObservationIgnored private let coordinator: any PlaybackCoordinating
     @ObservationIgnored private let artworkProvider: any ArtworkProviding
-    @ObservationIgnored private let allowsArtworkNetwork: Bool
+    @ObservationIgnored private var allowsArtworkNetwork: Bool
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var karaokeSettingEnabled = false
     @ObservationIgnored private var karaokeAvailability: SeparationAvailability = .unavailable(reason: .modelNotBundled)
@@ -151,6 +151,16 @@ public extension PlayerViewModel {
 }
 
 // MARK: - State + artwork
+
+public extension PlayerViewModel {
+    /// Updates whether covers may come from the internet, looking the current track's
+    /// cover up again under the new rule.
+    func setArtworkNetworkAllowed(_ allowed: Bool) {
+        guard allowsArtworkNetwork != allowed else { return }
+        allowsArtworkNetwork = allowed
+        reloadArtwork(for: currentTrack)
+    }
+}
 
 private extension PlayerViewModel {
     func apply(_ state: CoordinatorState) {

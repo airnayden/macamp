@@ -141,6 +141,7 @@ enum ArchiveFixture {
             autoEnrichOnImport: false,
             onlineDataEnabled: true,
             onlineLyricsEnabled: false,
+            onlineCoversEnabled: true,
             karaokeEnabled: true,
             karaokeQuality: "standard",
             karaokePruneEnabled: false,

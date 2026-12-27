@@ -195,6 +195,9 @@ import Visualizer
                 if options.folderTree {
                     try FolderTreeUITestFixture.seed(into: database, directory: folder)
                 }
+                if options.albumGrid {
+                    try AlbumGridUITestFixture.seed(into: database, directory: folder)
+                }
                 if options.contextualActions {
                     try AIContextualFixture.seed(into: database)
                 }

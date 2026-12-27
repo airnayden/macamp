@@ -866,8 +866,17 @@ control that fails four ways (rename/retype/add/required-flip).
 ### Artwork ([`Artwork/`](Sources/Artwork))
 
 `ArtworkProviding.artwork(for:) async throws -> ArtworkResult`. Resolution order:
-**embedded** (via Metadata) → **Cover Art Archive** (by MBID) → **iTunes Search**
-(upgrades `100x100` → `600x600`); network is opt-in. `ArtworkCache` is a
+**embedded** (via Metadata; the requested file, then `alternateSourceURLs`) →
+**folder image** (`cover` / `folder` / `front` / `album` / `albumart` beside those
+files, any case, `.jpg` / `.jpeg` / `.png` / `.webp`) → **online**, only when the
+request allows the network and the service was given an `OnlineCoverFinder`.
+Album and artist art asks `TrackRepository.artworkCandidates` for up to eight
+reachable files rather than trusting one track to carry the cover.
+
+`OnlineCoverFinder` asks the **Cover Art Archive** (when the MBID is known), then
+**iTunes Search**, accepting a result only when its artist and title both match. It
+starts at most 20 lookups a minute, remembers misses until quit, pauses for a minute
+after a refusal or network failure, and keeps found covers in an `ArtworkCache`, a
 content-addressed **LRU disk cache**: blobs keyed by **SHA-256** of bytes (dedupe),
 an `index.json` sidecar tracks recency/size/provenance, eviction drops
 least-recently-used once over the byte cap. Downsampling and hashing via ImageIO +

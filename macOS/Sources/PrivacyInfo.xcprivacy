@@ -10,7 +10,9 @@
 	  or transmit any data off the device. Music files are read only from folders
 	  the person explicitly adds in Settings. The optional LRCLIB lyrics fetch is
 	  off by default and, when enabled, sends only a track title/artist query — a
-	  user-initiated network request, not data collection.
+	  user-initiated network request, not data collection. The optional album cover
+	  lookup is off by default and, when enabled, sends only an artist/album query
+	  to the iTunes Search API.
 
 	  This manifest mirrors the iOS one. macOS direct distribution (DMG) does not
 	  strictly require a privacy manifest, but it is included to document

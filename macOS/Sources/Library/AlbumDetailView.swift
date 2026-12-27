@@ -5,7 +5,6 @@
 // number). Double-clicking a track plays the whole album starting at that row; all
 // playback goes through the shared ``PlaybackCoordinator`` exactly as the library
 // table does. Token-styled throughout (no magic numbers).
-import Artwork
 import DesignSystem
 import Metadata
 import Persistence
@@ -59,6 +58,7 @@ struct AlbumDetailView: View {
         }
         .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
         .task(id: environment.profileService.activeProfile.id) { await start() }
+        .task(id: settings.onlineCoversEnabled) { await loadHeroImage() }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
         .sheet(isPresented: $showInfoSheet) {
             InfoSheetView(
@@ -171,8 +171,17 @@ struct AlbumDetailView: View {
         self.model = model
         await model.load()
         await loadFavourites()
-        await loadHeroImage()
         await loadInfo()
+    }
+
+    /// Apart from ``start()``: an online lookup may take a while, and nothing else should
+    /// wait for it.
+    private func loadHeroImage() async {
+        heroImage = await environment.artwork(
+            for: album,
+            maxPixel: LibraryGridMetrics.heroArtworkWidth,
+            online: settings.onlineCoversEnabled
+        )
     }
 
     private func loadFavourites() async {
@@ -187,21 +196,6 @@ struct AlbumDetailView: View {
         guard let title = album.title, !title.isEmpty else { return }
         let artist = model?.tracks.first?.artistName
         albumInfo = await environment.infoService.albumInfo(title: title, artist: artist, mbid: nil)
-    }
-
-    private func loadHeroImage() async {
-        guard let albumId = album.id else { return }
-        let firstTrack = try? await environment.database.writer.read { db in
-            try TrackRecord.filter(sql: "albumId = ?", arguments: [albumId]).fetchOne(db)
-        }
-        guard let firstTrack else { return }
-        let request = ArtworkRequest(
-            albumKey: ArtworkRequest.AlbumKey(artist: firstTrack.artistName ?? "", album: album.title ?? ""),
-            sourceURL: URL(fileURLWithPath: firstTrack.filePath),
-            rendition: .thumbnail(maxPixel: Int(LibraryGridMetrics.heroArtworkWidth))
-        )
-        let result = try? await environment.artworkProvider.artwork(for: request)
-        heroImage = AlbumArtImage.decode(result?.data, maxPixel: Int(LibraryGridMetrics.heroArtworkWidth))
     }
 
     private func playAll(shuffled: Bool) {

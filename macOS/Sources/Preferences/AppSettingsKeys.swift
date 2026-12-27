@@ -24,6 +24,7 @@ enum AppSettingsKeys {
     static let autoEnrichOnImport = "autoEnrichOnImport"
     static let onlineDataEnabled = "com.example.macamp.settings.onlineDataEnabled"
     static let onlineLyricsEnabled = "com.example.macamp.settings.onlineLyricsEnabled"
+    static let onlineCoversEnabled = "com.example.macamp.settings.onlineCoversEnabled"
     static let profilesEnabled = "com.example.macamp.settings.profilesEnabled"
     static let karaokeEnabled = "com.example.macamp.settings.karaokeEnabled"
     static let karaokeQuality = "com.example.macamp.settings.karaokeQuality"

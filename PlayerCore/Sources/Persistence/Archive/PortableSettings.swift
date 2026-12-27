@@ -50,6 +50,8 @@ public struct PortableSettings: Codable, Sendable, Equatable, Hashable {
     public var onlineDataEnabled: Bool?
     /// Whether online lyrics lookups are allowed.
     public var onlineLyricsEnabled: Bool?
+    /// Whether online album cover lookups are allowed.
+    public var onlineCoversEnabled: Bool?
     /// Whether karaoke mode is available.
     public var karaokeEnabled: Bool?
     /// Raw value of the instrumental render quality.
@@ -71,6 +73,7 @@ public struct PortableSettings: Codable, Sendable, Equatable, Hashable {
         autoEnrichOnImport: Bool? = nil,
         onlineDataEnabled: Bool? = nil,
         onlineLyricsEnabled: Bool? = nil,
+        onlineCoversEnabled: Bool? = nil,
         karaokeEnabled: Bool? = nil,
         karaokeQuality: String? = nil,
         karaokePruneEnabled: Bool? = nil,
@@ -87,6 +90,7 @@ public struct PortableSettings: Codable, Sendable, Equatable, Hashable {
         self.autoEnrichOnImport = autoEnrichOnImport
         self.onlineDataEnabled = onlineDataEnabled
         self.onlineLyricsEnabled = onlineLyricsEnabled
+        self.onlineCoversEnabled = onlineCoversEnabled
         self.karaokeEnabled = karaokeEnabled
         self.karaokeQuality = karaokeQuality
         self.karaokePruneEnabled = karaokePruneEnabled

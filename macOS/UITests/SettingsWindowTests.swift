@@ -78,6 +78,19 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(button.isEnabled, "Check for Updates should be live once Sparkle's updater has started")
     }
 
+    /// Looking covers up sends artist and album names out, so it must be the listener's
+    /// own choice.
+    func testOnlineAlbumCoversAreOffUntilTurnedOn() throws {
+        let window = try openedSettingsWindow()
+        app.selectSettingsSection("online")
+        let toggle = window.descendants(matching: .any)
+            .matching(identifier: "preferences.online.covers").firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "the Online pane should offer album covers")
+        XCTAssertEqual(toggle.value as? Int, 0)
+        toggle.click()
+        XCTAssertTrue(waitUntil("the switch turns on") { toggle.value as? Int == 1 })
+    }
+
     /// The Output pane's one load-bearing control. A pane that is reachable but empty
     /// would still pass `testEveryPreferencesSectionIsReachableAtDefaultSize`, so the device
     /// picker is asserted by identifier rather than inferred from the tab existing.

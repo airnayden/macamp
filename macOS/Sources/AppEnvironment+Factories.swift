@@ -55,6 +55,7 @@ public extension AppEnvironment {
         environment.connectAI(settings: settings)
         environment.connectDownloads(settings: settings)
         environment.connectFolderSort(settings: settings)
+        environment.connectOnlineCovers(settings: settings)
         environment.connectOutputRouting(settings: settings)
         environment.connectCrossfeed()
         return environment
@@ -90,7 +91,7 @@ public extension AppEnvironment {
         return Dependencies(
             database: database,
             engine: engine,
-            artworkProvider: ArtworkService(metadataReader: metadataReader),
+            artworkProvider: ArtworkService(metadataReader: metadataReader, onlineCovers: makeOnlineCoverFinder()),
             metadataFetcher: MusicBrainzClient(limiter: limiter),
             infoService: InfoService(
                 fetcher: MusicBrainzInfoClient(limiter: limiter),

@@ -8,8 +8,10 @@ struct MediaGridTile: View {
     let title: String
     let subtitle: String?
     let fallbackIcon: String
-    var artworkLoader: (() async -> CGImage?)?
+    /// Handed whether a missing cover may be looked up online.
+    var artworkLoader: ((_ online: Bool) async -> CGImage?)?
 
+    @Environment(AppSettings.self) private var settings
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
     @State private var artworkImage: CGImage?
@@ -53,6 +55,8 @@ struct MediaGridTile: View {
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .pointingHandCursor()
-        .task { artworkImage = await artworkLoader?() }
+        .task(id: settings.onlineCoversEnabled) {
+            artworkImage = await artworkLoader?(settings.onlineCoversEnabled)
+        }
     }
 }

@@ -33872,6 +33872,102 @@
         }
       }
     },
+    "app.preferences.online.covers": {
+      "comment": "Toggle that enables fetching missing album covers from the internet",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Онлайн обложки на албуми"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Online-Albumcover"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online album covers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Portadas de álbumes en línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pochettes d'albums en ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Copertine degli album online"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Онлайн-обложки альбомов"
+          }
+        }
+      }
+    },
+    "app.preferences.online.covers.caption": {
+      "comment": "Explains the online album covers toggle, including what it sends to iTunes",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Изтегляйте липсващи обложки на албуми от интернет (iTunes). Изпраща името на изпълнителя и албума."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ruft fehlende Albumcover aus dem Internet ab (iTunes). Dabei werden Interpret und Albumname gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch missing album covers from the internet (iTunes). Sends the artist and album name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Obtén las portadas de álbumes que falten desde internet (iTunes). Envía el nombre del artista y del álbum."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Récupère les pochettes d'albums manquantes sur Internet (iTunes). Envoie le nom de l'artiste et de l'album."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Recupera da internet (iTunes) le copertine degli album mancanti. Invia il nome dell'artista e dell'album."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Загружайте недостающие обложки альбомов из интернета (iTunes). Отправляются имя исполнителя и название альбома."
+          }
+        }
+      }
+    },
     "app.preferences.online.data": {
       "comment": "Toggle that enables fetching song, artist and album info from the internet",
       "extractionState": "manual",

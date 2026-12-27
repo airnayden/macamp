@@ -40,6 +40,23 @@ struct PlayerViewModelTests {
         #expect(model.repeatMode == .all)
     }
 
+    @Test func allowingTheNetworkLooksTheCurrentCoverUpAgain() async {
+        let provider = FakeArtworkProvider(responses: [
+            .init(artist: "Artist", album: ""): ArtworkResult(data: Data([1]), contentHash: "abc", source: .cache),
+        ])
+        let coordinator = PlaybackCoordinator.fake()
+        let model = PlayerViewModel(coordinator: coordinator, artworkProvider: provider)
+        coordinator.setQueue(makeRefs(), startingAt: 0)
+        await pollUntil { model.artwork != nil }
+
+        model.setArtworkNetworkAllowed(true)
+        #expect(model.artwork == nil)
+        await pollUntil { model.artwork != nil }
+        model.setArtworkNetworkAllowed(true)
+        #expect(model.artwork != nil, "no change, nothing to look up")
+        #expect(await provider.requests.map(\.allowsNetwork) == [false, true])
+    }
+
     @Test func resolvesArtworkOnTrackChange() async {
         let refs = makeRefs()
         let key = ArtworkRequest.AlbumKey(artist: "Artist", album: "")

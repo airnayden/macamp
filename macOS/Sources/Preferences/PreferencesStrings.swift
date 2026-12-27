@@ -214,6 +214,16 @@ enum PreferencesStrings {
         defaultValue: "Fetch lyrics from the internet (LRCLIB) when a track has none embedded.",
         comment: "Explains the online lyrics toggle"
     )
+    static let onlineCovers = LocalizedStringResource(
+        "app.preferences.online.covers",
+        defaultValue: "Online album covers",
+        comment: "Toggle that enables fetching missing album covers from the internet"
+    )
+    static let onlineCoversCaption = LocalizedStringResource(
+        "app.preferences.online.covers.caption",
+        defaultValue: "Fetch missing album covers from the internet (iTunes). Sends the artist and album name.",
+        comment: "Explains the online album covers toggle, including what it sends to iTunes"
+    )
     static let onlineDataDisabledHint = LocalizedStringResource(
         "app.preferences.online.data.disabledHint",
         defaultValue: "Online info is turned off. Enable it in Settings ▸ Online to fetch song, artist and album details.",

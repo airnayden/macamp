@@ -2,62 +2,56 @@
 //
 // Resolution order (each step falls through to the next on a miss):
 //   1. EMBEDDED — art carried in the media file, read via the Metadata module's
-//      ``MetadataReading``. Always tried first; needs no network.
-//   2. COVER ART ARCHIVE — `https://coverartarchive.org/release/<mbid>/front`.
-//      Requires a MusicBrainz release id; skipped when absent. A 404 (no cover
-//      registered) falls through rather than failing.
-//   3. iTUNES SEARCH — `https://itunes.apple.com/search?term=…&entity=album`,
-//      then the album's `artworkUrl100` upgraded to a larger rendition.
+//      ``MetadataReading``. Always tried first; needs no network. When the
+//      requested file carries none, the request's alternates (the rest of the
+//      album) are consulted in order.
+//   2. FOLDER IMAGE — `cover.jpg`, `folder.jpg`, … beside those files, via
+//      ``FolderArtwork``. Needs no network either.
+//   3. ONLINE — ``OnlineCoverFinder``, and only when the request allows the network
+//      AND the service was given a finder. Neither is the default, so the default
+//      path is hermetic.
 //
-// Steps 2–3 are OPT-IN: they run only when ``ArtworkRequest/allowsNetwork`` is
-// true, so the default path is hermetic and the tests can prove ZERO network
-// calls when network is disabled.
-//
-// The chosen bytes are downsampled to the requested rendition, content-hashed,
-// and (optionally) written through to an ``ArtworkCache``. Foundation + Metadata
-// only — no AppKit/UIKit.
+// The chosen bytes are downsampled to the requested rendition and content-hashed.
+// Foundation + Metadata only — no AppKit/UIKit.
 import Foundation
 import Metadata
 
-/// Resolves cover art by consulting embedded art, then opt-in remote sources,
-/// caching the winner. The production ``ArtworkProviding``.
+/// Resolves cover art from the listener's own files, then, when allowed, from the
+/// internet. The production ``ArtworkProviding``.
 public struct ArtworkService: ArtworkProviding {
     private let metadataReader: any MetadataReading
-    private let network: any NetworkFetching
-    private let cache: ArtworkCache?
+    private let onlineCovers: OnlineCoverFinder?
 
-    public init(
-        metadataReader: any MetadataReading,
-        network: any NetworkFetching = URLSessionNetworkFetcher(),
-        cache: ArtworkCache? = nil
-    ) {
+    public init(metadataReader: any MetadataReading, onlineCovers: OnlineCoverFinder? = nil) {
         self.metadataReader = metadataReader
-        self.network = network
-        self.cache = cache
+        self.onlineCovers = onlineCovers
     }
 
     public func artwork(for request: ArtworkRequest) async throws -> ArtworkResult {
-        if let cache, let hit = await cache.cachedArtwork(for: request.albumKey) {
-            return hit
-        }
         if let embedded = embeddedArtwork(for: request) {
-            return try await finalize(data: embedded, source: .embedded, request: request)
+            return finalize(data: embedded, source: .embedded, request: request)
         }
-        guard request.allowsNetwork else { throw ArtworkError.notFound }
-
-        if let archiveArt = try await coverArtArchive(for: request) {
-            return try await finalize(data: archiveArt, source: .coverArtArchive, request: request)
+        if let folderImage = FolderArtwork.imageData(beside: request.localURLs) {
+            return finalize(data: folderImage, source: .folderImage, request: request)
         }
-        if let itunesArt = try await itunesArtwork(for: request) {
-            return try await finalize(data: itunesArt, source: .itunes, request: request)
-        }
-        throw ArtworkError.notFound
+        guard request.allowsNetwork, let onlineCovers else { throw ArtworkError.notFound }
+        guard let cover = await onlineCovers.cover(
+            for: completeAlbumKey(for: request),
+            releaseMBID: request.releaseMBID
+        ) else { throw ArtworkError.notFound }
+        return finalize(data: cover.data, source: cover.source, request: request)
     }
 
     // MARK: Sources
 
     private func embeddedArtwork(for request: ArtworkRequest) -> Data? {
-        guard let url = request.sourceURL else { return nil }
+        for url in request.localURLs {
+            if let data = embeddedArtwork(in: url) { return data }
+        }
+        return nil
+    }
+
+    private func embeddedArtwork(in url: URL) -> Data? {
         guard let metadata = try? metadataReader.readMetadata(from: url) else { return nil }
         let pictures = metadata.artwork
         guard !pictures.isEmpty else { return nil }
@@ -65,44 +59,17 @@ public struct ArtworkService: ArtworkProviding {
         return chosen.data.isEmpty ? nil : chosen.data
     }
 
-    private func coverArtArchive(for request: ArtworkRequest) async throws -> Data? {
-        guard let mbid = request.releaseMBID, !mbid.isEmpty else { return nil }
-        guard var components = URLComponents(string: "https://coverartarchive.org") else { return nil }
-        components.path = "/release/\(mbid)/front"
-        guard let url = components.url else { return nil }
-        let (data, status) = try await network.data(from: url)
-        guard status == 200, !data.isEmpty else { return nil }
-        return data
-    }
-
-    private func itunesArtwork(for request: ArtworkRequest) async throws -> Data? {
-        guard var components = URLComponents(string: "https://itunes.apple.com/search") else { return nil }
-        let term = "\(request.albumKey.artist) \(request.albumKey.album)"
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        components.queryItems = [
-            URLQueryItem(name: "term", value: term),
-            URLQueryItem(name: "entity", value: "album"),
-            URLQueryItem(name: "limit", value: "1"),
-        ]
-        guard let searchURL = components.url else { return nil }
-        let (json, status) = try await network.data(from: searchURL)
-        guard status == 200, let artworkURL = Self.parseItunesArtworkURL(json) else { return nil }
-        let (image, imageStatus) = try await network.data(from: artworkURL)
-        guard imageStatus == 200, !image.isEmpty else { return nil }
-        return image
-    }
-
-    /// Parses the iTunes Search response and upgrades the 100 px thumbnail URL to
-    /// a 600 px rendition.
-    static func parseItunesArtworkURL(_ data: Data) -> URL? {
-        guard
-            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let results = root["results"] as? [[String: Any]],
-            let first = results.first,
-            let raw = first["artworkUrl100"] as? String
-        else { return nil }
-        let upgraded = raw.replacingOccurrences(of: "100x100bb", with: "600x600bb")
-        return URL(string: upgraded)
+    /// The request's album, with whatever the caller did not know read from the file's
+    /// tags: the player has a track's artist but not its album.
+    private func completeAlbumKey(for request: ArtworkRequest) -> ArtworkRequest.AlbumKey {
+        var key = request.albumKey
+        guard key.artist.isEmpty || key.album.isEmpty,
+              let url = request.sourceURL,
+              let tags = try? metadataReader.readMetadata(from: url)
+        else { return key }
+        if key.artist.isEmpty { key.artist = tags.artist ?? "" }
+        if key.album.isEmpty { key.album = tags.album ?? "" }
+        return key
     }
 
     // MARK: Finalize
@@ -111,19 +78,15 @@ public struct ArtworkService: ArtworkProviding {
         data: Data,
         source: ArtworkSource,
         request: ArtworkRequest
-    ) async throws -> ArtworkResult {
+    ) -> ArtworkResult {
         let processed = rendered(data, for: request.rendition)
-        let result = ArtworkResult(
+        return ArtworkResult(
             data: processed,
             contentHash: ArtworkImageProcessing.contentHash(of: processed),
             source: source,
             pixelWidth: ArtworkImageProcessing.pixelSize(of: processed)?.width,
             pixelHeight: ArtworkImageProcessing.pixelSize(of: processed)?.height
         )
-        if let cache {
-            _ = try? await cache.store(result, for: request.albumKey)
-        }
-        return result
     }
 
     private func rendered(_ data: Data, for rendition: ArtworkRendition) -> Data {
@@ -133,5 +96,12 @@ public struct ArtworkService: ArtworkProviding {
         case .full:
             data
         }
+    }
+}
+
+private extension ArtworkRequest {
+    /// Every local file that may carry the artwork, best candidate first.
+    var localURLs: [URL] {
+        (sourceURL.map { [$0] } ?? []) + alternateSourceURLs
     }
 }

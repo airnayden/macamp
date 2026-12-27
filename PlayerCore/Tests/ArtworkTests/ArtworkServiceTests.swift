@@ -7,21 +7,24 @@ import Testing
 struct ArtworkServiceTests {
     private static let album = ArtworkRequest.AlbumKey(artist: "Daft Punk", album: "Discovery")
     private static let sourceURL = URL(fileURLWithPath: "/tmp/track.flac")
-    private static let imageBytes = Data(repeating: 0xAB, count: 512)
 
     /// iTunes Search response whose `artworkUrl100` upgrades to a 600 px URL on a
     /// host the fake fetcher recognises.
     private static func itunesSearchJSON() throws -> Data {
         let payload: [String: Any] = [
             "resultCount": 1,
-            "results": [["artworkUrl100": "https://art.example.com/cover/100x100bb.jpg"]],
+            "results": [[
+                "artistName": "Daft Punk",
+                "collectionName": "Discovery",
+                "artworkUrl100": "https://art.example.com/cover/100x100bb.jpg",
+            ]],
         ]
         return try JSONSerialization.data(withJSONObject: payload)
     }
 
     private static func cascadingFetcher() throws -> RecordingNetworkFetcher {
         let json = try itunesSearchJSON()
-        let bytes = imageBytes
+        let bytes = try ArtworkImageProcessingTests.fixtureData()
         return RecordingNetworkFetcher { url in
             if url.host == "coverartarchive.org" {
                 return (Data(), 404) // no cover registered → fall through to iTunes
@@ -40,7 +43,7 @@ struct ArtworkServiceTests {
     func resolutionOrder() async throws {
         let reader = FakeMetadataReader(metadata: TrackMetadata(artist: "Daft Punk", album: "Discovery"))
         let fetcher = try Self.cascadingFetcher()
-        let service = ArtworkService(metadataReader: reader, network: fetcher)
+        let service = ArtworkService(metadataReader: reader, onlineCovers: OnlineCoverFinder(network: fetcher))
         let request = ArtworkRequest(
             albumKey: Self.album,
             sourceURL: Self.sourceURL,
@@ -52,7 +55,7 @@ struct ArtworkServiceTests {
         let urls = await fetcher.requestedURLs
 
         #expect(result.source == .itunes)
-        #expect(result.data == Self.imageBytes)
+        #expect(try result.data == ArtworkImageProcessingTests.fixtureData())
         #expect(result.contentHash.count == 64)
 
         #expect(urls.count == 3)
@@ -70,7 +73,7 @@ struct ArtworkServiceTests {
             metadata: TrackMetadata(artist: "Daft Punk", album: "Discovery", artwork: [art])
         )
         let fetcher = try Self.cascadingFetcher()
-        let service = ArtworkService(metadataReader: reader, network: fetcher)
+        let service = ArtworkService(metadataReader: reader, onlineCovers: OnlineCoverFinder(network: fetcher))
         let request = ArtworkRequest(
             albumKey: Self.album,
             sourceURL: Self.sourceURL,
@@ -90,7 +93,7 @@ struct ArtworkServiceTests {
     func networkDisabledMakesNoCalls() async throws {
         let reader = FakeMetadataReader(metadata: TrackMetadata(artist: "Daft Punk", album: "Discovery"))
         let fetcher = try Self.cascadingFetcher()
-        let service = ArtworkService(metadataReader: reader, network: fetcher)
+        let service = ArtworkService(metadataReader: reader, onlineCovers: OnlineCoverFinder(network: fetcher))
         let request = ArtworkRequest(
             albumKey: Self.album,
             sourceURL: Self.sourceURL,
@@ -103,12 +106,5 @@ struct ArtworkServiceTests {
         }
         let urls = await fetcher.requestedURLs
         #expect(urls.isEmpty)
-    }
-
-    @Test("iTunes artwork URL parses and upgrades to 600 px")
-    func parsesItunesArtworkURL() throws {
-        let json = try Self.itunesSearchJSON()
-        let url = try #require(ArtworkService.parseItunesArtworkURL(json))
-        #expect(url.absoluteString == "https://art.example.com/cover/600x600bb.jpg")
     }
 }

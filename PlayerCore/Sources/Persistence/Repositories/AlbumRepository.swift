@@ -11,9 +11,13 @@ public struct AlbumWithTracks: Decodable, FetchableRecord, Sendable {
 }
 
 /// An album annotated with its track count via a single grouped query.
-public struct AlbumWithTrackCount: Decodable, FetchableRecord, Sendable {
+public struct AlbumWithTrackCount: Decodable, FetchableRecord, Identifiable, Sendable {
     public var album: AlbumRecord
     public var trackCount: Int
+
+    public var id: Int64? {
+        album.id
+    }
 }
 
 /// Read/write access to the `album` table and its track associations.
@@ -184,9 +188,12 @@ public struct AlbumRepository: AlbumRepositoryProviding {
 /// *count* still reflects the whole album; only which albums appear is scoped.
 public extension AlbumRepository {
     /// One keyset page of albums with track counts, scoped to albums that own at
-    /// least one track visible to `profileId`.
+    /// least one track visible to `profileId` and, when `titleFilter` is given, to
+    /// those whose title contains it. `cursor` must come from a page in the same `order`.
     func albumsWithTrackCounts(
         profileId: Int64,
+        titleFilter: String? = nil,
+        order: AlbumBrowseOrder = .title(.ascending),
         after cursor: PageCursor<String>? = nil,
         limit: Int = 50
     ) throws -> Page<AlbumWithTrackCount, String> {
@@ -199,20 +206,12 @@ public extension AlbumRepository {
                     sql: "EXISTS (SELECT 1 FROM track vt WHERE vt.albumId = album.id AND \(visibility.sql))",
                     arguments: StatementArguments(visibility.arguments)
                 )
-                .keyset(
-                    KeysetSort(
-                        keyExpressionSQL: "COALESCE(\"album\".\"sortTitle\", '')",
-                        idColumnSQL: "\"album\".\"id\""
-                    ),
-                    after: anchor,
-                    limit: pageLimit + 1
-                )
+                .containing(titleFilter, in: AlbumRecord.Columns.title)
+                .keyset(order.keysetSort, after: anchor, limit: pageLimit + 1)
                 .annotated(with: AlbumRecord.tracks.count.forKey("trackCount"))
                 .asRequest(of: AlbumWithTrackCount.self)
                 .fetchAll(db)
-            return makePage(from: rows, limit: pageLimit) {
-                PageCursor(key: $0.album.sortTitle ?? "", id: $0.album.id ?? 0)
-            }
+            return makePage(from: rows, limit: pageLimit) { order.cursor(after: $0.album) }
         }
     }
 

@@ -11,129 +11,169 @@ import GRDB
 import Observation
 import Persistence
 
-/// One page-at-a-time stream of albums with their track counts, ascending by title.
+/// One page-at-a-time stream of grid tiles, in a chosen order and optionally narrowed
+/// by a filter term.
+///
+/// Both are part of the QUERY, not a pass over ``items``: only a page or so of a large
+/// library is ever loaded. An in-memory filter misses everything past it, and an
+/// in-memory sort slots each new page in between tiles already on screen.
 @MainActor
 @Observable
-final class AlbumsBrowserModel {
-    private(set) var albums: [AlbumWithTrackCount] = []
+final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Sendable> where Item.ID == Int64? {
+    struct Query: Hashable {
+        /// `""` for every row.
+        var filter = ""
+        var order: Order
+    }
+
+    /// Reads the page of `query` after `cursor`.
+    typealias FetchPage = @Sendable (
+        _ query: Query,
+        _ cursor: PageCursor<String>?,
+        _ limit: Int
+    ) throws -> Page<Item, String>
+
+    private(set) var items: [Item] = []
     private(set) var isLoading = false
+    /// Whether a filter is in play: typed, or still the one ``items`` answers. While
+    /// it is, empty ``items`` means "nothing matched" rather than "empty library".
+    var isFiltering: Bool {
+        !query.filter.isEmpty || !appliedQuery.filter.isEmpty
+    }
 
-    private var cursor: PageCursor<String>?
-    private var hasMore = true
-    private let repository: AlbumRepository
-    private let pageSize: Int
-    private let profileId: Int64
+    /// The order ``items`` is in, which trails a new one until its first page lands.
+    var appliedOrder: Order {
+        appliedQuery.order
+    }
 
-    init(repository: AlbumRepository, profileId: Int64 = ProfileRecord.guestID, pageSize: Int = 80) {
-        self.repository = repository
-        self.profileId = profileId
+    private var query: Query
+    private var appliedQuery: Query
+    @ObservationIgnored private var cursor: PageCursor<String>?
+    @ObservationIgnored private var hasMore = true
+    /// Bumped by every first-page load, so a page still in flight for the rows it
+    /// replaces is recognised as stale and dropped.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private let pageSize: Int
+    @ObservationIgnored private let debounce: Duration
+    @ObservationIgnored private let fetchPage: FetchPage
+
+    init(
+        order: Order,
+        pageSize: Int,
+        debounce: Duration = .milliseconds(250),
+        fetchPage: @escaping FetchPage
+    ) {
+        query = Query(order: order)
+        appliedQuery = Query(order: order)
         self.pageSize = pageSize
+        self.debounce = debounce
+        self.fetchPage = fetchPage
     }
 
     func loadInitial() async {
-        isLoading = true
-        let repo = repository
-        let limit = pageSize
-        let profileId = profileId
-        let page = await Task.detached {
-            try? repo.albumsWithTrackCounts(profileId: profileId, after: nil, limit: limit)
-        }.value
-        if let page {
-            albums = page.items
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-        } else {
-            hasMore = false
-        }
-        isLoading = false
+        await loadFirstPage()
+    }
+
+    /// Submits the field's text. The current tiles stay up until the answer lands;
+    /// successive keystrokes coalesce into one query, and clearing skips the wait.
+    func setFilter(_ text: String) {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard term != query.filter else { return }
+        query.filter = term
+        reload(after: term.isEmpty ? .zero : debounce)
+    }
+
+    /// Starts over from the top in `order`. The current tiles stay up meanwhile.
+    func setOrder(_ order: Order) {
+        guard order != query.order else { return }
+        query.order = order
+        reload(after: .zero)
     }
 
     func loadMore() async {
-        guard hasMore, !isLoading else { return }
+        guard hasMore, !isLoading, query == appliedQuery else { return }
         isLoading = true
-        let repo = repository
-        let after = cursor
-        let limit = pageSize
-        let profileId = profileId
-        let page = await Task.detached {
-            try? repo.albumsWithTrackCounts(profileId: profileId, after: after, limit: limit)
-        }.value
-        if let page {
-            albums.append(contentsOf: page.items)
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-        } else {
-            hasMore = false
+        let requested = generation
+        let page = await fetch(appliedQuery, after: cursor)
+        // A stale page leaves `isLoading` to the first-page load that superseded it.
+        guard requested == generation else { return }
+        items.append(contentsOf: page?.items ?? [])
+        finishLoading(page)
+    }
+
+    func loadMoreIfLast(_ item: Item) {
+        guard item.id == items.last?.id else { return }
+        Task { await loadMore() }
+    }
+
+    private func reload(after delay: Duration) {
+        reloadTask?.cancel()
+        reloadTask = Task {
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+            guard !Task.isCancelled else { return }
+            await loadFirstPage()
         }
+    }
+
+    private func loadFirstPage() async {
+        isLoading = true
+        generation += 1
+        let requested = generation
+        let submitted = query
+        let page = await fetch(submitted, after: nil)
+        guard requested == generation else { return }
+        items = page?.items ?? []
+        appliedQuery = submitted
+        finishLoading(page)
+    }
+
+    private func finishLoading(_ page: Page<Item, String>?) {
+        cursor = page?.nextCursor
+        hasMore = page?.hasMore ?? false
         isLoading = false
     }
 
-    func loadMoreIfLast(_ entry: AlbumWithTrackCount) {
-        guard entry.album.id == albums.last?.album.id else { return }
-        Task { await loadMore() }
+    private func fetch(_ query: Query, after cursor: PageCursor<String>?) async -> Page<Item, String>? {
+        let fetchPage = fetchPage
+        let limit = pageSize
+        return await Task.detached { try? fetchPage(query, cursor, limit) }.value
     }
 }
 
-/// One page-at-a-time stream of artists with their album counts, ascending by name.
-@MainActor
-@Observable
-final class ArtistsBrowserModel {
-    private(set) var artists: [ArtistWithAlbumCount] = []
-    private(set) var isLoading = false
+/// Albums with their track counts.
+typealias AlbumsBrowserModel = LibraryGridModel<AlbumWithTrackCount, AlbumBrowseOrder>
 
-    private var cursor: PageCursor<String>?
-    private var hasMore = true
-    private let repository: ArtistRepository
-    private let pageSize: Int
-    private let profileId: Int64
-
-    init(repository: ArtistRepository, profileId: Int64 = ProfileRecord.guestID, pageSize: Int = 100) {
-        self.repository = repository
-        self.profileId = profileId
-        self.pageSize = pageSize
-    }
-
-    func loadInitial() async {
-        isLoading = true
-        let repo = repository
-        let limit = pageSize
-        let profileId = profileId
-        let page = await Task.detached {
-            try? repo.artistsWithAlbumCounts(profileId: profileId, after: nil, limit: limit)
-        }.value
-        if let page {
-            artists = page.items
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-        } else {
-            hasMore = false
+extension AlbumsBrowserModel {
+    convenience init(repository: AlbumRepository, profileId: Int64 = ProfileRecord.guestID, pageSize: Int = 80) {
+        self.init(order: .title(.ascending), pageSize: pageSize) { query, cursor, limit in
+            try repository.albumsWithTrackCounts(
+                profileId: profileId,
+                titleFilter: query.filter,
+                order: query.order,
+                after: cursor,
+                limit: limit
+            )
         }
-        isLoading = false
     }
+}
 
-    func loadMore() async {
-        guard hasMore, !isLoading else { return }
-        isLoading = true
-        let repo = repository
-        let after = cursor
-        let limit = pageSize
-        let profileId = profileId
-        let page = await Task.detached {
-            try? repo.artistsWithAlbumCounts(profileId: profileId, after: after, limit: limit)
-        }.value
-        if let page {
-            artists.append(contentsOf: page.items)
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-        } else {
-            hasMore = false
+/// Artists with their album counts, by name.
+typealias ArtistsBrowserModel = LibraryGridModel<ArtistWithAlbumCount, SortDirection>
+
+extension ArtistsBrowserModel {
+    convenience init(repository: ArtistRepository, profileId: Int64 = ProfileRecord.guestID, pageSize: Int = 100) {
+        self.init(order: .ascending, pageSize: pageSize) { query, cursor, limit in
+            try repository.artistsWithAlbumCounts(
+                profileId: profileId,
+                nameFilter: query.filter,
+                direction: query.order,
+                after: cursor,
+                limit: limit
+            )
         }
-        isLoading = false
-    }
-
-    func loadMoreIfLast(_ entry: ArtistWithAlbumCount) {
-        guard entry.artist.id == artists.last?.artist.id else { return }
-        Task { await loadMore() }
     }
 }
 

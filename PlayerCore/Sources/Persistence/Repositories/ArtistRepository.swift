@@ -2,9 +2,13 @@ import Foundation
 import GRDB
 
 /// An artist annotated with its album count via a single grouped query.
-public struct ArtistWithAlbumCount: Decodable, FetchableRecord, Sendable {
+public struct ArtistWithAlbumCount: Decodable, FetchableRecord, Identifiable, Sendable {
     public var artist: ArtistRecord
     public var albumCount: Int
+
+    public var id: Int64? {
+        artist.id
+    }
 }
 
 /// Read/write access to the `artist` table and its album associations.
@@ -117,10 +121,14 @@ public struct ArtistRepository: ArtistRepositoryProviding {
 
 public extension ArtistRepository {
     /// One keyset page of artists with album counts, scoped to artists owning at
-    /// least one track visible to `profileId` (Task 7). An artist is visible iff
-    /// one of its tracks is; the album count itself stays unscoped.
+    /// least one track visible to `profileId` (Task 7) and, when `nameFilter` is
+    /// given, to those whose name contains it. An artist is visible iff one of its
+    /// tracks is; the album count itself stays unscoped. `cursor` must come from a page
+    /// in the same `direction`.
     func artistsWithAlbumCounts(
         profileId: Int64,
+        nameFilter: String? = nil,
+        direction: SortDirection = .ascending,
         after cursor: PageCursor<String>? = nil,
         limit: Int = 50
     ) throws -> Page<ArtistWithAlbumCount, String> {
@@ -133,10 +141,12 @@ public extension ArtistRepository {
                     sql: "EXISTS (SELECT 1 FROM track vt WHERE vt.artistId = artist.id AND \(visibility.sql))",
                     arguments: StatementArguments(visibility.arguments)
                 )
+                .containing(nameFilter, in: ArtistRecord.Columns.name)
                 .keyset(
-                    KeysetSort(
-                        keyExpressionSQL: "\"artist\".\"sortName\"",
-                        idColumnSQL: "\"artist\".\"id\""
+                    .localized(
+                        "COALESCE(\"artist\".\"name\", '')",
+                        idColumnSQL: "\"artist\".\"id\"",
+                        direction: direction
                     ),
                     after: anchor,
                     limit: pageLimit + 1
@@ -145,7 +155,7 @@ public extension ArtistRepository {
                 .asRequest(of: ArtistWithAlbumCount.self)
                 .fetchAll(db)
             return makePage(from: rows, limit: pageLimit) {
-                PageCursor(key: $0.artist.sortName, id: $0.artist.id ?? 0)
+                PageCursor(key: $0.artist.name ?? "", id: $0.artist.id ?? 0)
             }
         }
     }

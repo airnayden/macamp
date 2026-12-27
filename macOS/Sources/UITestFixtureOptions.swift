@@ -32,6 +32,8 @@ import Foundation
         /// A registered library root with a nested subfolder, so the sidebar's Folders
         /// section has a tree to expand (``FolderTreeUITestFixture``).
         var folderTree = false
+        /// More albums and artists than one grid page (``AlbumGridUITestFixture``).
+        var albumGrid = false
         /// Current `trackAudioFeature` rows for every present track, in the shape
         /// asked for — or `nil` for an unanalysed library
         /// (``AudioFeatureFixture``).
@@ -52,6 +54,7 @@ import Foundation
                 contextualActions: environment[AIContextualFixture.environmentKey] == "1",
                 hygiene: environment[HygieneFixture.environmentKey] == "1",
                 folderTree: environment[FolderTreeUITestFixture.environmentKey] == "1",
+                albumGrid: environment[AlbumGridUITestFixture.environmentKey] == "1",
                 audioFeatures: environment[AudioFeatureFixture.environmentKey]
                     .flatMap(AudioFeatureFixture.Shape.init(rawValue:)),
                 realAudioDirectory: environment[RealAudioLibraryFixture.environmentKey],

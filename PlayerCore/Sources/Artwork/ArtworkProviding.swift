@@ -15,6 +15,8 @@ public enum ArtworkRendition: Sendable, Hashable {
 public enum ArtworkSource: String, Sendable, Hashable, Codable {
     /// Art embedded in the media file (read via the Metadata module).
     case embedded
+    /// A cover image file in the media file's folder (`cover.jpg`, `folder.jpg`, …).
+    case folderImage
     /// Art fetched from the Cover Art Archive (`coverartarchive.org`).
     case coverArtArchive
     /// Art fetched from the iTunes Search API (`itunes.apple.com`).
@@ -40,6 +42,9 @@ public struct ArtworkRequest: Sendable, Hashable {
     public var albumKey: AlbumKey
     /// Local media file that may carry embedded artwork.
     public var sourceURL: URL?
+    /// Further local files that may carry the same artwork — the rest of an album —
+    /// consulted in order when ``sourceURL`` carries none.
+    public var alternateSourceURLs: [URL]
     /// Optional MusicBrainz release id used to query the Cover Art Archive directly.
     public var releaseMBID: String?
     /// Desired rendition (thumbnail for lists, full for now-playing).
@@ -50,12 +55,14 @@ public struct ArtworkRequest: Sendable, Hashable {
     public init(
         albumKey: AlbumKey,
         sourceURL: URL? = nil,
+        alternateSourceURLs: [URL] = [],
         releaseMBID: String? = nil,
         rendition: ArtworkRendition = .full,
         allowsNetwork: Bool = false
     ) {
         self.albumKey = albumKey
         self.sourceURL = sourceURL
+        self.alternateSourceURLs = alternateSourceURLs
         self.releaseMBID = releaseMBID
         self.rendition = rendition
         self.allowsNetwork = allowsNetwork

@@ -1,15 +1,16 @@
 // OnlinePanes — the Online preferences pane.
 //
 // Controls what MacAMP fetches from the internet: song/artist/album info
-// (MusicBrainz + Wikipedia) and lyrics (LRCLIB). Both default On and persist in
-// the shared `AppSettings` store; the shell honors them at the fetch call sites
-// (Info/Lyrics panels and the album/artist detail screens) rather than changing
-// PlayerCore services. Copy resolves through `PreferencesStrings`.
+// (MusicBrainz + Wikipedia), lyrics (LRCLIB) and album covers (iTunes). The first two
+// default On, covers Off; all persist in the shared `AppSettings` store. The shell
+// honors them at the fetch call sites (Info/Lyrics panels, the album/artist screens
+// and the player) rather than changing PlayerCore services. Copy resolves through
+// `PreferencesStrings`.
 import SwiftUI
 
 // MARK: - Online
 
-/// Toggles for internet-backed song/artist/album info and lyrics fetching.
+/// Toggles for internet-backed song/artist/album info, lyrics and album covers.
 struct OnlinePreferencesPane: View {
     @Environment(AppSettings.self) private var settings
 
@@ -31,6 +32,13 @@ struct OnlinePreferencesPane: View {
                     Text(PreferencesStrings.onlineLyrics)
                 }
                 PreferenceCaption(text: PreferencesStrings.onlineLyricsCaption)
+            }
+            Section {
+                Toggle(isOn: $settings.onlineCoversEnabled) {
+                    Text(PreferencesStrings.onlineCovers)
+                }
+                .accessibilityIdentifier("preferences.online.covers")
+                PreferenceCaption(text: PreferencesStrings.onlineCoversCaption)
             }
         }
     }

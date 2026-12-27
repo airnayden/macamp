@@ -1,4 +1,3 @@
-import Artwork
 import DesignSystem
 import Persistence
 import Services
@@ -36,7 +35,7 @@ struct AlbumsGridView: View {
     @ViewBuilder
     private var mainContent: some View {
         if let model {
-            if model.albums.isEmpty {
+            if model.items.isEmpty, !model.isFiltering {
                 if model.isLoading {
                     StateView.loading()
                 } else {
@@ -50,12 +49,23 @@ struct AlbumsGridView: View {
                 VStack(spacing: 0) {
                     sortBar
                     Divider()
-                    grid(model)
+                    if model.items.isEmpty {
+                        NoMatchesView(message: nil)
+                    } else {
+                        grid(model)
+                    }
                 }
+                .onChange(of: searchText) { _, text in model.setFilter(text) }
+                .onChange(of: order) { _, order in model.setOrder(order) }
             }
         } else {
             StateView.loading()
         }
+    }
+
+    private var order: AlbumBrowseOrder {
+        let direction: SortDirection = sortAscending ? .ascending : .descending
+        return sortByYear ? .year(direction) : .title(direction)
     }
 
     private var sortBar: some View {
@@ -66,6 +76,7 @@ struct AlbumsGridView: View {
                     .font(tokens.typography.caption.font)
                 TextField(String(localized: MacAMPStrings.filterAlbums), text: $searchText)
                     .accessibilityLabel(Text(MacAMPStrings.filterAlbums))
+                    .accessibilityIdentifier("library.filterAlbums")
                     .textFieldStyle(.plain)
                     .font(tokens.typography.callout.font)
                     .frame(maxWidth: 160)
@@ -95,9 +106,11 @@ struct AlbumsGridView: View {
                 .font(tokens.typography.caption.font)
                 .foregroundStyle(!sortByYear ? tokens.colors.accent.resolve(scheme) : tokens.colors.textTertiary
                     .resolve(scheme))
+                .contentShape(Rectangle()) // the gap between the icons too
             }
             .buttonStyle(.plain)
             .help(Text(LibraryGridStrings.sortByName))
+            .accessibilityIdentifier("library.sortAlbumsByName")
             .pointingHandCursor()
 
             Button {
@@ -111,6 +124,7 @@ struct AlbumsGridView: View {
                 .font(tokens.typography.caption.font)
                 .foregroundStyle(sortByYear ? tokens.colors.accent.resolve(scheme) : tokens.colors.textTertiary
                     .resolve(scheme))
+                .contentShape(Rectangle()) // the gap between the icons too
             }
             .buttonStyle(.plain)
             .help(Text(LibraryGridStrings.sortByYear))
@@ -121,11 +135,7 @@ struct AlbumsGridView: View {
     }
 
     private func grid(_ model: AlbumsBrowserModel) -> some View {
-        let filtered = searchText.isEmpty ? model.albums : model.albums.filter {
-            ($0.album.title ?? "").localizedCaseInsensitiveContains(searchText)
-        }
-        let sorted = sortedAlbums(filtered)
-        return ScrollView {
+        ScrollView {
             LazyVGrid(
                 columns: [GridItem(
                     .adaptive(minimum: LibraryGridMetrics.tileMinWidth),
@@ -133,13 +143,19 @@ struct AlbumsGridView: View {
                 )],
                 spacing: tokens.spacing.medium
             ) {
-                ForEach(sorted, id: \.album.id) { entry in
+                ForEach(model.items) { entry in
                     Button { selectedAlbum = entry.album } label: {
                         MediaGridTile(
                             title: entry.album.title ?? String(localized: LibraryGridStrings.untitledAlbum),
                             subtitle: entry.album.year.map(String.init),
                             fallbackIcon: "music.note",
-                            artworkLoader: { await loadAlbumArt(entry) }
+                            artworkLoader: { online in
+                                await environment.artwork(
+                                    for: entry.album,
+                                    maxPixel: LibraryGridMetrics.tileMinWidth,
+                                    online: online
+                                )
+                            }
                         )
                     }
                     .buttonStyle(.plain)
@@ -148,35 +164,8 @@ struct AlbumsGridView: View {
             }
             .padding(tokens.spacing.medium)
         }
+        .id(model.appliedOrder) // a new order starts at the top
         .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-    }
-
-    private func sortedAlbums(_ albums: [AlbumWithTrackCount]) -> [AlbumWithTrackCount] {
-        albums.sorted { lhs, rhs in
-            if sortByYear {
-                let leftYear = lhs.album.year ?? 0
-                let rightYear = rhs.album.year ?? 0
-                return sortAscending ? leftYear < rightYear : leftYear > rightYear
-            } else {
-                let comparison = (lhs.album.title ?? "").localizedCaseInsensitiveCompare(rhs.album.title ?? "")
-                return sortAscending ? comparison == .orderedAscending : comparison == .orderedDescending
-            }
-        }
-    }
-
-    private func loadAlbumArt(_ entry: AlbumWithTrackCount) async -> CGImage? {
-        guard let albumId = entry.album.id else { return nil }
-        let firstTrack = try? await environment.database.writer.read { db in
-            try TrackRecord.filter(sql: "albumId = ?", arguments: [albumId]).fetchOne(db)
-        }
-        guard let firstTrack else { return nil }
-        let request = ArtworkRequest(
-            albumKey: ArtworkRequest.AlbumKey(artist: firstTrack.artistName ?? "", album: entry.album.title ?? ""),
-            sourceURL: URL(fileURLWithPath: firstTrack.filePath),
-            rendition: .thumbnail(maxPixel: Int(LibraryGridMetrics.tileMinWidth))
-        )
-        let result = try? await environment.artworkProvider.artwork(for: request)
-        return AlbumArtImage.decode(result?.data, maxPixel: Int(LibraryGridMetrics.tileMinWidth))
     }
 
     private func start() async {

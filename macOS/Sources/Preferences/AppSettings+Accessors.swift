@@ -5,7 +5,7 @@
 // sits at `swiftlint --strict`'s `file_length` ceiling of 400, so a new stored
 // property cannot be added without freeing space first.
 //
-// Only declarations that own NO instance storage may move. `@Observable`
+// Only declarations that own NO instance storage may live here. `@Observable`
 // transforms the primary class declaration alone, so every stored property — and
 // therefore the whole class body — has to stay where it is.
 import Foundation
@@ -21,6 +21,24 @@ public extension AppSettings {
     /// Records `model` as `connectorID`'s selection; `nil` clears just that entry.
     func setSelectedModel(_ model: String?, for connectorID: String) {
         selectedConnectorModels[connectorID] = model
+    }
+
+    // MARK: Online covers
+
+    /// Whether album covers missing from the listener's files are looked up on the
+    /// internet (iTunes). OFF by default: a lookup sends the artist and album name.
+    ///
+    /// Lives in the defaults alone, hence the hand-written observation calls.
+    var onlineCoversEnabled: Bool {
+        get {
+            access(keyPath: \.onlineCoversEnabled)
+            return defaults.bool(forKey: AppSettingsKeys.onlineCoversEnabled)
+        }
+        set {
+            withMutation(keyPath: \.onlineCoversEnabled) {
+                defaults.set(newValue, forKey: AppSettingsKeys.onlineCoversEnabled)
+            }
+        }
     }
 
     // MARK: Shipped constants

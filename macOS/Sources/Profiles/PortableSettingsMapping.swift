@@ -37,6 +37,7 @@ extension PortableSettings {
             autoEnrichOnImport: settings.autoEnrichOnImport,
             onlineDataEnabled: settings.onlineDataEnabled,
             onlineLyricsEnabled: settings.onlineLyricsEnabled,
+            onlineCoversEnabled: settings.onlineCoversEnabled,
             karaokeEnabled: settings.karaokeEnabled,
             karaokeQuality: settings.karaokeQuality.rawValue,
             karaokePruneEnabled: settings.karaokePruneEnabled,
@@ -101,6 +102,9 @@ private extension PortableSettings {
         }
         if let onlineLyricsEnabled {
             settings.onlineLyricsEnabled = onlineLyricsEnabled
+        }
+        if let onlineCoversEnabled {
+            settings.onlineCoversEnabled = onlineCoversEnabled
         }
     }
 
