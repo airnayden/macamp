@@ -26,13 +26,14 @@ public extension AppSettings {
     // MARK: Online covers
 
     /// Whether album covers missing from the listener's files are looked up on the
-    /// internet (iTunes). OFF by default: a lookup sends the artist and album name.
+    /// internet (iTunes). A lookup sends the artist and album name. ON unless turned off:
+    /// `object(forKey:)`, because `bool(forKey:)` reads "never chose" as off.
     ///
     /// Lives in the defaults alone, hence the hand-written observation calls.
     var onlineCoversEnabled: Bool {
         get {
             access(keyPath: \.onlineCoversEnabled)
-            return defaults.bool(forKey: AppSettingsKeys.onlineCoversEnabled)
+            return defaults.object(forKey: AppSettingsKeys.onlineCoversEnabled) as? Bool ?? true
         }
         set {
             withMutation(keyPath: \.onlineCoversEnabled) {

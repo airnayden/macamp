@@ -1,8 +1,8 @@
 // OnlinePanes — the Online preferences pane.
 //
 // Controls what MacAMP fetches from the internet: song/artist/album info
-// (MusicBrainz + Wikipedia), lyrics (LRCLIB) and album covers (iTunes). The first two
-// default On, covers Off; all persist in the shared `AppSettings` store. The shell
+// (MusicBrainz + Wikipedia), lyrics (LRCLIB) and album covers (iTunes). All three
+// default On and persist in the shared `AppSettings` store. The shell
 // honors them at the fetch call sites (Info/Lyrics panels, the album/artist screens
 // and the player) rather than changing PlayerCore services. Copy resolves through
 // `PreferencesStrings`.

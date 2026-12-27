@@ -63,7 +63,7 @@ MacAMP is distributed directly, not through the App Store, and updates itself wi
 
 ## Privacy
 
-Playback, karaoke, stats and your library stay on your Mac. AI features are opt-in: with a local Ollama server nothing leaves your Mac, and with a cloud provider MacAMP shows exactly what may be shared before anything is sent. File paths, audio, artwork and lyrics are never sent to any model. Details: [AI features](https://docs.macamp.si/intelligence/).
+Playback, karaoke, stats and your library stay on your Mac. To fill in missing info, lyrics and album covers, MacAMP looks them up online by song, artist and album name; each has its own switch in **Settings › Online**. AI features are opt-in: with a local Ollama server nothing leaves your Mac, and with a cloud provider MacAMP shows exactly what may be shared before anything is sent. File paths, audio, artwork and lyrics are never sent to any model. Details: [AI features](https://docs.macamp.si/intelligence/).
 
 ## Build from source
 

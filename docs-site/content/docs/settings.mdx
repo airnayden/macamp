@@ -220,16 +220,16 @@ for the full guide.
 |---|---|---|
 | Online data | On / Off | On |
 | Online lyrics | On / Off | On |
-| Online album covers | On / Off | Off |
+| Online album covers | On / Off | On |
 | Auto-enrich on import | On / Off | On |
 
 ![Settings › Online with switches for online song, artist and album info and online lyrics](/assets/mac-prefs-online.png)
 
-**Online data** enables background enrichment (artist bios, album notes from MusicBrainz and Wikipedia). Turning it off also disables online lyrics.
+**Online data** enables background enrichment (artist bios, album notes from MusicBrainz and Wikipedia). Online lyrics and album covers have their own switches below.
 
 **Online lyrics** controls whether MacAMP queries LRCLIB when no local lyrics are found. Offline sources (embedded tags and `.lrc` files) are always tried first regardless of this setting.
 
-**Online album covers** looks up covers that are missing from your files on iTunes. MacAMP first checks the pictures embedded in the album's tracks and a cover image in their folder (`cover.jpg`, `folder.jpg` and similar), and only then sends the artist and album name to Apple. A cover is used only when both names match. Covers appear in Albums, Artists and the player, are kept in a cache on your Mac, and are never written into your music files. iTunes allows about 20 lookups a minute, so a large library fills in gradually as you browse.
+**Online album covers** looks up covers that are missing from your files on iTunes. MacAMP first checks the pictures embedded in the album's tracks and a cover image in their folder (`cover.jpg`, `folder.jpg` and similar), and only then sends the artist and album name to Apple. A cover is used only when both names match. Covers appear in Albums, Artists and the player, are kept in a cache on your Mac, and are never written into your music files. iTunes allows about 20 lookups a minute, so a large library fills in gradually as you browse. Turn it off to keep artist and album names from being sent to Apple.
 
 **Auto-enrich on import** starts the enrichment service automatically after a library scan completes.
 

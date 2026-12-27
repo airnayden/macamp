@@ -7,18 +7,18 @@ import Services
 import Testing
 import ViewModels
 
-/// The "Online album covers" switch: off until the listener turns it on, and obeyed by
+/// The "Online album covers" switch: on until the listener turns it off, and obeyed by
 /// every place that shows a cover.
 @MainActor
 @Suite("OnlineCoversTests")
 struct OnlineCoversTests {
-    @Test("off by default, and remembered once on")
+    @Test("on by default, and stays off once turned off")
     func defaultAndPersistence() throws {
         try withDefaults { defaults in
             let settings = AppSettings(defaults: defaults)
-            #expect(!settings.onlineCoversEnabled)
-            settings.onlineCoversEnabled = true
-            #expect(AppSettings(defaults: defaults).onlineCoversEnabled)
+            #expect(settings.onlineCoversEnabled)
+            settings.onlineCoversEnabled = false
+            #expect(!AppSettings(defaults: defaults).onlineCoversEnabled)
         }
     }
 
@@ -28,7 +28,7 @@ struct OnlineCoversTests {
             let settings = AppSettings(defaults: defaults)
             await confirmation { changed in
                 withObservationTracking { _ = settings.onlineCoversEnabled } onChange: { changed() }
-                settings.onlineCoversEnabled = true
+                settings.onlineCoversEnabled = false
             }
         }
     }
@@ -37,14 +37,14 @@ struct OnlineCoversTests {
     func portableSettings() throws {
         try withDefaults { defaults in
             let settings = AppSettings(defaults: defaults)
-            settings.onlineCoversEnabled = true
+            settings.onlineCoversEnabled = false
             let exported = PortableSettings(settings)
             PortableSettings().apply(to: settings)
-            #expect(settings.onlineCoversEnabled)
+            #expect(!settings.onlineCoversEnabled)
 
-            settings.onlineCoversEnabled = false
+            settings.onlineCoversEnabled = true
             exported.apply(to: settings)
-            #expect(settings.onlineCoversEnabled)
+            #expect(!settings.onlineCoversEnabled)
         }
     }
 
@@ -77,14 +77,14 @@ struct OnlineCoversTests {
             let provider = try #require(environment.artworkProvider as? FakeArtworkProvider)
             environment.connectOnlineCovers(settings: settings)
             environment.coordinator.setQueue([TrackRef(filePath: "/nowhere/1.mp3", artist: "Air")], startingAt: 0)
-            await settle { await provider.requests.map(\.allowsNetwork) == [false] }
+            await settle { await provider.requests.map(\.allowsNetwork) == [true] }
 
-            settings.onlineCoversEnabled = true
-            await settle { await provider.requests.last?.allowsNetwork == true }
             settings.onlineCoversEnabled = false
             await settle { await provider.requests.last?.allowsNetwork == false }
+            settings.onlineCoversEnabled = true
+            await settle { await provider.requests.last?.allowsNetwork == true }
 
-            #expect(await provider.requests.map(\.allowsNetwork) == [false, true, false])
+            #expect(await provider.requests.map(\.allowsNetwork) == [true, false, true])
         }
     }
 
