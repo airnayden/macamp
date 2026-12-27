@@ -40,34 +40,59 @@ extension LibraryBrowserView {
         )
     }
 
-    /// The filter field's binding.
-    ///
-    /// Writing through it hands the text to the search model (which debounces,
-    /// then queries) and clears the selection whenever the browser crosses
-    /// between browse and search mode — the displayed row set is replaced
-    /// wholesale at that boundary, so a carried-over selection would address rows
-    /// nobody can see.
+    /// The filter field's binding: writing through it hands the text to the search
+    /// model, which debounces, then queries.
     var localFilterBinding: Binding<String> {
         Binding(
             get: { localFilter },
             set: { newValue in
-                if localFilter.isEmpty != newValue.isEmpty {
-                    selection.removeAll()
-                }
                 localFilter = newValue
                 localSearch.search(newValue)
             }
         )
     }
 
-    /// The tracks the list renders: ranked search results while the field holds a
-    /// term, the paged browse window otherwise.
+    /// The browser crossed between browse and search mode.
+    ///
+    /// The displayed row set is replaced wholesale at that boundary, so a
+    /// carried-over selection would address rows nobody can see.
+    func searchModeChanged() {
+        selection.removeAll()
+        rebuildDerivedRows()
+    }
+
+    /// Whether the play/shuffle/filter bar is on screen.
+    ///
+    /// Must NOT depend on the FILTERED rows alone: the filter field lives in that
+    /// bar, so hiding it whenever a term matches nothing takes the field away from
+    /// under the listener — focus, half-typed word and the only way to clear it.
+    var showsTrackControls: Bool {
+        !derivedRows.isEmpty || !sourceTracks.isEmpty || localSearch.isActive
+    }
+
+    /// What sits under the bar: the list, or a note that the term matched nothing.
+    ///
+    /// The blank case is the one body pass between clearing an unmatched term and
+    /// ``searchModeChanged()`` restoring the browse rows.
+    @ViewBuilder
+    var filteredContent: some View {
+        if !derivedRows.isEmpty {
+            browseContent
+        } else if localSearch.showsResults {
+            NoMatchesView()
+        } else {
+            Color.clear
+        }
+    }
+
+    /// The tracks the list renders: ranked search results once the field's term has
+    /// been answered, the paged browse window otherwise.
     ///
     /// Reading `localSearch.results` here is what republishes the list when a
     /// debounced query lands — the model is `@Observable` and held directly in
     /// `@State`, so `body` re-evaluates without an explicit `onChange`.
     var displayedTracks: [TrackRecord] {
-        guard localSearch.isActive else { return sourceTracks }
+        guard localSearch.showsResults else { return sourceTracks }
         return applyingGenreFilter(localSearch.results)
     }
 

@@ -84,10 +84,23 @@ public final class LibraryLocalSearchModel {
     /// more rows. Ranked search has no "last page" marker beyond this.
     public private(set) var hasMore = false
 
-    /// Whether the browser should render search results instead of browse rows.
+    /// Whether the field holds a term. The term may not have been answered yet —
+    /// ``showsResults`` says when ``results`` is worth rendering.
     public var isActive: Bool {
         !trimmedQuery.isEmpty
     }
+
+    /// Whether the browser should render ``results`` instead of its browse rows.
+    ///
+    /// Trails ``isActive`` by the first query: until one lands, an empty
+    /// ``results`` means "not asked yet" rather than "nothing matched", and the
+    /// browse rows stay put instead of blinking out on the first keystroke.
+    public var showsResults: Bool {
+        isActive && hasAnswer
+    }
+
+    /// `true` once a query has landed since the field was last empty.
+    private var hasAnswer = false
 
     /// The corpus being searched. Re-pointed by ``configure(reader:scope:activeProfileId:)``.
     @ObservationIgnored public private(set) var scope: LibraryLocalSearchScope
@@ -169,24 +182,40 @@ public final class LibraryLocalSearchModel {
     public func clear() {
         searchTask?.cancel()
         query = ""
-        results = []
-        hasMore = false
-        isSearching = false
+        dropResults()
         currentLimit = pageSize
     }
 }
 
 private extension LibraryLocalSearchModel {
+    /// Everything that decides a query's rows. A read whose request no longer
+    /// matches the current one answers a question nobody is asking any more.
+    struct Request: Equatable {
+        let scope: LibraryLocalSearchScope
+        let profileId: Int64
+        let text: String
+        let limit: Int
+    }
+
     var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var currentRequest: Request {
+        Request(scope: scope, profileId: activeProfileId, text: trimmedQuery, limit: currentLimit)
+    }
+
+    func dropResults() {
+        results = []
+        hasAnswer = false
+        hasMore = false
+        isSearching = false
     }
 
     func scheduleSearch(debounced: Bool) {
         searchTask?.cancel()
         guard !trimmedQuery.isEmpty else {
-            results = []
-            hasMore = false
-            isSearching = false
+            dropResults()
             return
         }
         let wait = debounced ? debounce : .zero
@@ -200,42 +229,41 @@ private extension LibraryLocalSearchModel {
     }
 
     /// Runs the ranked read off the main actor and publishes it.
+    ///
+    /// Cancellation alone does not catch a stale read: ``loadMore()`` runs in the
+    /// caller's task, which outlives the query it widened.
     func runSearch() async {
         guard let reader else { return }
         isSearching = true
-        let limit = currentLimit
-        let found = await Self.fetch(
-            reader,
-            scope: scope,
-            profileId: activeProfileId,
-            text: trimmedQuery,
-            limit: limit
-        )
+        let request = currentRequest
+        let found = await Self.fetch(reader, request)
         isSearching = false
-        if Task.isCancelled { return }
+        guard !Task.isCancelled, request == currentRequest else { return }
         results = found
-        hasMore = found.count >= limit
+        hasAnswer = true
+        hasMore = found.count >= request.limit
     }
 
     /// Performs the synchronous FTS5 read off the main actor (the reader is
     /// `Sendable`), routing to the folder-scoped overload when a root is browsed.
     static func fetch(
         _ reader: any LibraryLocalSearchReading,
-        scope: LibraryLocalSearchScope,
-        profileId: Int64,
-        text: String,
-        limit: Int
+        _ request: Request
     ) async -> [TrackRecord] {
         await Task.detached {
-            switch scope {
+            switch request.scope {
             case .allTracks:
-                (try? reader.searchTracks(profileId: profileId, query: text, limit: limit)) ?? []
+                (try? reader.searchTracks(
+                    profileId: request.profileId,
+                    query: request.text,
+                    limit: request.limit
+                )) ?? []
             case let .folder(rootPath):
                 (try? reader.searchTracks(
-                    profileId: profileId,
+                    profileId: request.profileId,
                     rootPath: rootPath,
-                    query: text,
-                    limit: limit
+                    query: request.text,
+                    limit: request.limit
                 )) ?? []
             }
         }.value

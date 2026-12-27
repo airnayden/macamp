@@ -35,7 +35,7 @@ extension LibraryBrowserView {
     /// ranked results span the whole subtree and so belong to no single level.
     @ViewBuilder
     var browseContent: some View {
-        if let filterRootPath, !localSearch.isActive {
+        if let filterRootPath, !localSearch.showsResults {
             folderOutline(rootPath: filterRootPath)
         } else {
             folderList

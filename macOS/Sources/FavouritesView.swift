@@ -38,30 +38,31 @@ struct FavouritesView: View {
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
     }
 
-    var displayTracks: [TrackRecord] {
-        var result = favourites
-        if !selectedGenre.isAll {
-            result = result.filter { track in
-                switch selectedGenre {
-                case .all: true
-                case .untagged: (track.genre ?? "").isEmpty
-                case let .genre(name): track.genre == name
-                }
+    var genreTracks: [TrackRecord] {
+        guard !selectedGenre.isAll else { return favourites }
+        return favourites.filter { track in
+            switch selectedGenre {
+            case .all: true
+            case .untagged: (track.genre ?? "").isEmpty
+            case let .genre(name): track.genre == name
             }
         }
-        if !localFilter.isEmpty {
-            result = result.filter { $0.matchesFilter(localFilter) }
-        }
-        return result
+    }
+
+    var displayTracks: [TrackRecord] {
+        guard !localFilter.isEmpty else { return genreTracks }
+        return genreTracks.filter { $0.matchesFilter(localFilter) }
     }
 }
 
 // MARK: - Content
 
 private extension FavouritesView {
+    /// Keyed on the list BEFORE the text filter: the field lives in the bar, so a
+    /// term nothing matches must not take the bar away with the rows.
     @ViewBuilder
     var content: some View {
-        if displayTracks.isEmpty {
+        if genreTracks.isEmpty {
             emptyOrLoading
         } else {
             VStack(spacing: 0) {
@@ -71,7 +72,11 @@ private extension FavouritesView {
                     filterText: $localFilter
                 )
                 Divider()
-                trackList
+                if displayTracks.isEmpty {
+                    NoMatchesView()
+                } else {
+                    trackList
+                }
             }
         }
     }
@@ -97,7 +102,7 @@ private extension FavouritesView {
             ForEach(Array(displayTracks.enumerated()), id: \.element.id) { index, track in
                 row(track, position: index + 1)
                     .tag(track.id ?? 0)
-                    .moveDisabled(!selectedGenre.isAll)
+                    .moveDisabled(!canReorder)
             }
             .onMove(perform: move)
         }
@@ -201,7 +206,15 @@ private extension FavouritesView {
 // MARK: - Actions
 
 private extension FavouritesView {
+    /// A drag reports positions in the rows ON SCREEN, while `move` applies them to the
+    /// whole list — so with rows hidden by the genre chip or the text filter it would
+    /// move a different track, and save that order.
+    var canReorder: Bool {
+        selectedGenre.isAll && localFilter.isEmpty
+    }
+
     func move(from source: IndexSet, to destination: Int) {
+        guard canReorder else { return }
         favourites.move(fromOffsets: source, toOffset: destination)
         environment.coordinator.reorderQueue(favourites.map { TrackRef(record: $0) })
         environment.queue.refresh()

@@ -17,11 +17,7 @@ struct SearchResultsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if environment.search.results.isEmpty {
-                StateView(
-                    systemImage: "magnifyingglass",
-                    title: MacAMPStrings.searchResultsTitle,
-                    message: MacAMPStrings.featurePendingMessage
-                )
+                NoMatchesView()
             } else {
                 resultsList
             }

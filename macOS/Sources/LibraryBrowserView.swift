@@ -92,7 +92,7 @@ struct LibraryBrowserView: View {
         .onChange(of: environment.libraryFolders.revision) { _, _ in
             Task { await reloadTracks() }
         }
-        .onChange(of: localSearch.isActive) { _, _ in rebuildDerivedRows() }
+        .onChange(of: localSearch.showsResults) { _, _ in searchModeChanged() }
         .onChange(of: localSearch.results) { _, _ in rebuildDerivedRows() }
         .onChange(of: sortOrder) { _, _ in rebuildDerivedRows() }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
@@ -147,7 +147,7 @@ struct LibraryBrowserView: View {
 
     @ViewBuilder
     private var content: some View {
-        if derivedRows.isEmpty {
+        if !showsTrackControls {
             if isLoadingTracks {
                 StateView.loading()
                     .synthwaveEmptyBackground()
@@ -163,7 +163,7 @@ struct LibraryBrowserView: View {
                     filterText: localFilterBinding
                 )
                 Divider()
-                browseContent
+                filteredContent
             }
         }
     }

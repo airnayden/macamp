@@ -112,6 +112,82 @@ struct LibraryLocalSearchTests {
         #expect(model.results.isEmpty)
     }
 
+    // MARK: - When results replace the browse rows
+
+    /// The first keystroke used to swap the browse rows for a result set nobody had
+    /// queried yet, which emptied the list and took the filter field with it.
+    @Test("Browse rows stay until the first query lands")
+    func resultsAreNotShownBeforeTheyExist() async {
+        let reader = RecordingSearchReader(rows: Self.rows(3))
+        let model = LibraryLocalSearchModel(reader: reader, debounce: fastDebounce)
+
+        model.search("b")
+        #expect(model.isActive)
+        #expect(model.showsResults == false)
+
+        await pollUntil { model.showsResults }
+        #expect(model.results.count == 3)
+    }
+
+    @Test("A query that matches nothing is still an answer")
+    func anEmptyAnswerIsShown() async {
+        let reader = RecordingSearchReader(rows: [])
+        let model = LibraryLocalSearchModel(reader: reader, debounce: fastDebounce)
+
+        model.search("qqq")
+        await pollUntil { model.showsResults }
+
+        #expect(model.showsResults)
+        #expect(model.results.isEmpty)
+    }
+
+    @Test("Refining a term keeps the previous answer up while the next is pending")
+    func refiningKeepsThePreviousAnswer() async {
+        let reader = RecordingSearchReader(rows: Self.rows(3))
+        let model = LibraryLocalSearchModel(reader: reader, debounce: fastDebounce)
+
+        model.search("b")
+        await pollUntil { model.showsResults }
+        model.search("bo")
+
+        #expect(model.showsResults)
+        #expect(model.results.count == 3)
+    }
+
+    @Test("Emptying the field forgets the answer, so the next term waits for its own")
+    func emptyingForgetsTheAnswer() async {
+        let reader = RecordingSearchReader(rows: Self.rows(3))
+        let model = LibraryLocalSearchModel(reader: reader, debounce: fastDebounce)
+
+        model.search("b")
+        await pollUntil { model.showsResults }
+        model.search("")
+        #expect(model.showsResults == false)
+        model.search("r")
+
+        #expect(model.showsResults == false)
+    }
+
+    /// `loadMore()` runs in the caller's task, so clearing the field cannot cancel it.
+    @Test("A wider window that lands after the field was cleared is dropped")
+    func lateWindowIsDropped() async {
+        let reader = RecordingSearchReader(rows: Self.rows(140))
+        let model = LibraryLocalSearchModel(reader: reader, debounce: fastDebounce, pageSize: 50)
+        model.search("boh")
+        await pollUntil { model.showsResults }
+
+        reader.holdReads()
+        let widening = Task { await model.loadMore() }
+        await pollUntil { reader.calls.count == 2 }
+        model.search("")
+        reader.releaseReads()
+        await widening.value
+
+        #expect(model.results.isEmpty)
+        model.search("rha")
+        #expect(model.showsResults == false)
+    }
+
     // MARK: - Growing window
 
     @Test("loadMore widens the ranked window by one page")
@@ -217,6 +293,16 @@ private final class RecordingSearchReader: LibraryLocalSearchReading, @unchecked
     private let lock = NSLock()
     private var recorded: [Call] = []
     private let rows: [TrackRecord]
+    /// Held by a test to keep a read in flight; free otherwise.
+    private let gate = DispatchSemaphore(value: 1)
+
+    func holdReads() {
+        gate.wait()
+    }
+
+    func releaseReads() {
+        gate.signal()
+    }
 
     init(rows: [TrackRecord]) {
         self.rows = rows
@@ -238,5 +324,7 @@ private final class RecordingSearchReader: LibraryLocalSearchReading, @unchecked
 
     private func record(_ call: Call) {
         lock.withLock { recorded.append(call) }
+        gate.wait()
+        gate.signal()
     }
 }

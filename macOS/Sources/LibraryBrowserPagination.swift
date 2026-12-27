@@ -22,7 +22,7 @@ extension LibraryBrowserView {
     /// field holds a term the list renders ranked results, so the browse window's
     /// own `hasMore` says nothing about whether *this* list can grow.
     var hasMoreTracks: Bool {
-        if localSearch.isActive {
+        if localSearch.showsResults {
             localSearch.hasMore
         } else if filterRootPath != nil {
             folderModel?.hasMore ?? false
@@ -35,7 +35,7 @@ extension LibraryBrowserView {
 
     /// How many rows the active track window has loaded so far.
     var loadedTrackCount: Int {
-        if localSearch.isActive {
+        if localSearch.showsResults {
             localSearch.results.count
         } else if filterRootPath != nil {
             folderModel?.tracks.count ?? 0
@@ -82,7 +82,7 @@ extension LibraryBrowserView {
     /// straight off the model rather than through `sourceTracks` — leaving the
     /// browse window exactly as the search found it.
     func loadNextPage() async {
-        guard !localSearch.isActive else {
+        guard !localSearch.showsResults else {
             await localSearch.loadMore()
             return
         }

@@ -88,8 +88,8 @@ extension LibraryBrowserView {
     ///
     /// Every path that can change the rendered list calls this exactly once:
     /// ``syncSourceTracks()`` (initial load, reload, next page, folder drag), the
-    /// genre chip, BOTH halves of the search model's state (`isActive` and `results`
-    /// — entering search and a later debounced query landing are separate events),
+    /// genre chip, BOTH halves of the search model's state (`showsResults` and
+    /// `results` — entering search and a later query landing are separate events),
     /// and the sort order. `loadKey` (profile or folder change) and
     /// `environment.libraryFolders.revision` route through `reloadTracks()` into
     /// `syncSourceTracks()` and so need no wiring of their own — note the revision
@@ -103,7 +103,7 @@ extension LibraryBrowserView {
     func rebuildDerivedRows() {
         let derived = LibraryBrowserRows.deriveRows(
             source: sourceTracks,
-            searchActive: localSearch.isActive,
+            searchActive: localSearch.showsResults,
             searchResults: localSearch.results,
             genre: selectedGenre,
             filterRootPath: filterRootPath,

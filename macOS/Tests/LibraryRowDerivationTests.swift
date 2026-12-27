@@ -303,10 +303,15 @@ struct LibraryRowCallSiteTests {
 
     @Test("the empty state reads the cached rows, not the computed chain")
     func emptyStateReadsDerivedRows() throws {
-        let source = try Source.text("macOS/Sources/LibraryBrowserView.swift")
+        let view = try Source.text("macOS/Sources/LibraryBrowserView.swift")
+        let gate = try Source.text("macOS/Sources/LibraryBrowserSearch.swift")
 
-        #expect(source.contains("if derivedRows.isEmpty {"))
-        #expect(!source.contains("if rows.isEmpty {"))
+        #expect(view.contains("if !showsTrackControls {"))
+        #expect(gate.contains("!derivedRows.isEmpty || !sourceTracks.isEmpty || localSearch.isActive"))
+        for source in [view, gate] {
+            #expect(!source.contains("if rows.isEmpty {"))
+            #expect(!source.contains("if !rows.isEmpty {"))
+        }
     }
 
     @Test("the scroll prefetch looks a row up in O(1)")
