@@ -55,6 +55,11 @@ struct StatsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
         .task(id: environment.profileService.activeProfile.id) { await load() }
+        .onFavouriteChange(in: environment) { change in
+            for index in topTracks.indices where change.trackIds.contains(topTracks[index].track.id ?? 0) {
+                topTracks[index].isFavourite = change.isFavourite
+            }
+        }
     }
 
     @ViewBuilder
@@ -253,10 +258,8 @@ private extension StatsView {
                 availability: track.track.availability,
                 isFavourite: track.isFavourite,
                 onToggleFavourite: {
-                    guard let trackId = track.track.id else { return }
-                    let profileId = environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-                    let repo = TrackRepository(environment.database)
-                    Task { try? await repo.toggleFavourite(profileId: profileId, trackId: trackId) }
+                    TrackRowActions(environment: environment)
+                        .toggleFavourite(track.track, wasFavourite: track.isFavourite)
                 },
                 karaokeState: environment.karaokeRowState(
                     filePath: track.track.filePath,

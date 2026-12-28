@@ -27,16 +27,19 @@ The persistent **player bar** runs across the bottom of the window.
 
 ### The player bar
 
-A persistent transport bar sits at the bottom of the window. It shows:
+The bar at the bottom of the window looks like a hi-fi: black metal in Dark appearance, silver in Light. From left to right it has:
 
-- Album art thumbnail — click to expand the player over the main window.
-- Track title and artist.
-- Previous / Play-Pause / Next buttons.
-- A seek scrubber with elapsed and remaining time.
-- Volume and stereo balance controls.
-- The **Equalizer** button beside the volume control.
+- **The song** — the album cover, title and artist, and a heart to add the song to your favourites. Click the cover or the title to expand the player over the main window. The gold line shows the file's format; click it for the [signal path](#signal-path).
+- **Previous, Play/Pause and Next.**
+- **The display** — the elapsed time, a wave showing how loud the song is from start to end, and the time left. Click or drag in the wave to jump to that moment. A gold bar under the wave marks the part you play most.
+- **Shuffle, Repeat and Sound** — **Sound** opens the [equalizer](./equalizer) and the balance slider. A **Karaoke** button joins them when [karaoke mode](./karaoke) is on.
+- **The volume knob** — drag it up or down, or scroll over it. Double-click it for silence, and again to bring the sound back.
 
-The bar tints subtly around the current album art.
+The play button, the wave and the ring around the knob take their colours from the album cover.
+
+MacAMP reads each song once to draw its wave. The first time you play a song, the wave can take a moment to appear.
+
+In a narrow window the Karaoke and Sound buttons show icons instead of names, and the live spectrum makes room for the wave.
 
 ![macOS player bar playing a track, with the format badge, scrubber, spectrum, EQ button and volume](/assets/mac-player-bar.png)
 
@@ -136,7 +139,7 @@ DSD64 files (`.dsf`, `.dff`, `.dsdiff`) play directly, decoded to PCM on the fly
 
 ## Signal path
 
-Click the format capsule in the player bar — the small pill showing the file's bitrate and sample rate, such as **320kbps 44.1kHz** — to open the signal-path panel. The panel shows exactly what is happening to the audio between the file and your speakers.
+Click the gold format line in the player bar — it sits under the artist and reads, for example, **MP3, 320 kbps** or **FLAC, 96 kHz** — to open the signal-path panel. The panel shows exactly what is happening to the audio between the file and your speakers.
 
 ![Signal Path panel listing the source format, processing stages and output, with a Processed verdict](/assets/mac-signal-path.png)
 

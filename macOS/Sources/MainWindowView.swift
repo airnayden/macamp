@@ -41,7 +41,6 @@ struct MainWindowView: View {
                     .fill(tokens.colors.separator.resolve(scheme))
                     .frame(height: 0.5)
                 mainSplit
-                Divider()
                 PlayerBarView(showRightPanel: $nav.showRightPanel, onIdentityTap: {
                     withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay.toggle() }
                 }, onProfileTap: {

@@ -149,7 +149,7 @@ by SHA-256 — full algorithm in the
 [PlayerCore spec](../PlayerCore/README.md#11-design-system-logic-designsystem)).
 
 - **`ThemedBackground`** ([`Components/ThemedBackground.swift`](../PlayerCore/Sources/DesignSystem/Components/ThemedBackground.swift)) paints the theme's solid/gradient plus a radial accent bloom (`.plusLighter`, suppressed under reduce-transparency); falls back to `canvas`.
-- The [player bar](#7-player-bar) applies the theme as a ~14% wash and recolors transport buttons, the slider, and the repeat badge, animated with `motion.expressive`.
+- The [player bar](#7-player-bar) keeps its metal and takes only two lamp colours from the cover (`CoverGlow`): one for the play key, the wave's peaks and the knob's ring, one for the clock and the wave's foot. The change is animated with `motion.expressive`.
 
 ---
 
@@ -215,7 +215,7 @@ Esc closes overlays.
 │ (240)    │  ├ content toolbar + divider        │  panel    │
 │          │  └ content pane                      │ (optional)│
 ├──────────┴────────────────────────────────────┴───────────┤
-│ Player bar (height 100)                                    │
+│ Player bar (height 114)                                    │
 └───────────────────────────────────────────────────────────┘
   overlays: enrichment progress · toast · now-playing expanded · drop hint
 ```
@@ -545,46 +545,71 @@ Lists profiles with create/edit/delete/switch actions, PIN management, and expor
 
 ## 7. Player bar
 
-[`PlayerBarView.swift`](Sources/PlayerBarView.swift) — height **100**, padding
-`xLarge`/`medium`, `.ultraThinMaterial @80%` + album-theme wash @14% (or `canvas
-@80%` under reduce-transparency), hairline top separator. Three zones plus optional
-inline spectrum ([`Player/`](Sources/Player)):
+[`PlayerBarView.swift`](Sources/PlayerBarView.swift) — height **114**, one slab of
+brushed metal (`MetalSurface`): black in dark appearance, silver in light. The
+[hi-fi parts](../PlayerCore/Sources/DesignSystem/Components/HiFi) it is built from
+(metal, glass, keys, lamps, knob, wave) live in PlayerCore's design system. From left
+to right ([`Player/`](Sources/Player)):
 
 | Zone | Contents |
 |---|---|
-| **Identity** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | 48×48 artwork + title (headline, `MarqueeText` — slides while playing, static when paused) / artist (caption, an interactive `ArtistLink`, deliberately NOT a marquee: `MarqueeText` carries no action and would destroy artist navigation); tap → expanded overlay; pointing-hand cursor. |
-| **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | shuffle · previous · **play/pause (medium prominent)** · next · repeat (with "1" badge when repeat-one) · **karaoke button** (when karaoke setting is enabled). Cycle off→all→one. |
-| **Scrubber** ([`PlayerBarScrubber.swift`](Sources/Player/PlayerBarScrubber.swift)) | optional bitrate/rate capsule (≥280 pt) · elapsed timecode · `PlayerSlider` · remaining `-M:SS`. 0.5 s ticker while playing. **Replay heat overlay** (`ScrubberHeatOverlay`) revealed on hover or drag — a `ReplayHeatCurve` drawn behind the slider track, showing which sections of the track you replay most. Appears once `totalPasses >= 3` **or** some 1% slice has been heard 3+ times. This 18 pt row has no vertical room for the visible "Most Replayed" caption the full player and expanded overlay use, so the bar names the curve with a **`.help` tooltip** instead — selected as a `Text` value (empty when there is no curve) rather than behind an `if`, which would change the subtree's identity and discard the overlay's loaded model. |
-| **Spectrum** ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift)) | 90×36, 24 bars, when enabled. |
-| **Volume** ([`PlayerVolumeControl.swift`](Sources/Player/PlayerVolumeControl.swift)) | volume slider between speaker icons + balance row (L / slider / R / reset). |
+| **Profile** | `ProfileAvatarButton`, only while profiles are switched on. |
+| **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | Cover (80 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the expanded overlay · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
+| **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | previous · **play/pause**, lit in the cover's colour · next. |
+| **Display** ([`PlayerBarDisplay.swift`](Sources/Player/PlayerBarDisplay.swift)) | Black glass in both appearances: elapsed clock · the song's own loudness as a wave to click and drag in, over a ruler in minutes · remaining time · live spectrum ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift), 90×36, when enabled and there is room). |
+| **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the equalizer. The lamp on Sound is lit while the equalizer or the balance is changing the sound. |
+| **Volume** ([`PlayerBarVolume.swift`](Sources/Player/PlayerBarVolume.swift)) | `HiFiKnob`: drag, scroll, or double-click for silence and back. |
 
-#### Karaoke button ([`Player/KaraokeButton.swift`](Sources/Player/KaraokeButton.swift))
+**Widths.** [`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift) holds every
+measurement as plain numbers and is tested from the minimum window width up. Below
+1320 pt the karaoke and sound keys show an icon instead of their name; below 1060 pt
+the cover, keys and knob shrink. No control is ever dropped. The live spectrum steps
+aside when it would squeeze the wave below 170 pt.
 
-`KaraokeButton` appears in the transport cluster after the repeat button, but only
-when the karaoke setting is enabled. It reads `PlayerViewModel.karaokeButtonState`
-and renders one of five states:
+**The wave.** `SongWaveViewModel` asks
+[`WaveformService`](../PlayerCore/Sources/Services/Waveform/WaveformService.swift) for
+the playing song's loudness curve. Each file is read once, in the background, and
+remembered in the caches folder (`MacAMP/Waveforms`). Until the curve is there the
+display shows a flat line that can already be clicked and dragged in.
 
-| State | Appearance | Behavior |
-|---|---|---|
-| `hidden` | `EmptyView` — absent from view tree and AX hierarchy | Setting is OFF; button does not exist |
-| `disabled(reason)` | `microphone` glyph, greyed (`textDisabled` token), inert | Model unavailable (App Store build, fresh clone, load failure); `.help(reason.message)` tooltip |
-| `renderable` | `microphone` glyph + `+` badge (`mic.badge.plus`) | No instrumental yet; click to schedule a render on demand |
-| `preparing(Double)` | `microphone` glyph + `KaraokeProgressRing` arc overlay (accent, 2 pt, 0→1) | Render in progress for the current track; arc value from `karaokePreparationProgress` |
-| `ready` | `microphone` glyph, standard prominence | Instrumental cached; press toggles karaoke ON |
-| `active` | `microphone.slash` glyph, accent styling | Instrumental is playing; press toggles karaoke OFF |
+**The gold bar** under the wave marks the part this profile plays most
+(`SongWaveGeometry.hotspot`), under the same evidence rule as the replay heat overlay:
+`totalPasses >= 3` **or** some 1% slice heard 3+ times. Its stretch of the ruler
+carries the "Most Replayed" tooltip.
 
-The button uses `KaraokeButtonStyle` (private), which mirrors `TransportButton`'s
-circular styling at `TransportButton.Size.small` (36 pt diameter, 0.40 glyph
-scale). The action is `environment.player.toggleKaraoke()` — fire-and-forget.
-Accessibility identifier: `player.karaokeButton` (present in all visible states;
-absent when `hidden`).
+**Redraws.** `PlayerBarSeek` is the only part that reads `elapsed`, so the 0.5 s tick
+redraws the wave and its two clocks and nothing else.
 
-`KaraokeProgressRing` is a private leaf view that reads only
-`environment.player.karaokePreparationProgress` (the Rule-3 scoped property from
-`PlayerViewModel`), so the ring re-renders on progress updates alone without
-triggering a full transport cluster re-render. The arc uses `.allowsHitTesting(false)`
-so it never blocks the button tap target. Reduce-motion is honored by construction
-(value-driven `Circle().trim`, no animation).
+**Balance** sits at the foot of the equalizer panel
+([`BalanceRow.swift`](Sources/Player/BalanceRow.swift)), with the rest of the sound.
+
+**Lettering.** Clocks, ruler and format line use Play (`HiFiFont`), bundled in
+[`Resources/Fonts`](Resources/Fonts) under the SIL Open Font License.
+
+#### Karaoke buttons ([`Player/KaraokeButtonSpec.swift`](Sources/Player/KaraokeButtonSpec.swift))
+
+There are two: the key in the player bar (`KaraokeKey`) and the round button in the
+full player ([`KaraokeButton`](Sources/Player/KaraokeButton.swift)). Both exist only
+while the karaoke setting is on, and both take their icon, tooltip, action and
+identifier from `KaraokeButtonSpec`, the one exhaustive switch over
+`PlayerViewModel.karaokeButtonState`:
+
+| State | Glyph | Lamp on the key | Behavior |
+|---|---|---|---|
+| `hidden` | — | — | Setting is OFF; the button does not exist |
+| `disabled(reason)` | `microphone`, greyed | off | Model unavailable (App Store build, fresh clone, load failure); `reason.message` as tooltip |
+| `renderable` | `mic.badge.plus` | off | No instrumental yet; click to schedule a render on demand |
+| `preparing(Double)` | `microphone` | off; a line along the key's lower edge fills | Render in progress for the current track |
+| `ready` | `microphone` | amber | Instrumental cached; press turns karaoke on |
+| `active` | `microphone.slash` | cover colour, key lit | Instrumental is playing; press turns karaoke off |
+
+In a wide window the bar's key shows its name and lamp instead of the glyph. The
+identifiers are `player.karaokeButton.` plus the state's name.
+
+Render progress is read by a leaf view of its own in each button
+(`KaraokeKeyProgress`, `KaraokeProgressRing`), so an update redraws the line or the
+ring and nothing around it. Neither takes clicks, and neither animates by itself, so
+there is nothing to switch off under Reduce Motion.
 
 #### Karaoke ready list — Remove Karaoke Version
 
@@ -649,8 +674,8 @@ message) shows when nothing is playing.
 ## 10. Responsive behavior & interaction
 
 - **Constraints:** window `minWidth 880` / `minHeight 560`; sidebar fixed 240; grids adapt at 150 pt min tile.
-- **Adaptive hiding:** the scrubber drops its bitrate capsule below ~280 pt; the genre bar hides with ≤1 genre; the player bar sheds optional elements when compact.
-- **Dynamic Type:** all fonts scale; spacing tokens scale with them; fixed artwork sizes (48/56/120/280) hold.
+- **Adaptive hiding:** the genre bar hides with ≤1 genre; the player bar keeps every control at every width and gives up key names, cover size and the live spectrum instead ([`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift)).
+- **Dynamic Type:** all fonts scale; spacing tokens scale with them; fixed artwork sizes (56/120/280, and 54/80 in the player bar) hold.
 - **Interaction:** multi-select (⌘-click), right-click context menus with a double-click primary action, destructive actions in `danger`; drag-and-drop reordering (playlists/favourites) and file import; hover states (toolbar fills, tile borders, pointing-hand cursors); overlays transition from their originating edge.
 
 ---

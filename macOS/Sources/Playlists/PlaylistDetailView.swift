@@ -64,6 +64,11 @@ struct PlaylistDetailView: View {
         .onChange(of: isEditingOrder) { _, editing in
             Task { await handleEditOrderChange(editing) }
         }
+        .onFavouriteChange(in: environment) { change in
+            for id in change.trackIds {
+                favouriteOverrides[id] = change.isFavourite
+            }
+        }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
         .sheet(isPresented: $showExportSheet) {
             if let playlistId = playlist.id {

@@ -13,6 +13,7 @@ public struct DesignTokens: Sendable, Equatable {
     public var radii: CornerRadii
     public var elevation: ElevationScale
     public var motion: MotionTokens
+    public var hifi: HiFiColors
 
     public init(
         colors: ColorPalette,
@@ -20,7 +21,8 @@ public struct DesignTokens: Sendable, Equatable {
         typography: TypographyScale,
         radii: CornerRadii,
         elevation: ElevationScale,
-        motion: MotionTokens
+        motion: MotionTokens,
+        hifi: HiFiColors = .standard
     ) {
         self.colors = colors
         self.spacing = spacing
@@ -28,6 +30,7 @@ public struct DesignTokens: Sendable, Equatable {
         self.radii = radii
         self.elevation = elevation
         self.motion = motion
+        self.hifi = hifi
     }
 }
 

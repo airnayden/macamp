@@ -85,15 +85,6 @@ extension PlaylistDetailView {
         guard let trackId = track.id else { return }
         let wasF = isFavourite(track)
         favouriteOverrides[trackId] = !wasF
-        let profileId = environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-        let repository = TrackRepository(environment.database)
-        let name = track.title ?? track.filePath
-        Task { try? await repository.toggleFavourite(profileId: profileId, trackId: trackId) }
-        environment.toast.show(
-            text: wasF
-                ? "\(String(localized: FavouritesStrings.removedToast)) \"\(name)\""
-                : "\(String(localized: FavouritesStrings.addedToast)) \"\(name)\"",
-            icon: wasF ? "heart.slash" : "heart.fill"
-        )
+        TrackRowActions(environment: environment).toggleFavourite(track, wasFavourite: wasF)
     }
 }

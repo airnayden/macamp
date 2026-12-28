@@ -119,6 +119,11 @@ struct LibraryChatTrackList: View {
             }
             .padding(.leading, tokens.spacing.medium)
             .accessibilityIdentifier(identifierPrefix)
+            .onFavouriteChange(in: environment) { change in
+                for id in change.trackIds {
+                    favouriteOverrides[id] = change.isFavourite
+                }
+            }
             .sheet(item: $tagEditRequest) { request in
                 TagEditorSheet(records: request.records)
             }

@@ -101,6 +101,8 @@ private let appInfoPlist: [String: Plist.Value] = [
     "SUPublicEDKey": "GfbSWrr+xdJgl0vM7tV3s6H+SaaLHelDk/ZbBLm9vLY=",
     "SUFeedURL": "https://downloads.macamp.si/appcast.xml",
     "SUEnableAutomaticChecks": true,
+    // The folder in `Contents/Resources` whose fonts macOS registers at launch.
+    "ATSApplicationFontsPath": "Fonts",
 ]
 
 /// Reproduces Tuist's former literals exactly, so an un-parameterized build
@@ -201,6 +203,12 @@ private let downloaderToolResources: ResourceFileElements = [
     "Resources/DownloaderTools/*.txt",
 ]
 
+/// Play, the lettering of the player's display (SIL Open Font License 1.1), with the
+/// licence text the font must ship beside. A folder reference because
+/// `ATSApplicationFontsPath` in ``appInfoPlist`` names a FOLDER; flattened files would
+/// have to register the whole resource directory.
+private let displayFonts: ResourceFileElement = .folderReference(path: "Resources/Fonts")
+
 /// The optional model, the downloader paperwork and its yt-dlp tree, plus the
 /// curated projectM preset + texture packs, which are committed under
 /// `Vendor/projectM/` and ship in every build.
@@ -212,6 +220,7 @@ private let downloaderToolResources: ResourceFileElements = [
 private let appResources: ResourceFileElements = .resources(
     separationModelResources.resources + downloaderToolResources.resources + [
         downloaderYtDlpTree,
+        displayFonts,
         .folderReference(path: "Vendor/projectM/presets"),
         .folderReference(path: "Vendor/projectM/textures"),
     ]

@@ -1,8 +1,9 @@
 // ScrubberHeatOverlay — the shell's binding of `ReplayHeatCurve` to the live player.
 //
-// One reusable backing for every scrubber that carries the replay heatmap: the
-// player bar's `PlayerBarScrubber`, the full player's `PlayerView`, the expanded
-// now-playing overlay's `OverlayScrubber`, and the menu-bar mini's `MenuBarView`.
+// One reusable backing for every scrubber that carries the replay heatmap: the full
+// player's `PlayerView`, the expanded now-playing overlay's `OverlayScrubber`, and the
+// menu-bar mini's `MenuBarView`. The player bar shows the same history as a gold bar
+// under its wave (`PlayerBarDisplay`).
 // iOS is now the ONLY exclusion, and it is a structural one rather than a policy:
 // the reveal is driven by hover, and iOS has no hover to drive it with. Porting it
 // there needs a new trigger, not this file.

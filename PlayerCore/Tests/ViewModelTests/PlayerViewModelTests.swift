@@ -1,5 +1,6 @@
 import Artwork
 import Foundation
+import Observation
 import Services
 import Testing
 @testable import ViewModels
@@ -38,6 +39,20 @@ struct PlayerViewModelTests {
         #expect(model.shuffle)
         model.setRepeatMode(.all)
         #expect(model.repeatMode == .all)
+    }
+
+    @Test func aVolumeOrBalanceChangeReachesEveryControlThatShowsIt() async {
+        let model = PlayerViewModel(coordinator: PlaybackCoordinator.fake(), artworkProvider: FakeArtworkProvider())
+        await confirmation("volume observed") { seen in
+            withObservationTracking { _ = model.volume } onChange: { seen() }
+            model.setVolume(0.3)
+        }
+        #expect(model.volume == 0.3)
+        await confirmation("balance observed") { seen in
+            withObservationTracking { _ = model.balance } onChange: { seen() }
+            model.setBalance(-0.5)
+        }
+        #expect(model.balance == -0.5)
     }
 
     @Test func allowingTheNetworkLooksTheCurrentCoverUpAgain() async {

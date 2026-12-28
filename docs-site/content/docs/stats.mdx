@@ -38,12 +38,12 @@ The heatmap is per-track and per-profile. It survives track deletion the same wa
 
 ### Scrubber heat overlay
 
-On macOS, hover over the player-bar scrubber or drag it to reveal the replay heatmap as a curve behind the seek track. The curve's height at each position reflects how often you've replayed that section relative to the track's peak. Sections you replay most appear tallest.
+On macOS, hover over a scrubber or drag it to reveal the replay heatmap as a curve behind the seek track. The curve's height at each position reflects how often you've replayed that section relative to the track's peak. Sections you replay most appear tallest.
 
 The overlay appears in five places:
 
-- The compact **player-bar scrubber** — revealed on hover or drag.
-- The **full-player scrubber** — same behavior.
+- The **player bar** — a gold bar under the wave marks the part you play most. It is always visible, so you can find that part without hovering.
+- The **full-player scrubber** — the curve, revealed on hover or drag.
 - The **expanded Now Playing overlay** — same behavior.
 - The **menu-bar mini player** — same behavior.
 - The **Stats tab** in the right panel — a fixed-height replay map that stays visible whenever the Stats tab is open and the current track has enough history.
@@ -55,7 +55,8 @@ All five surfaces need a little corroboration before they show anything: either 
 So the shape is never a mystery, each scrubber tells you what it is — but only while a curve is actually on screen. A label over an empty scrubber would name something that isn't there, so nothing is shown for a track without enough history.
 
 - The **full player** and the **expanded Now Playing overlay** show a small **"Most Replayed"** caption above the scrubber, aligned to its leading edge.
-- The **player bar** and the **menu-bar mini player** show a **"Most Replayed"** tooltip on hover instead. The player bar's scrubber row is too slim for a caption, and the mini player is a compact popover with no other text labels — a caption there would read as a heading for the whole popover.
+- The **player bar** shows a **"Most Replayed"** tooltip when you point at the gold bar.
+- The **menu-bar mini player** shows the same tooltip on hover. It is a compact popover with no other text labels — a caption there would read as a heading for the whole popover.
 
 The caption fades in and out with the curve itself — no motion, so it behaves identically with Reduce Motion turned on, and the scrubber never shifts position when it appears.
 

@@ -61,9 +61,9 @@ extension AssistantFlowTests {
 
     /// How far the field's bottom edge may sit above the window's.
     ///
-    /// The pane does not reach the window's bottom: the 100 pt player bar is below it,
+    /// The pane does not reach the window's bottom: the 114 pt player bar is below it,
     /// and the bar adds `spacing.small` (12 pt) of its own padding under the field, for
-    /// ~112 pt. The allowance is the next round number above that — loose enough to
+    /// ~126 pt. The allowance is the next round number above that — loose enough to
     /// survive a token or player-bar tweak, far tighter than the ~200 pt a banner and
     /// caption below the field would cost and than the several hundred the field was
     /// off by when the bar was the FIRST child of the stack.

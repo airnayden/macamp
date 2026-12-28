@@ -92,7 +92,15 @@ struct TrackRowActions {
         let profileId = activeProfileId
         let repository = TrackRepository(environment.database)
         let name = track.title ?? track.filePath
-        Task { try? await repository.toggleFavourite(profileId: profileId, trackId: trackId) }
+        let isFavourite = !wasFavourite
+        Task {
+            // Written as a value rather than flipped: two hearts for one song may both be
+            // pressed before either write lands, and the last press has to win.
+            try? await repository.setFavourite(profileId: profileId, trackId: trackId, isFavourite: isFavourite)
+            environment.announceFavourites(
+                FavouriteChange(profileId: profileId, trackIds: [trackId], isFavourite: isFavourite)
+            )
+        }
         environment.toast.show(
             text: wasFavourite
                 ? "\(String(localized: FavouritesStrings.removedToast)) \"\(name)\""

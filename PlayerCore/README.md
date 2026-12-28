@@ -656,6 +656,14 @@ limited). `EnrichmentService` + `InfoService` run background, pausable
 metadata/lyrics/narrative enrichment (MusicBrainz + Wikipedia + LRCLIB) behind a
 shared rate limiter, caching into `infoCache`/`lyricsCache`.
 
+### Song waves ([`Services/Waveform/`](Sources/Services/Waveform))
+
+`WaveformService` (`WaveformProviding`) measures a file's loudness from start to end by
+decoding it once at `.utility` priority; skipping to another song cancels the read.
+`WaveformStore` remembers the result as one tiny file per song in a caches folder the
+shell chooses, named by a hash of path, size and modification date, so an edited file is
+measured afresh. It is not in the database: a curve can always be measured again.
+
 ### Listening stats pipeline ([`Services/Stats/`](Sources/Services/Stats))
 
 `PlayEventRecorder` (`PlayEventRecording` protocol + `FakePlayEventRecorder`) — consumes `PlayEventSignal` from the coordinator's `onPlayEvent` hook. Reads `genre`/`albumTitle` off-main from `TrackRepository`, stamps `utcOffsetSeconds` from an injected `TimeZone`, and writes a `playEvent` row off-main. Holds an `attributionProfileId` set at track-start time (not at signal time) so profile switches are attributed correctly. Exposes `flushAndWait() async` for the quit-flush path.
@@ -938,6 +946,7 @@ Additional view models added in the stats-expansion pass:
 |---|---|
 | `LyricsBrowserViewModel` | Keyset-paged lyrics library (tracks with cached lyrics), preview resolve via a separate `LyricsViewModel`, `clearPreview()` on now-playing match |
 | `ScrubberHeatViewModel` | Loads and normalizes `playSegmentHeat` for the scrubber overlay; gated by the shared `ReplayHeatAnalysis.hasTrustworthyShape` (3 committed passes **or** a bucket heard 3+ times); `heat: [Float]?` is nil until the gate passes |
+| `SongWaveViewModel` | The playing song's loudness curve from `WaveformProviding`, remembered or measured; `levels` is empty until it is there |
 | `KaraokeReadyStore` | In-memory projection of the cache change-seam (`readySnapshot()` / `setOnEntriesChanged`); rebuilt each launch, never persisted; `lastAppliedSequence` starts at `-1` |
 | `KaraokeReadyListViewModel` | Profile-scoped ready list with client-side `searchQuery` filter |
 | `KaraokeQueueStore` | In-memory projection of `KaraokeRendering.onQueueChanged`; membership + current-item progress, never persisted |
@@ -1009,6 +1018,13 @@ logic** worth calling out here:
   literal RGB values that were previously duplicated across views.
 - **`ReplayHeatCurve`** / **`ReplayHeatShape`** / **`ReplayHeatGeometry`** — the scrubber heat overlay component. `ReplayHeatGeometry` is a caseless enum (not a `View`) so its path-generation helpers are testable from nonisolated Swift Testing cases without a `SIGTRAP`. `ReplayHeatCurve` renders the normalized intensity curve behind a `PlayerSlider`, revealed on hover or drag. Accent comes from `\.designTokens.colors.accent`; opacity bumps under increase-contrast.
 
+- **Hi-fi parts** ([`DesignSystem/Components/HiFi/`](Sources/DesignSystem/Components/HiFi)) —
+  `MetalSurface`, `.onGlass()`, `HiFiKeyStyle`, `HiFiLamp`, `HiFiKnob` and `SongWave`,
+  the pieces the macOS player bar is made of. Colours come from `HiFiColors`
+  (`designTokens.hifi`), lettering from `HiFiFont`. `SongWaveGeometry` is a caseless
+  enum, so the bar levels, ruler steps, clock text and most-played stretch are tested
+  without a view.
+
 **Album theme extraction** ([`DesignSystem/Theming/ThemeExtractor.swift`](Sources/DesignSystem/Theming/ThemeExtractor.swift),
 [`ThemeExtractor+Pixels.swift`](Sources/DesignSystem/Theming/ThemeExtractor+Pixels.swift))
 — an `actor` that derives an accent + gradient from album art, **off-main**, cached
@@ -1018,6 +1034,7 @@ by SHA-256:
 2. Quantize to 4-bit-per-channel buckets (4096 buckets); skip near-transparent pixels.
 3. Score buckets: accent = `count · (0.12 + saturation) · (1 − |brightness − 0.6|·0.55)` (favors saturated, mid-bright); vibrant fallback = `count · (0.05 + saturation²)`.
 4. Assemble foreground (light/dark by accent luminance) + gradient stops; apply accessibility adjustments (increase-contrast, reduce-transparency).
+5. Pick the two lamp colours of the hi-fi, `CoverGlow` ([`ThemeExtractor+Glow.swift`](Sources/DesignSystem/Theming/ThemeExtractor+Glow.swift)): always bright enough to read on black glass and to carry dark lettering; MacAMP's own neon when the cover has no colour.
 
 This algorithm is platform-neutral (any image-decode + pixel-histogram stack can
 reproduce it).

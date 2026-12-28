@@ -59,6 +59,11 @@ struct AlbumDetailView: View {
         .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
         .task(id: environment.profileService.activeProfile.id) { await start() }
         .task(id: settings.onlineCoversEnabled) { await loadHeroImage() }
+        .onFavouriteChange(in: environment) { change in
+            for id in change.trackIds {
+                favouriteOverrides[id] = change.isFavourite
+            }
+        }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
         .sheet(isPresented: $showInfoSheet) {
             InfoSheetView(
@@ -288,16 +293,7 @@ private extension AlbumDetailView {
         guard let trackId = track.id else { return }
         let wasF = isFavourite(track)
         favouriteOverrides[trackId] = !wasF
-        let profileId = environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-        let repository = TrackRepository(environment.database)
-        let name = track.title ?? track.filePath
-        Task { try? await repository.toggleFavourite(profileId: profileId, trackId: trackId) }
-        environment.toast.show(
-            text: wasF
-                ? "\(String(localized: FavouritesStrings.removedToast)) \"\(name)\""
-                : "\(String(localized: FavouritesStrings.addedToast)) \"\(name)\"",
-            icon: wasF ? "heart.slash" : "heart.fill"
-        )
+        TrackRowActions(environment: environment).toggleFavourite(track, wasFavourite: wasF)
     }
 }
 

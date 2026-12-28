@@ -47,11 +47,6 @@ extension MacAMPStrings {
         defaultValue: "Toggle Right Panel",
         comment: "Hover tooltip for the toolbar button that shows or hides the right panel"
     )
-    static let helpEqualizer = LocalizedStringResource(
-        "app.tooltip.equalizer",
-        defaultValue: "Equalizer",
-        comment: "Hover tooltip for the player-bar button that opens the equalizer overlay"
-    )
     static let helpToggleSidebar = LocalizedStringResource(
         "app.tooltip.toggleSidebar",
         defaultValue: "Toggle Sidebar",

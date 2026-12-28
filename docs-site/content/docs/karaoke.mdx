@@ -18,11 +18,12 @@ between it and the original during playback.
 2. Select the **Karaoke** section.
 3. Toggle **Karaoke mode** on.
 
-Once the toggle is on, a mic button appears in the player bar, to the right of
-the repeat button. Turning karaoke mode on does **not** start rendering anything
+Once the toggle is on, a **Karaoke** button appears in the player bar, next to
+the shuffle button. In a narrow window it shows a mic icon instead of its name.
+Turning karaoke mode on does **not** start rendering anything
 by itself — you choose which songs to prepare (see below).
 
-To turn karaoke mode off, flip the same toggle. The mic button disappears and
+To turn karaoke mode off, flip the same toggle. The Karaoke button disappears and
 MacAMP goes back to playing the original audio.
 
 ---
@@ -36,10 +37,10 @@ MacAMP only prepares the songs you ask it to. There are three ways to start:
   that track — no need to play it or open a menu first. The icon is available in
   the library, playlists, favourites, the play queue, album detail, and the stats
   view.
-- **From the player bar.** When the current track has no instrumental yet, the
-  mic button shows a **+** badge ("Create karaoke version"). Click it to start
-  preparing the instrumental in the background. A progress ring fills as the
-  render runs; when it finishes, the button switches to the ready state.
+- **From the player bar.** When the current track has no instrumental yet, click
+  the **Karaoke** button ("Create karaoke version") to start preparing the
+  instrumental in the background. A line along the button's lower edge fills as
+  the render runs; when it finishes, the button's lamp turns amber.
 - **From any track list (menu).** Right-click a track — or a multi-track
   selection — and choose **Create Karaoke Version**. The menu item only appears
   when karaoke mode is available.
@@ -83,19 +84,20 @@ macOS asks permission; if you decline, the in-app messages still appear.
 
 ---
 
-## The mic button
+## The Karaoke button
 
-The mic button in the player bar shows what karaoke mode is doing for the current
-track.
+The Karaoke button in the player bar has a small lamp that shows what karaoke mode
+is doing for the current track. In a narrow window, and in the full player, the
+button is a mic icon.
 
 | Button appearance | What it means |
 |---|---|
 | **Not visible** | Karaoke mode is turned off in Settings. |
-| **Mic icon, greyed out** | Karaoke is on but not available on this build (see [Limitations](#limitations)). Hover over the button to see why. |
-| **Mic icon with a + badge** | No instrumental yet. Click to create one on demand. |
-| **Mic icon + progress ring** | MacAMP is preparing the instrumental for the current track. The ring fills as the render progresses. |
-| **Mic icon, ready (accent dot)** | The instrumental is ready. Press to switch to karaoke playback. |
-| **Mic-slash icon, accent color** | Karaoke is active — you're hearing the instrumental. Press to switch back to the original. |
+| **Greyed out** | Karaoke is on but not available on this build (see [Limitations](#limitations)). Hover over the button to see why. |
+| **Lamp off** (mic icon with a **+**) | No instrumental yet. Click to create one on demand. |
+| **A line filling along the lower edge** (a ring in the full player) | MacAMP is preparing the instrumental for the current track. |
+| **Amber lamp** (a dot in the full player) | The instrumental is ready. Press to switch to karaoke playback. |
+| **Lit in the cover's colour** (mic icon with a slash) | Karaoke is active — you're hearing the instrumental. Press to switch back to the original. |
 
 Pressing the button while the instrumental is ready switches playback. There
 is a brief pause while MacAMP loads the new audio stream.

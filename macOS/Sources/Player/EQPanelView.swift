@@ -6,6 +6,7 @@
 // `EQViewModel.apply(...)`, which moves every band's `@Observable` gain (so the
 // faders animate to the preset shape) and drives the engine. Preamp is shown
 // read-only (the view model exposes no setter — it follows the applied preset).
+// The stereo balance sits under them: everything that shapes the sound is in one place.
 import AudioEngine
 import DesignSystem
 import SwiftUI
@@ -25,6 +26,7 @@ struct EQPanelView: View {
                 modeRow
                 bandRow
                 footer
+                BalanceRow()
                 if environment.parametricEqualizer.isParametricActive {
                     ParametricEQEditor(model: environment.parametricEqualizer)
                 }

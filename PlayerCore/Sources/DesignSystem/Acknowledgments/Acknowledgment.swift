@@ -109,7 +109,7 @@ public enum Acknowledgments {
         ),
     ]
 
-    /// Bundled in macOS builds only (software updates).
+    /// Bundled in macOS builds only (software updates, the player's display lettering).
     public static let macOS: [Acknowledgment] = [
         Acknowledgment(
             name: "Sparkle",
@@ -117,6 +117,12 @@ public enum Acknowledgments {
             license: "MIT",
             role: "Software updates",
             url: "https://sparkle-project.org"
+        ),
+        Acknowledgment(
+            name: "Play",
+            license: "SIL OFL 1.1",
+            role: "Typeface of the player's display, by Jonas Hecksher",
+            url: "https://fonts.google.com/specimen/Play"
         ),
     ]
 

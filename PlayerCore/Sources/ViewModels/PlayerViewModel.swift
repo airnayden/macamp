@@ -40,6 +40,10 @@ public final class PlayerViewModel {
     /// settings gate, separator availability, the current track's pre-warm state,
     /// and the coordinator's applied `karaokeActive`. See ``KaraokeButtonState``.
     public private(set) var karaokeButtonState: KaraokeButtonState = .hidden
+    /// Whether there is a karaoke button at all, whatever it currently says. Changes only
+    /// when the button comes or goes, so a layout can make room for it without being
+    /// redrawn by every step of ``KaraokeButtonState/preparing(_:)``.
+    public private(set) var offersKaraoke = false
     /// The current track's instrumental pre-warm fraction (`0..<1`) while
     /// ``KaraokeButtonState/preparing(_:)``, else `nil`. Read by a progress-ring
     /// leaf view in isolation so it re-renders on progress alone, not on unrelated
@@ -127,20 +131,24 @@ public extension PlayerViewModel {
         coordinator.repeatMode = mode
     }
 
+    /// Tracked by hand because the coordinator owns the value: without it a control
+    /// showing the volume would not follow the arrow keys or another window's slider.
     var volume: Float {
-        coordinator.volume
+        access(keyPath: \.volume)
+        return coordinator.volume
     }
 
     func setVolume(_ newVolume: Float) {
-        coordinator.setVolume(newVolume)
+        withMutation(keyPath: \.volume) { coordinator.setVolume(newVolume) }
     }
 
     var balance: Float {
-        coordinator.balance
+        access(keyPath: \.balance)
+        return coordinator.balance
     }
 
     func setBalance(_ newBalance: Float) {
-        coordinator.setBalance(newBalance)
+        withMutation(keyPath: \.balance) { coordinator.setBalance(newBalance) }
     }
 
     func refreshProgress() {
@@ -291,6 +299,9 @@ private extension PlayerViewModel {
         )
         if karaokeButtonState != derived {
             karaokeButtonState = derived
+        }
+        if offersKaraoke != (derived != .hidden) {
+            offersKaraoke.toggle()
         }
         let progress: Double? = if case let .preparing(fraction) = derived {
             fraction

@@ -36,6 +36,10 @@ struct FavouritesView: View {
         }
         .task(id: activeProfileId) { await load() }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
+        .onFavouriteChange(in: environment) { change in
+            guard change.isFavourite else { return drop(change.trackIds) }
+            Task { await load() }
+        }
     }
 
     var genreTracks: [TrackRecord] {
@@ -261,21 +265,18 @@ private extension FavouritesView {
 
     func removeFavourite(_ track: TrackRecord) {
         guard let trackId = track.id else { return }
-        let name = track.title ?? track.filePath
-        favourites.removeAll { $0.id == trackId }
+        drop([trackId])
+        TrackRowActions(environment: environment).toggleFavourite(track, wasFavourite: true)
+    }
+
+    func drop(_ ids: Set<Int64>) {
+        guard favourites.contains(where: { ids.contains($0.id ?? 0) }) else { return }
+        favourites.removeAll { ids.contains($0.id ?? 0) }
         computeGenreOptions()
-        let repository = TrackRepository(environment.database)
-        let profileId = activeProfileId
-        Task { try? await repository.setFavourite(profileId: profileId, trackId: trackId, isFavourite: false) }
-        environment.toast.show(
-            text: "\(String(localized: FavouritesStrings.removedToast)) \"\(name)\"",
-            icon: "heart.slash"
-        )
     }
 
     func removeFavourites(_ ids: Set<Int64>) {
-        favourites.removeAll { ids.contains($0.id ?? 0) }
-        computeGenreOptions()
+        drop(ids)
         let count = ids.count
         let repository = TrackRepository(environment.database)
         let profileId = activeProfileId
@@ -283,6 +284,9 @@ private extension FavouritesView {
             for trackId in ids {
                 try? await repository.setFavourite(profileId: profileId, trackId: trackId, isFavourite: false)
             }
+            environment.announceFavourites(
+                FavouriteChange(profileId: profileId, trackIds: ids, isFavourite: false)
+            )
         }
         environment.toast.show(
             text: "\(String(localized: FavouritesStrings.removedToast)) (\(count))",

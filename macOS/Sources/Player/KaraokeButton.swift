@@ -1,32 +1,28 @@
-// KaraokeButton — the karaoke (vocal-removal) control for the player bar AND the
-// now-playing overlay (Task 16 / karaoke-refinements todo 13).
+// KaraokeButton — the round karaoke (vocal-removal) button of the full player.
 //
 // Two pieces, split so every state is previewable:
 //   • `KaraokeButton` — the CONTAINER. Reads the coarse ``KaraokeButtonState`` and
 //     the press seams from the live `PlayerViewModel`, then defers to the pure
 //     `KaraokeButtonContent`. Absent from the view tree (and the accessibility
 //     hierarchy) entirely while ``KaraokeButtonState/hidden``.
-//   • `KaraokeButtonContent` — the PURE, state-driven visual: the ONLY exhaustive
-//     switch over ``KaraokeButtonState`` in the app. Split out so all five visible
+//   • `KaraokeButtonContent` — the PURE, state-driven visual, so all five visible
 //     states render in `#Preview` (the live model reaches only three hermetically).
+//
+// What each state says and does is in ``KaraokeButtonSpec``, which the player bar's
+// square karaoke key reads too.
 //
 // It MIRRORS ``TransportButton``'s standard-prominence circular styling but is a
 // SEPARATE control (`TransportButton` is a fixed-`Kind` glyph button with no
-// six-state / progress-ring / render-vs-toggle support), so this wraps the same
-// visual conventions (design tokens, hover fill, reduce-motion press scale) around
-// the karaoke state machine instead of modifying that shared component.
+// six-state / progress-ring / render-vs-toggle support).
 //
-// Isolation (macOS UI-performance rule 3): `PlayerBarTransport` never reads any
-// karaoke state — it just mounts `KaraokeButton()`, so the whole transport cluster
-// is insulated from karaoke updates. The preparation ring is a LEAF
+// Isolation (macOS UI-performance rule 3): the preparation ring is a LEAF
 // (`KaraokeProgressRing`) that reads ONLY `PlayerViewModel.karaokePreparationProgress`,
-// so a progress update re-renders the arc alone — never the surrounding bar.
+// so a progress update re-renders the arc alone — never the surrounding view.
 import DesignSystem
-import Separation
 import SwiftUI
 import ViewModels
 
-/// The player-bar / overlay karaoke toggle. Reads the derived state + press seams
+/// The full player's karaoke toggle. Reads the derived state + press seams
 /// from the live model and defers to ``KaraokeButtonContent``. Self-hides (renders
 /// nothing) while ``KaraokeButtonState/hidden``, so a host `HStack` is unchanged
 /// when karaoke is off in Settings.
@@ -42,11 +38,8 @@ struct KaraokeButton: View {
     }
 }
 
-/// The pure, state-driven karaoke button visual — the single exhaustive switch over
-/// ``KaraokeButtonState``. Fed the derived state + the two press actions by
-/// ``KaraokeButton`` (or an explicit state by `#Preview`). The `.renderable` state
-/// creates an instrumental on demand (`mic.badge.plus` glyph → `onRender`); `.ready`
-/// engages the cached instrumental instantly (`microphone` + accent dot → `onToggle`).
+/// The pure, state-driven karaoke button visual. Fed the derived state + the two press
+/// actions by ``KaraokeButton`` (or an explicit state by `#Preview`).
 struct KaraokeButtonContent: View {
     let state: KaraokeButtonState
     let onToggle: () -> Void
@@ -55,112 +48,28 @@ struct KaraokeButtonContent: View {
     /// Matches ``TransportButton/Size/small`` (the other transport glyphs).
     static let diameter: CGFloat = 36
     private static let glyphScale: CGFloat = 0.40
-    private static let readyIcon = "microphone"
-    private static let activeIcon = "microphone.slash"
-    private static let renderableIcon = "mic.badge.plus"
 
     var body: some View {
-        switch state {
-        case .hidden:
-            EmptyView()
-        case let .disabled(reason):
-            button(disabledSpec(reason))
-                .disabled(true)
-        case .preparing:
-            button(preparingSpec)
-                .overlay { KaraokeProgressRing(diameter: Self.diameter) }
-                .pointingHandCursor()
-        case .renderable:
-            button(renderableSpec)
-                .pointingHandCursor()
-        case .ready:
-            button(readySpec)
-                .accessibilityValue(Text(MacAMPStrings.karaokeReadyIndicatorAccessibilityLabel))
-                .overlay(alignment: .topTrailing) { KaraokeReadyIndicator() }
-                .pointingHandCursor()
-        case .active:
-            button(activeSpec)
-                .pointingHandCursor()
+        if let spec = KaraokeButtonSpec(state: state, onToggle: onToggle, onRender: onRender) {
+            Button(action: spec.action) {
+                Image(systemName: spec.icon)
+                    .font(.system(size: Self.diameter * Self.glyphScale, weight: .semibold))
+            }
+            .buttonStyle(KaraokeButtonStyle(diameter: Self.diameter, isActive: spec.lamp == .active))
+            .disabled(!spec.isEnabled)
+            .help(Text(spec.help))
+            .accessibilityLabel(Text(MacAMPStrings.karaokeAccessibilityLabel))
+            .accessibilityValue(spec.readyValue)
+            .accessibilityHint(Text(spec.hint))
+            .accessibilityIdentifier(spec.identifier)
+            .overlay {
+                if spec.lamp == .preparing { KaraokeProgressRing(diameter: Self.diameter) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if spec.lamp == .ready { KaraokeReadyIndicator() }
+            }
+            .pointingHandCursor()
         }
-    }
-}
-
-// MARK: - Presentation specs
-
-private extension KaraokeButtonContent {
-    /// One state's full button presentation — bundled so ``body`` stays a compact
-    /// switch and each state's icon / help / hint / a11y id / press action lives in
-    /// exactly one place.
-    struct Spec {
-        let icon: String
-        var isActive = false
-        let help: LocalizedStringResource
-        let hint: LocalizedStringResource
-        let identifier: String
-        let action: () -> Void
-    }
-
-    func button(_ spec: Spec) -> some View {
-        Button(action: spec.action) {
-            Image(systemName: spec.icon)
-                .font(.system(size: Self.diameter * Self.glyphScale, weight: .semibold))
-        }
-        .buttonStyle(KaraokeButtonStyle(diameter: Self.diameter, isActive: spec.isActive))
-        .help(Text(spec.help))
-        .accessibilityLabel(Text(MacAMPStrings.karaokeAccessibilityLabel))
-        .accessibilityHint(Text(spec.hint))
-        .accessibilityIdentifier(spec.identifier)
-    }
-
-    func disabledSpec(_ reason: SeparationUnavailableReason) -> Spec {
-        Spec(
-            icon: Self.readyIcon,
-            help: reason.message,
-            hint: reason.message,
-            identifier: "player.karaokeButton.disabled",
-            action: onToggle
-        )
-    }
-
-    var preparingSpec: Spec {
-        Spec(
-            icon: Self.readyIcon,
-            help: MacAMPStrings.karaokeHelp,
-            hint: MacAMPStrings.karaokePreparingAccessibilityHint,
-            identifier: "player.karaokeButton.preparing",
-            action: onToggle
-        )
-    }
-
-    var renderableSpec: Spec {
-        Spec(
-            icon: Self.renderableIcon,
-            help: MacAMPStrings.karaokeRenderableHelp,
-            hint: MacAMPStrings.karaokeRenderableAccessibilityHint,
-            identifier: "player.karaokeButton.renderable",
-            action: onRender
-        )
-    }
-
-    var readySpec: Spec {
-        Spec(
-            icon: Self.readyIcon,
-            help: MacAMPStrings.karaokeHelp,
-            hint: MacAMPStrings.karaokeAccessibilityHint,
-            identifier: "player.karaokeButton.ready",
-            action: onToggle
-        )
-    }
-
-    var activeSpec: Spec {
-        Spec(
-            icon: Self.activeIcon,
-            isActive: true,
-            help: MacAMPStrings.karaokeHelp,
-            hint: MacAMPStrings.karaokeAccessibilityHint,
-            identifier: "player.karaokeButton.active",
-            action: onToggle
-        )
     }
 }
 

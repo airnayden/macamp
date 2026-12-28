@@ -132,6 +132,33 @@ struct PlayerViewModelKaraokeTests {
         #expect(model.karaokeButtonState == .active)
     }
 
+    /// The player bar lays its keys out by this, so a render's progress must not touch it.
+    @Test func offersKaraokeFollowsTheSettingAndIgnoresProgress() {
+        let coordinator = KaraokeSpyCoordinator()
+        let track = makeTrack()
+        let model = PlayerViewModel(coordinator: coordinator, artworkProvider: FakeArtworkProvider())
+        #expect(!model.offersKaraoke)
+
+        model.setKaraokeSettingEnabled(true)
+        #expect(model.offersKaraoke, "a disabled button is still a button")
+
+        model.setKaraokeAvailability(.available)
+        coordinator.emit(CoordinatorState(current: track))
+        withObservationTracking { _ = model.offersKaraoke } onChange: {
+            Issue.record("progress redrew the whole key block")
+        }
+        model.ingestKaraokePrewarmProgress(KaraokePrewarmProgress(url: track.url, fraction: 0.4))
+        model.ingestKaraokePrewarmProgress(KaraokePrewarmProgress(url: track.url, fraction: 0.5))
+        #expect(model.offersKaraoke)
+    }
+
+    @Test func offersKaraokeGoesAwayWithTheSetting() {
+        let model = PlayerViewModel(coordinator: KaraokeSpyCoordinator(), artworkProvider: FakeArtworkProvider())
+        model.setKaraokeSettingEnabled(true)
+        model.setKaraokeSettingEnabled(false)
+        #expect(!model.offersKaraoke)
+    }
+
     @Test func requestKaraokeRenderFiresSeamWithCurrentTrackAndNoOpsWhenAbsent() {
         let coordinator = KaraokeSpyCoordinator()
         let track = makeTrack()

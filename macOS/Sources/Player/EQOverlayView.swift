@@ -1,6 +1,6 @@
 // EQOverlayView — the ten-band equalizer presented as a fading overlay over the
-// main window (the EQ moved out of the right panel's tab strip; the toggle lives
-// next to the volume/balance controls in the player bar). The presenting overlay
+// main window (the EQ moved out of the right panel's tab strip; the Sound key of
+// the player bar opens it). The presenting overlay
 // in `MainWindowView` owns the full-window backdrop; this view is just the card.
 import DesignSystem
 import SwiftUI

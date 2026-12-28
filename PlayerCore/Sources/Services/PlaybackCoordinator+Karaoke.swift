@@ -120,7 +120,7 @@ extension PlaybackCoordinator {
         if karaokeActive, let instrumental = resolvedInstrumentals[track.identity] {
             return DecoderSource(url: instrumental)
         }
-        return DecoderSource(url: track.url, frameRange: track.segmentFrameRange)
+        return track.decoderSource
     }
 
     var karaokeCapable: Bool {

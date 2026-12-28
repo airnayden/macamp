@@ -14,10 +14,11 @@
 // of what the queue needs: everything else about a segment (title, duration,
 // stream properties) is already an ordinary ref field.
 //
-// This file imports only AVFAudio + Persistence (for ``Availability``) +
+// This file imports only AVFAudio + Decoding + Persistence (for ``Availability``) +
 // Foundation; it MUST NOT import AppKit or UIKit (PlayerCore portability
 // invariant).
 import AVFAudio
+import Decoding
 import Foundation
 import Persistence
 
@@ -144,5 +145,10 @@ public struct TrackRef: Identifiable, Sendable, Equatable, Hashable, Codable {
         let end = CueTime.samples(frames: Int(cueEndFrame), sampleRate: sampleRate)
         guard end > start else { return nil }
         return start ..< end
+    }
+
+    /// What to open to hear exactly this ref: the file, limited to its cue segment.
+    public var decoderSource: DecoderSource {
+        DecoderSource(url: url, frameRange: segmentFrameRange)
     }
 }

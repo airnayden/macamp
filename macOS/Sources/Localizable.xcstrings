@@ -55498,6 +55498,150 @@
         }
       }
     },
+    "app.player.sound": {
+      "comment": "Short name on the player-bar key that opens the equalizer. At most about 9 letters",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Звук"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Klang"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sonido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Suono"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Звук"
+          }
+        }
+      }
+    },
+    "app.player.soundHelp": {
+      "comment": "Hover tooltip of the player-bar key named Sound, saying what it opens",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equalizer and balance"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Еквалайзер и баланс"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Equalizer und Balance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ecualizador y balance"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Égaliseur et balance"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Equalizzatore e bilanciamento"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Эквалайзер и баланс"
+          }
+        }
+      }
+    },
+    "app.player.volumeHelp": {
+      "comment": "Hover tooltip of the volume knob. The placeholder is a percentage such as 62%",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume %@. Double-click to mute."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Сила на звука %@. Двойно щракване спира звука."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lautstärke %@. Doppelklick schaltet stumm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Volumen %@. Doble clic para silenciar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Volume %@. Double-cliquez pour couper le son."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Volume %@. Doppio clic per disattivare l’audio."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Громкость %@. Двойной щелчок отключает звук."
+          }
+        }
+      }
+    },
     "app.playlist.addTo": {
       "comment": "Context-menu submenu that adds the selected tracks to another playlist",
       "extractionState": "manual",
@@ -67930,54 +68074,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Добавить папку в медиатеку"
-          }
-        }
-      }
-    },
-    "app.tooltip.equalizer": {
-      "comment": "Hover tooltip for the player-bar button that opens the equalizer overlay",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Equalizer"
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Еквалайзер"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Equalizer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ecualizador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Égaliseur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Equalizzatore"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Эквалайзер"
           }
         }
       }

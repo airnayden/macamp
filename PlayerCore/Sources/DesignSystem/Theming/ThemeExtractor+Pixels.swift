@@ -3,17 +3,19 @@ import Foundation
 import ImageIO
 
 /// The raw, accessibility-independent result of histogramming the artwork: a
-/// dominant accent, a vibrant secondary (for the gradient) and an overall
-/// light/dark verdict. Cached by content hash.
+/// dominant accent, a vibrant secondary (for the gradient), an overall light/dark
+/// verdict and the two lamp colours. Cached by content hash.
 struct ExtractedPalette: Equatable {
     var accent: ColorValue
     var secondary: ColorValue
     var isDark: Bool
+    var glow: CoverGlow
 
     static let neutralFallback = ExtractedPalette(
         accent: ColorValue(hex: 0x8A8782),
         secondary: ColorValue(hex: 0x44413D),
-        isDark: true
+        isDark: true,
+        glow: .macAMP
     )
 }
 
@@ -146,9 +148,28 @@ extension ThemeExtractor {
             }
         }
 
+        // Sorted, so the same cover always adds up in the same order and gives
+        // bit-for-bit the same colours.
+        let colours = tally.buckets.sorted { $0.key < $1.key }.map { _, bucket in
+            let count = Double(bucket.count)
+            return (
+                color: ColorValue(
+                    red: bucket.red / count,
+                    green: bucket.green / count,
+                    blue: bucket.blue / count
+                ),
+                count: bucket.count
+            )
+        }
+
         let accent = bestAccent?.color ?? bestVibrant?.color ?? ExtractedPalette.neutralFallback.accent
         let secondary = bestVibrant?.color ?? accent
-        return ExtractedPalette(accent: accent, secondary: secondary, isDark: isDark)
+        return ExtractedPalette(
+            accent: accent,
+            secondary: secondary,
+            isDark: isDark,
+            glow: glow(from: colours, samples: tally.samples)
+        )
     }
 
     // MARK: Assemble (accessibility-dependent, cheap)
@@ -182,17 +203,18 @@ extension ThemeExtractor {
             onAccent: onAccent,
             background: background,
             isDark: palette.isDark,
-            contentHash: contentHash
+            contentHash: contentHash,
+            glow: palette.glow
         )
     }
 
     // MARK: Color math
 
-    private static func brightness(_ color: ColorValue) -> Double {
+    static func brightness(_ color: ColorValue) -> Double {
         max(color.red, color.green, color.blue)
     }
 
-    private static func saturation(_ color: ColorValue) -> Double {
+    static func saturation(_ color: ColorValue) -> Double {
         let high = max(color.red, color.green, color.blue)
         let low = min(color.red, color.green, color.blue)
         guard high > 0 else { return 0 }

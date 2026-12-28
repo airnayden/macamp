@@ -217,6 +217,8 @@ public final class AppEnvironment {
     /// because the pass is opt-in; reaching it never STARTS one — only an
     /// explicit user action does.
     @ObservationIgnored private(set) lazy var loudness = LoudnessStack.live(database: database)
+    /// Remembered loudness curves, one per song — see `AppEnvironment+Waveforms.swift`.
+    @ObservationIgnored private(set) lazy var waveforms = AppEnvironment.makeWaveforms()
     /// The FLAC-checksum and spectral seams behind the "Verify Files…" report.
     /// `lazy` for the same reason ``loudness`` is — and, like it, reaching this
     /// property VERIFIES nothing: only the report sheet's own task does.

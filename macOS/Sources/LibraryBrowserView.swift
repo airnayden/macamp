@@ -95,6 +95,11 @@ struct LibraryBrowserView: View {
         .onChange(of: localSearch.showsResults) { _, _ in searchModeChanged() }
         .onChange(of: localSearch.results) { _, _ in rebuildDerivedRows() }
         .onChange(of: sortOrder) { _, _ in rebuildDerivedRows() }
+        .onFavouriteChange(in: environment) { change in
+            for id in change.trackIds {
+                favouriteOverrides[id] = change.isFavourite
+            }
+        }
         .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
         .sheet(item: $tagEditRequest, onDismiss: { Task { await reloadTracks() } }, content: { request in
             TagEditorSheet(records: request.records)

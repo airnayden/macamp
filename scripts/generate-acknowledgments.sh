@@ -9,8 +9,8 @@
 # drift from what actually ships; each package identity is mapped to its license
 # + role via a curated license map (the `license_for` function below). Non-SPM
 # assets that are vendored or injected at runtime — the projectM (MilkDrop)
-# visualizer, its preset + texture packs, the General-MIDI SoundFont, and the
-# karaoke separation model — are appended as curated sections, INCLUDING their
+# visualizer, its preset + texture packs, the General-MIDI SoundFont, the display
+# typeface, and the karaoke separation model — are appended as curated sections, INCLUDING their
 # explicit redistribution terms.
 #
 # The output is deterministic (no timestamp) so CI can diff it: a stale doc means
@@ -239,6 +239,15 @@ bank.
 > injected into the sampler by the app shell at runtime; its `.sf2` file and
 > license/readme must be placed in the app's bundled resources before MIDI playback
 > ships.
+
+## Typeface — Play (macOS only)
+
+The clock, the song ruler and the format line of the player bar are set in **Play**.
+
+- **Author**: Jonas Hecksher, Playtypes, e-types AS
+- **License**: SIL Open Font License 1.1, unmodified; the reserved font name is "Play"
+- **Source**: [https://fonts.google.com/specimen/Play](https://fonts.google.com/specimen/Play)
+- **Full text**: `macOS/Resources/Fonts/OFL-Play.txt`, shipped beside the font in the app
 
 ## Karaoke mode — AI model and tooling
 

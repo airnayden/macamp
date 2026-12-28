@@ -12,19 +12,23 @@ public struct AlbumTheme: Sendable, Equatable, Hashable {
     public var background: ThemeBackground
     public var isDark: Bool
     public var contentHash: String
+    /// The lamp colours for the hi-fi look.
+    public var glow: CoverGlow
 
     public init(
         accent: ColorValue,
         onAccent: ColorValue,
         background: ThemeBackground,
         isDark: Bool,
-        contentHash: String
+        contentHash: String,
+        glow: CoverGlow = .macAMP
     ) {
         self.accent = accent
         self.onAccent = onAccent
         self.background = background
         self.isDark = isDark
         self.contentHash = contentHash
+        self.glow = glow
     }
 
     /// Returns a copy of `tokens` with its accent replaced by this theme's

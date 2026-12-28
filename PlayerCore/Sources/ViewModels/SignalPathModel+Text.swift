@@ -6,7 +6,7 @@
 // nothing in PlayerCore holds user-facing prose.
 //
 // Numbers go through `String(format:)`, which is locale-independent — the same
-// choice `TagsPanelView` and `PlayerBarScrubber` already make for "kHz" / "kbps"
+// choice `TagsPanelView` and `PlayerBarFormat` already make for "kHz" / "kbps"
 // readouts, and the one that keeps these tokens assertable in tests.
 import Foundation
 
