@@ -14,12 +14,12 @@
 //
 // SEMANTICS CHANGE (intentional): FTS5 matches token PREFIXES on
 // title/artist/album ("boh rha" becomes the pattern `boh* rha*`), while the
-// in-memory `matchesFilter` this replaces in folder views matched any
+// in-memory filter this replaces in folder views matched any
 // SUBSTRING. A mid-word fragment such as "ohem" therefore stops matching in a
 // folder view. That is accepted: it makes the in-view field behave exactly like
 // the global search field, and All Tracks gains search where it previously had
-// none, so there is nothing to regress there. `matchesFilter` itself is
-// untouched — Favourites and the playlist detail still use it.
+// none, so there is nothing to regress there. Favourites still filters its
+// loaded songs by any part of a word.
 //
 // Foundation + Observation + Persistence only. No networking of any kind lives
 // in this module (the AI network-boundary guard forbids `URLSession` under

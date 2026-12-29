@@ -12,11 +12,6 @@ enum InfoPanelStrings {
         defaultValue: "Info",
         comment: "Tab label for the artist/album/track info panel in the right sidebar"
     )
-    static let emptyTitle = LocalizedStringResource(
-        "app.info.empty.title",
-        defaultValue: "No Track Playing",
-        comment: "Title shown in the info panel when nothing is playing"
-    )
     static let emptyMessage = LocalizedStringResource(
         "app.info.empty.message",
         defaultValue: "Artist, album, and track info appear here while a track is playing.",

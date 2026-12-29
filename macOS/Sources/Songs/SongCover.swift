@@ -10,44 +10,21 @@ struct SongCover: View {
     let isRowHovered: Bool
     let onPlay: () -> Void
 
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(AppSettings.self) private var settings
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var loaded: CGImage?
-
-    private let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
 
     var body: some View {
         Button(action: onPlay) {
-            face
-                .frame(width: SongColumns.coverSize, height: SongColumns.coverSize)
+            SongPicture(track: track)
                 .overlay { mark }
-                .clipShape(shape)
+                .clipShape(SongPicture.shape)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .pointingHandCursor()
         .help(Text(label))
         .accessibilityLabel(Text(label))
-        .task(id: loadKey) { await load() }
-    }
-
-    @ViewBuilder
-    private var face: some View {
-        if let image = loaded ?? environment.songCovers.cached(key) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-        } else {
-            Image(systemName: "music.note")
-                .font(.system(size: 14))
-                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme).opacity(0.7))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(tokens.hifi.panel.resolve(scheme).opacity(0.8))
-                .overlay { shape.strokeBorder(tokens.hifi.veil.resolve(scheme).opacity(0.12), lineWidth: 1) }
-        }
     }
 
     /// A play sign under the pointer; moving bars on the song that is playing.
@@ -77,13 +54,50 @@ struct SongCover: View {
     private var label: LocalizedStringResource {
         isPlaying ? MacAMPStrings.helpPause : MacAMPStrings.menuPlay
     }
+}
 
-    private var key: SongCoverStore.Key {
-        SongCoverStore.Key(track)
+/// The cover alone, for where the whole row is the button.
+struct SongPicture: View {
+    /// `nil` shows the note that stands for a song without a cover.
+    let track: TrackRecord?
+
+    static let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+    @State private var loaded: CGImage?
+
+    var body: some View {
+        face
+            .frame(width: SongColumns.coverSize, height: SongColumns.coverSize)
+            .clipShape(Self.shape)
+            .task(id: loadKey) { await load() }
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        if let image = loaded ?? key.flatMap(environment.songCovers.cached) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+        } else {
+            Image(systemName: "music.note")
+                .font(.system(size: 14))
+                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme).opacity(0.7))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(tokens.hifi.panel.resolve(scheme).opacity(0.8))
+                .overlay { Self.shape.strokeBorder(tokens.hifi.veil.resolve(scheme).opacity(0.12), lineWidth: 1) }
+        }
+    }
+
+    private var key: SongCoverStore.Key? {
+        track.map(SongCoverStore.Key.init)
     }
 
     private struct LoadKey: Hashable {
-        let key: SongCoverStore.Key
+        let key: SongCoverStore.Key?
         /// Editing a song's tags rewrites its file, and its cover may be another one.
         let modified: Double?
         let revision: Int
@@ -93,13 +107,17 @@ struct SongCover: View {
     private var loadKey: LoadKey {
         LoadKey(
             key: key,
-            modified: track.mtime,
+            modified: track?.mtime,
             revision: environment.libraryFolders.revision,
             online: settings.onlineCoversEnabled
         )
     }
 
     private func load() async {
+        guard let track, let key else {
+            loaded = nil
+            return
+        }
         if environment.songCovers.cached(key) == nil {
             // A row that is only flying past never gets as far as reading a file.
             try? await Task.sleep(for: .milliseconds(90))

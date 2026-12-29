@@ -207,6 +207,14 @@ extension AppDatabase {
             }
         }
 
+        // v22: how long a cassette the listener put a playlist on, in minutes. NULL means a
+        // tape as long as the playlist itself.
+        migrator.registerMigration("v22") { db in
+            try db.alter(table: "playlist") { table in
+                table.add(column: "tapeMinutes", .integer)
+            }
+        }
+
         return migrator
     }
 

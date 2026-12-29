@@ -7,26 +7,28 @@ import Testing
 @Suite("Song columns")
 struct SongColumnsTests {
     private func total(_ columns: SongColumns) -> CGFloat {
-        let count: CGFloat = columns.showsDetails ? 5 : 3
+        let count: CGFloat = 3 + (columns.showsExtras ? 1 : 0) + (columns.showsPlays ? 1 : 0)
         return SongColumns.titleLeading + columns.titleWidth + columns.albumWidth + columns.extrasWidth
             + columns.playsWidth + columns.timeWidth + SongColumns.heartWidth + SongColumns.edge
             + SongColumns.gap * count
     }
 
-    @Test("the columns fill the list exactly", arguments: [480, 640, 916, 1300, 2400] as [CGFloat])
+    @Test("the columns fill the list exactly", arguments: [480, 600, 640, 916, 1300, 2400] as [CGFloat])
     func fill(width: CGFloat) {
         #expect(abs(total(SongColumns(width: width)) - width) < 0.001)
     }
 
-    @Test("a narrow list keeps the title, the album and the time")
+    @Test("a narrow list first drops the marks and then the plays")
     func narrow() {
-        let columns = SongColumns(width: SongColumns.detailsFrom - 1)
-
-        #expect(!columns.showsDetails)
-        #expect(columns.titleWidth > columns.albumWidth)
-        #expect(columns.albumWidth > 80)
-        #expect(columns.timeWidth > 0)
-        #expect(SongColumns(width: SongColumns.detailsFrom).showsDetails)
+        let narrow = SongColumns(width: SongColumns.playsFrom - 1)
+        #expect(!narrow.showsPlays && !narrow.showsExtras)
+        #expect(narrow.titleWidth > narrow.albumWidth)
+        #expect(narrow.albumWidth > 80)
+        #expect(narrow.timeWidth > 0)
+        let middle = SongColumns(width: SongColumns.playsFrom)
+        #expect(middle.showsPlays && !middle.showsExtras)
+        let wide = SongColumns(width: SongColumns.extrasFrom)
+        #expect(wide.showsPlays && wide.showsExtras)
     }
 
     @Test("no width makes a column negative")

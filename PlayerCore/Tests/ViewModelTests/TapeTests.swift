@@ -16,6 +16,8 @@ struct TapeTests {
         #expect(Tape(lengths: [200]).firstSong(afterTurningFrom: .front) == nil)
         #expect(!Tape(lengths: []).hasBack)
         #expect(Tape(lengths: []).position(song: 0, elapsed: 0) == nil)
+        #expect(Tape(lengths: []).side(ofSong: 0) == .front)
+        #expect(Tape(lengths: [], side: 1380).side(ofSong: 0) == .front)
     }
 
     @Test("every song is on exactly one side and the two sides add up")
@@ -57,5 +59,49 @@ struct TapeTests {
     func unknown() {
         #expect(Tape(lengths: [100, nil, 0, 100]) == Tape(lengths: [100, 100, 100, 100]))
         #expect(Tape(lengths: [nil, nil]) == Tape(lengths: [Tape.unknownLength, Tape.unknownLength]))
+    }
+
+    @Test("on a cassette each side takes what fits, and the rest is left over")
+    func cassette() throws {
+        let tape = Tape(lengths: [600, 700, 600, 900, 800, 300], side: 1800)
+        #expect(tape.turnIndex == 2)
+        #expect(tape.endIndex == 4)
+        #expect(tape.length(of: .front) == 1300)
+        #expect(tape.length(of: .back) == 1500)
+        #expect(tape.leftOver == 1100)
+        let back = try #require(tape.position(song: 3, elapsed: 100))
+        #expect(back == Tape.Position(side: .back, played: 700, left: 800))
+    }
+
+    @Test("a song that ends exactly with the side still fits")
+    func exactFit() {
+        let tape = Tape(lengths: [900, 900, 1800, 1], side: 1800)
+        #expect(tape.turnIndex == 2)
+        #expect(tape.endIndex == 3)
+    }
+
+    @Test("a song longer than a side gets one to itself")
+    func longSong() {
+        let tape = Tape(lengths: [4000, 100, 3000, 50], side: 1800)
+        #expect(tape.turnIndex == 1)
+        #expect(tape.endIndex == 2)
+        #expect(Tape(lengths: [100, 4000, 50], side: 1800).endIndex == 2)
+    }
+
+    @Test("a short list leaves the back empty")
+    func emptyBack() {
+        let tape = Tape(lengths: [100, 100], side: 1800)
+        #expect(!tape.hasBack)
+        #expect(tape.length(of: .back) == 0)
+        #expect(tape.leftOver == 0)
+        #expect(Tape(lengths: [], side: 1800).endIndex == 0)
+    }
+
+    @Test("without a length nothing is left over")
+    func wholeList() {
+        let tape = Tape(lengths: [100, 200, 300])
+        #expect(tape.endIndex == 3)
+        #expect(tape.length(of: .front) + tape.length(of: .back) == 600)
+        #expect(tape.leftOver == 0)
     }
 }

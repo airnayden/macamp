@@ -143,7 +143,7 @@ struct StatsSchemaTests {
             try #expect(db.tableExists("playSegmentHeat"))
             let name = try String.fetchOne(db, sql: "SELECT name FROM profile WHERE id = 2")
             #expect(name == "Existing")
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
         }
     }
 }

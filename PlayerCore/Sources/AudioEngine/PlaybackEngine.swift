@@ -79,6 +79,12 @@ public protocol PlaybackEngine: AnyObject {
     /// graph. `load(_ url:)` is the whole-stream shorthand for this.
     /// - Throws: ``DecodingError`` if `source` cannot be opened (engine stays usable).
     func load(source: DecoderSource) throws
+    /// Replaces the current item with `source`, set to start `time` seconds in.
+    ///
+    /// Not the same as a ``seek(to:)`` after loading: the real engine opens an item on a
+    /// thread of its own and drops a seek that comes before it is done.
+    /// - Throws: ``DecodingError`` if `source` cannot be opened (engine stays usable).
+    func load(source: DecoderSource, at time: TimeInterval) throws
     /// Appends `source` for gapless continuation after the current item.
     /// - Throws: ``DecodingError`` if `source` cannot be opened (engine stays usable).
     func enqueue(source: DecoderSource) throws
@@ -201,6 +207,13 @@ public protocol PlaybackEngine: AnyObject {
     /// (gapless pre-schedule point). The coordinator hooks this to pre-schedule the
     /// NEXT successor.
     var onRenderingComplete: (() -> Void)? { get set }
+}
+
+public extension PlaybackEngine {
+    func load(source: DecoderSource, at time: TimeInterval) throws {
+        try load(source: source)
+        seek(to: time)
+    }
 }
 
 /// Neutral defaults for the output-routing surface.

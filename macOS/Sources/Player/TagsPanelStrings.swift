@@ -17,19 +17,9 @@ enum TagsPanelStrings {
         defaultValue: "No Track Playing",
         comment: "Title shown in the tags panel when nothing is playing"
     )
-    static let emptyMessage = LocalizedStringResource(
-        "app.tags.empty.message",
-        defaultValue: "Tag details appear here while a track is playing.",
-        comment: "Body shown in the tags panel when nothing is playing"
-    )
 
     // MARK: Section headers
 
-    static let sectionMetadata = LocalizedStringResource(
-        "app.tags.section.metadata",
-        defaultValue: "Metadata",
-        comment: "Header for the tag metadata section (title/artist/album/…)"
-    )
     static let sectionAudio = LocalizedStringResource(
         "app.tags.section.audio",
         defaultValue: "Audio",
@@ -43,21 +33,6 @@ enum TagsPanelStrings {
 
     // MARK: Field labels
 
-    static let fieldTitle = LocalizedStringResource(
-        "app.tags.field.title",
-        defaultValue: "Title",
-        comment: "Field label for the track title tag"
-    )
-    static let fieldArtist = LocalizedStringResource(
-        "app.tags.field.artist",
-        defaultValue: "Artist",
-        comment: "Field label for the artist tag"
-    )
-    static let fieldAlbum = LocalizedStringResource(
-        "app.tags.field.album",
-        defaultValue: "Album",
-        comment: "Field label for the album tag"
-    )
     static let fieldAlbumArtist = LocalizedStringResource(
         "app.tags.field.albumArtist",
         defaultValue: "Album Artist",

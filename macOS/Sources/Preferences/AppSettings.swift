@@ -11,9 +11,6 @@
 // `didSet`, so hydration never redundantly writes back). `UserDefaults` is not
 // `Sendable`, but this type is `@MainActor`, so holding the resolved suite is safe.
 // A volatile suite can be injected for previews/tests.
-//
-// This is app-shell code: importing SwiftUI/AppKit-adjacent types here is fine
-// (the AppKit/UIKit ban applies only to PlayerCore).
 import AIConnectorBridge
 import AIConnectorMCP
 import DesignSystem
@@ -25,10 +22,7 @@ import Services
 import SwiftUI
 import Visualizer
 
-// `ThemePreset`, `AppearanceSetting`, `UpdateChannel` and `KaraokeCacheDirectoryChangeResult`
-// live in `AppSettingsTypes.swift`, split off for this file's 400-line `file_length` ceiling.
-
-// MARK: - AppSettings
+// Its smaller types live in `AppSettingsTypes.swift`.
 
 /// The observable, `UserDefaults`-backed preference store for the macOS shell.
 @MainActor
@@ -139,6 +133,11 @@ public final class AppSettings {
     /// Sidebar-tree + folder-browser ordering — see `AppSettings+FolderSort.swift`.
     public var folderSort: FolderSortSettings {
         didSet { persistFolderSort() }
+    }
+
+    /// What the Albums screen starts with.
+    public var albumOrder: AlbumBrowseOrder {
+        didSet { defaults.set(albumOrder.token, forKey: AppSettingsKeys.albumOrder) }
     }
 
     /// Which device playback is routed to and whether it is retuned to each track's
@@ -366,6 +365,7 @@ public final class AppSettings {
         karaokeCacheDirectoryPath = defaults.string(forKey: Keys.karaokeCacheDirectoryPath)
         downloads = AppSettings.loadDownloads(from: defaults)
         folderSort = AppSettings.loadFolderSort(from: defaults)
+        albumOrder = AlbumBrowseOrder(token: defaults.string(forKey: AppSettingsKeys.albumOrder)) ?? .newestFirst
         output = AppSettings.loadOutput(from: defaults)
         intelligenceEnabled = defaults.object(forKey: Keys.intelligenceEnabled) as? Bool ?? true
         nlCreationEnabled = defaults.object(forKey: Keys.nlCreationEnabled) as? Bool ?? true

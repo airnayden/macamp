@@ -121,14 +121,20 @@ extension PlaybackCoordinator {
         plan.currentID = resolved
         lastScheduledNextID = nil
         let source = playbackSource(for: track)
+        let startTime = startTime
         afterPreLoad(track) { coordinator in
-            coordinator.loadActivated(track, source: source, startPlaying: startPlaying)
+            coordinator.loadActivated(track, source: source, from: startTime, startPlaying: startPlaying)
         }
     }
 
-    private func loadActivated(_ track: TrackRef, source: DecoderSource, startPlaying: Bool) {
+    private func loadActivated(
+        _ track: TrackRef,
+        source: DecoderSource,
+        from startTime: TimeInterval?,
+        startPlaying: Bool
+    ) {
         do {
-            try engine.load(source: source)
+            try engine.load(source: source, at: startTime ?? 0)
         } catch {
             engine.stop()
             finishTerminalTeardown()

@@ -45,10 +45,22 @@ struct TrackRowActions {
     ///
     /// `clickedId` is the row the listener acted on; a `nil` (or absent) id starts at
     /// the top, which is what "Play" on a whole list means.
-    func play(_ refs: [TrackRef], startingAt clickedId: Int64?, source: PlaybackSource) {
+    ///
+    /// - Parameter engagingKaraoke: `true` plays the karaoke versions, and says nothing
+    ///   where one of them turns out to be gone. `false` leaves karaoke the way it is.
+    func play(
+        _ refs: [TrackRef],
+        startingAt clickedId: Int64?,
+        source: PlaybackSource,
+        engagingKaraoke: Bool = false
+    ) {
         guard !refs.isEmpty else { return }
         let startIndex = refs.firstIndex(where: { $0.trackID == clickedId }) ?? 0
-        environment.coordinator.setQueue(refs, startingAt: startIndex, source: source)
+        if engagingKaraoke {
+            environment.coordinator.setQueue(refs, startingAt: startIndex, engagingKaraoke: true, source: source)
+        } else {
+            environment.coordinator.setQueue(refs, startingAt: startIndex, source: source)
+        }
         environment.queue.refresh()
     }
 
@@ -72,13 +84,19 @@ struct TrackRowActions {
         let name = playlist.name
         let trackIds = Array(ids)
         Task {
-            for trackId in trackIds {
-                try? await environment.playlists.addTrack(trackId, toPlaylist: playlistId)
-            }
+            await environment.playlists.addTracks(trackIds, toPlaylist: playlistId)
             environment.toast.show(
                 text: "\(String(localized: MacAMPStrings.menuAddToPlaylist)) \(name)",
                 icon: "music.note.list"
             )
+        }
+    }
+
+    /// Makes a playlist and puts the songs into it, in the order given.
+    func createPlaylist(named name: String, with ids: [Int64]) {
+        Task {
+            guard let playlist = try? await environment.playlists.createPlaylist(named: name) else { return }
+            addTracks(ids, toPlaylist: playlist)
         }
     }
 

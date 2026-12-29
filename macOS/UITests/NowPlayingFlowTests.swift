@@ -88,9 +88,10 @@ final class NowPlayingFlowTests: XCTestCase {
         XCTAssertTrue(says("Artist 001", "artist.name"))
         capture("The artist's page")
 
-        // An album is open on the Artists screen when the next artist is asked for.
+        // An album is picked on the page when the next artist is asked for.
         album("Album 001").click()
-        XCTAssertTrue(element("artist.name").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(says("Album 001", "album.title"), "its songs show beside the page")
+        XCTAssertTrue(element("artist.name").exists, "which stays")
         app.buttons["Next track"].firstMatch.click()
         openPlayer()
         XCTAssertTrue(titleSays("Album 002"))
@@ -106,7 +107,8 @@ final class NowPlayingFlowTests: XCTestCase {
         element("nowPlaying.album").click()
         XCTAssertTrue(element("nowPlaying.screen").waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("albums.view").waitForExistence(timeout: 5))
-        capture("The album's page")
+        XCTAssertTrue(says("Album 002", "album.title"))
+        capture("The album among all albums")
     }
 
     func testNightDrivePutsItsControlsAwayAndBringsThemBack() {

@@ -5,19 +5,37 @@ description: Creating and managing playlists, smart playlists, and importing/exp
 
 ## Regular playlists
 
-Playlists are ordered collections of tracks you assemble manually.
+Playlists are ordered collections of songs you put together yourself.
 
 ### macOS
 
-Playlists appear **inline in the sidebar** under the Playlists section — click the disclosure triangle to expand and see individual playlist names. Click a playlist name to open it in the content pane.
+Every playlist is a cassette. **Playlists** in the sidebar shows them all on a shelf, and each one also has its own row below.
 
-![Playlist detail with genre chips, Play All, Shuffle and the track list](/assets/mac-playlist-detail.png)
+- **Click** a cassette to open it, **double-click** it to play it.
+- **New Playlist** makes an empty one, and so does the **+** beside **Playlists** in the sidebar.
+- **Right-click** a cassette for Play, Shuffle, Rename, Export and Delete.
 
-**Right-click a playlist** in the sidebar for the context menu:
-- **Rename…** — edit the playlist name inline.
-- **Delete** — permanently remove the playlist.
+To put songs in a playlist, drag them onto its cassette or its row in the sidebar, or right-click them and choose **Add to Playlist**.
 
-To add tracks to a playlist, right-click one or more tracks in the library browser and choose **Add to Playlist**, then select the target playlist from the submenu.
+#### Inside a playlist
+
+![Playlist as a cassette in its deck, with its songs on side A and side B](/assets/mac-playlist-detail.png)
+
+The tape lies in its deck on the left, and the songs stand on **Side A** and **Side B** beside it.
+
+- **Rename** — click the name, type, and press **Return**.
+- **Put in order** — drag songs up and down, also from one side to the other.
+- **Take out** — point at a song and click **✕**, or pick several and press **Delete**. The songs stay in your library.
+- **Filter songs** and the genre menu — narrow the list. While you filter, the songs cannot be put in another order.
+
+#### How long is the drive?
+
+Choose the length of the cassette under the deck:
+
+- **All** — the tape is as long as the playlist, with half of it on each side.
+- **46 min**, **60 min** or **90 min** — songs fill side A, then side B. No song is cut in half when the tape turns.
+
+Songs that do not fit stay in the playlist. They wait at the end of the list under **Not on this tape**, and **Play** leaves them out, so an hour's drive gets an hour of music. Double-click one of them to play those instead.
 
 ### iOS
 
@@ -37,8 +55,6 @@ The list is keyset-paginated — scroll to the bottom to load more playlists.
 
 Smart playlists are rule-based: MacAMP populates them automatically based on criteria you define (genre, play count, date added, rating, etc.). The rules are stored as JSON in the database and evaluated at query time, so the playlist always reflects the current library state.
 
-On macOS, click **Smart Playlists** in the sidebar to open the smart playlists view. The left pane lists your smart playlists; click one to see its auto-generated track list on the right.
-
 Smart playlists appear in the same list as regular playlists on iOS, distinguished by a gear icon badge.
 
 ---
@@ -49,14 +65,14 @@ MacAMP can import and export playlists in the two most common interchange format
 
 ### Import
 
-Drag an `.m3u`, `.m3u8`, or `.pls` file onto the MacAMP window (macOS) or use the document picker (iOS). MacAMP resolves each path against the library and creates a new playlist with the matching tracks. Tracks not already in the library are imported automatically.
+On macOS, open **Playlists** in the sidebar and choose **Import…**. On iOS, use the document picker. MacAMP looks up each file in your library and makes a new playlist of the ones it finds. It lists the ones it does not, and on macOS offers to add those that are on your Mac to the library.
 
 ### Export
 
-Right-click a playlist in the sidebar (macOS) or long-press a playlist row (iOS) and choose **Export**. Pick M3U or PLS format and a save location. The exported file uses relative paths where possible so it's portable across machines.
+On macOS, right-click a cassette on the Playlists screen and choose **Export…**, or use the export button at the top of the open playlist. On iOS, long-press a playlist row and choose **Export**. Pick M3U or PLS format and a save location. The exported file uses relative paths where possible so it's portable across machines.
 
 ---
 
 ## Queue vs. playlist
 
-The **queue** is the live playback order — what's playing now and what comes next. A **playlist** is a saved collection. You can load a playlist into the queue by double-clicking it (macOS) or tapping it (iOS), which replaces the current queue with the playlist's tracks.
+The **queue** is the live playback order — what's playing now and what comes next. A **playlist** is a saved collection. Double-click a playlist (macOS) or tap it (iOS) to play it. Songs waiting in your queue come after the first one, and then the playlist goes on.

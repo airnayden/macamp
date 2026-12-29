@@ -103,7 +103,7 @@ struct ParametricEQPresetSchemaTests {
 
         try queue.read { db in
             try #expect(db.tableExists("parametricEQPreset"))
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
             let rows = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM parametricEQPreset") ?? -1
             #expect(rows == 0)
         }

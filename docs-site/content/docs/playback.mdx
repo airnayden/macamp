@@ -9,7 +9,7 @@ The MacAMP artwork fills the window behind everything: neon night in Dark appear
 
 - **Sidebar** — your library (Songs, Albums, Artists and more), your playlists, each drawn as its own cassette, and your folders. **Downloads** and **Settings** stay at the foot, however far you scroll.
 - **The list or grid** in the middle — whatever you selected in the sidebar, or the search results.
-- **Right panel** — Lyrics, Tags, Info and Stats for the current song.
+- **Right panel** — the lyrics of the playing song, everything about it, and what comes next. On the album screens it also shows the album you picked.
 
 The **player bar** runs across the bottom of the window.
 
@@ -33,12 +33,28 @@ In a folder you can also open subfolders in the list, and drag songs into an ord
 
 - **Double-click** a song to play it, and the rest of the list after it.
 - **Point at a cover** and click the play button on it to play or pause that song.
-- **Right-click** one or more songs for the menu:
-  - **Play** — replace the queue and start immediately.
+- **Right-click** one or more songs for the menu. It is the same on every screen:
+  - **Play** — start right away.
   - **Play Next** — insert after the current song.
   - **Add to Queue** — append to the end of the queue.
-  - **Add to Playlist** — submenu listing your playlists; select one to add the songs.
+  - **Add to Playlist** — submenu listing your playlists, and one to make a new one.
+  - **Show album** and **Show artist** — go to where the song belongs.
   - **Edit Tags** — open the tag editor for the selected songs.
+
+### Albums
+
+**Albums** shows every album as a cover.
+
+- **Click** an album to see its songs in the right panel, and **double-click** it to play it. Point at a cover for a play button.
+- **Sort** — by date added, name or year, each both ways. By date added, headings such as **Added today** and **Added yesterday** stand between the covers, so what you just imported is always on top.
+- **Filter albums** and the genre menu narrow the covers.
+- **Right-click** an album to play it, queue it or add it to a playlist. You can also drag it onto a playlist, **Favourites** or **Queue** in the sidebar.
+
+While music is being imported, new albums show up as they are found, and a line above the covers says how far the import is.
+
+### Artists
+
+**Artists** shows every artist as a round picture. Click one to open their page: a short text about them, their songs with the most played first, and their albums. **All artists** leads back.
 
 ### Several songs at once
 
@@ -66,7 +82,7 @@ In a narrow window the Karaoke and Sound buttons show icons instead of names, an
 
 ### The right panel
 
-Use **Toggle Right Panel**, the last button above the list, to show or hide the right panel. See [Now-Playing Surfaces](./now-playing-surfaces#macos--right-panel) for the four tabs.
+Use **Toggle Right Panel**, the last button above the list, to show or hide the right panel. See [Now-Playing Surfaces](./now-playing-surfaces#macos--right-panel) for what it shows.
 
 ### The full player
 
@@ -156,11 +172,11 @@ The queue is the ordered list of tracks MacAMP will play through. You build it f
 
 ![Queue view listing upcoming tracks with a Clear Queue button](/assets/mac-queue.png)
 
-- **Play** replaces the entire queue.
+- **Play** starts right away. MacAMP goes on with the rest of the list you play from.
 - **Play Next** inserts tracks immediately after the current position.
-- **Add to Queue** appends tracks to the end.
+- **Add to Queue** appends tracks to the end. Queued songs come before the rest of the list.
 
-On macOS, choose **Queue** in the left sidebar to see and manage the live queue. Double-click a track to jump to it, drag to reorder, or right-click to remove.
+On macOS, choose **Queue** in the sidebar to see what comes next, put your queue in order, or take songs out. See [Queue](./now-playing-surfaces#macos--queue).
 
 Shuffle randomizes the remaining queue order. Repeat All loops the queue; Repeat One loops the current track.
 
@@ -215,10 +231,17 @@ The bottom of the panel shows either a **Direct path** badge or a **Processed** 
 
 ## Search
 
-**macOS:** **Search your library** at the top of the sidebar searches across your library. Clear it to return to the previous view. **Filter songs**, **Filter albums**, and **Filter artists** narrow the list or grid you are viewing.
+**macOS:** Press **⌘F** or click **Search everything** at the top of the sidebar. One panel finds songs, artists, albums, playlists, words from saved [lyrics](./lyrics), and things to do.
+
+- **↑** and **↓** move through what was found, and **Return** opens or plays the marked row. **Esc** closes the panel.
+- A line from the lyrics plays the song from that line, if the lyrics have times.
+- **Do something** lists what MacAMP can do. Type "night" for **Start Night drive**, or the name of a screen to go there.
+- **Show as a list** keeps the songs that were found on the screen, so you can pick several, drag them, or play them in order. Choose any screen in the sidebar to leave the list.
+
+**Filter songs**, **Filter albums** and **Filter artists** narrow only the list you are looking at.
 
 ![iOS search results for “ice”](/assets/ios-search.png)
 
 **iOS:** A search field appears at the top of the Library screen. While a query is active, the track list is replaced by search results. Clear the field to return to the browser.
 
-Search covers track title, artist, and album. Results are keyset-paginated — scroll to load more.
+On both platforms, the song search covers title, artist, and album.

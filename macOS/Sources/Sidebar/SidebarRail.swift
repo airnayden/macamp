@@ -22,7 +22,7 @@ struct SidebarRail: View {
             Color.clear.frame(height: SidebarMetrics.titleBarHeight)
             SidebarButton(icon: "sidebar.leading", help: MacAMPStrings.helpToggleSidebar, action: onToggle)
                 .accessibilityIdentifier("sidebar.rail.toggle")
-            SidebarButton(icon: "magnifyingglass", help: MacAMPStrings.searchPrompt, action: onSearch)
+            SidebarButton(icon: "magnifyingglass", help: SearchStrings.prompt, action: onSearch)
                 .accessibilityIdentifier("sidebar.rail.search")
                 .padding(.bottom, 4)
             ScrollView {

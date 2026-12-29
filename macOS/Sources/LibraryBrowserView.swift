@@ -53,66 +53,55 @@ struct LibraryBrowserView: View {
     @State var marks = SongMarks()
     @State var selectedGenre: GenreFilter = .all
     @State var genreOptions: [GenreFilter] = [.all]
-    @State var tagEditRequest: TagEditorRequest?
-    /// Songs handed to the tag editor, whose covers may have changed when it closes.
-    @State var editedTracks: [TrackRecord] = []
-    @State var replayGainWriteRequest: ReplayGainWriteRequest?
-    @State var integrityReportRequest: IntegrityReportRequest?
-    @State var newPlaylistRequest: NewPlaylistRequest?
-    @State var deleteTracksConfirm: Set<Int64>?
-    @State private var isDropTargeted = false
+    @State var sheets = SongSheets()
     @State var prefetchGate = LibraryPrefetchGate()
     /// Per-level outline state for a `.folder` destination; nil in every other mode.
     /// Built and driven in `FolderOutlineView.swift`.
     @State var outline: FolderOutlineViewModel?
 
     var body: some View {
-        withSheets(
-            VStack(spacing: 0) {
-                header
-                content
-            }
-            .dropDestination(for: URL.self, action: { urls, _ in
-                handleDrop(urls)
-            }, isTargeted: { targeted in
-                isDropTargeted = targeted
-            })
-            .overlay { dropOverlay }
-            .animation(.easeInOut(duration: 0.15), value: isDropTargeted)
-            .task(id: loadKey) { await load() }
-            .onAppear { Task { await load() } }
-            .onChange(of: selectedGenre) { _, _ in
-                rebuildDerivedRows()
-                Task { await reloadTracks() }
-            }
-            .onChange(of: order) { _, _ in orderChanged() }
-            .onChange(of: environment.libraryFolders.revision) { _, _ in
-                Task { await reloadTracks() }
-            }
-            .onChange(of: localSearch.showsResults) { _, _ in searchModeChanged() }
-            .onChange(of: localSearch.results) { _, _ in rebuildDerivedRows() }
-            .onChange(of: selection) { _, ids in
-                if ids.isEmpty { isChecking = false }
-            }
-            .onChange(of: environment.player.currentTrack?.trackID) { previous, current in
-                refreshFacts(finished: previous, started: current)
-            }
-            .onFavouriteChange(in: environment) { change in
-                marks.apply(change.trackIds, isFavourite: change.isFavourite)
-            }
-            .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
-        )
+        VStack(spacing: 0) {
+            header
+            content
+        }
+        .task(id: loadKey) { await load() }
+        .onAppear { Task { await load() } }
+        .onChange(of: selectedGenre) { _, _ in
+            rebuildDerivedRows()
+            Task { await reloadTracks() }
+        }
+        .onChange(of: order) { _, _ in orderChanged() }
+        .onChange(of: environment.libraryFolders.revision) { _, _ in
+            Task { await reloadTracks() }
+        }
+        .onChange(of: localSearch.showsResults) { _, _ in searchModeChanged() }
+        .onChange(of: localSearch.results) { _, _ in rebuildDerivedRows() }
+        .onChange(of: selection) { _, ids in
+            if ids.isEmpty { isChecking = false }
+        }
+        .onChange(of: environment.player.currentTrack?.trackID) { previous, current in
+            refreshFacts(finished: previous, started: current)
+        }
+        .onFavouriteChange(in: environment) { change in
+            marks.apply(change.trackIds, isFavourite: change.isFavourite)
+        }
+        .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
+        .songSheets(sheets) { await reloadTracks() }
     }
 
     @ViewBuilder
     private var content: some View {
         if !showsTrackControls {
             if isLoadingTracks {
-                StateView.loading()
-                    .synthwaveEmptyBackground()
+                LoadingScreen()
             } else {
-                StateView.empty(action: addFolderAction)
-                    .synthwaveEmptyBackground()
+                EmptyScreen(
+                    icon: LibrarySection.allTracks.systemImage,
+                    title: SongListStrings.emptyTitle,
+                    message: SongListStrings.emptyMessage
+                ) {
+                    AddFolderButton()
+                }
             }
         } else {
             filteredContent
@@ -174,27 +163,6 @@ private extension LibraryBrowserView {
     func playSelectionOrFirst() {
         if !selection.isEmpty { play(selection) }
         else if let first = derivedRows.first?.id { play([first]) }
-    }
-
-    @ViewBuilder
-    var dropOverlay: some View {
-        if isDropTargeted {
-            ZStack {
-                RoundedRectangle(cornerRadius: tokens.radii.medium)
-                    .strokeBorder(tokens.hifi.gold.resolve(scheme), lineWidth: 2)
-                Label {
-                    Text(MacAMPStrings.dropImportHint)
-                } icon: {
-                    Image(systemName: "square.and.arrow.down.fill")
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tokens.hifi.text.resolve(scheme))
-                .padding(.horizontal, 18)
-                .hiFiControl(isActive: true)
-            }
-            .allowsHitTesting(false)
-            .transition(.opacity)
-        }
     }
 }
 

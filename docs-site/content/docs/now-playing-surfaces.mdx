@@ -1,6 +1,6 @@
 ---
 title: Now-Playing Surfaces
-description: The macOS full player, the right panel (four tabs), the Queue sidebar section, the menu-bar mini player, Control Center, and the iOS lock screen.
+description: The macOS full player, the right panel, the Queue screen, the menu-bar mini player, Control Center, and the iOS lock screen.
 ---
 
 ## macOS — the full player
@@ -11,34 +11,33 @@ Click the cover or the title in the player bar. The full player shows the song a
 
 ## macOS — right panel
 
-Use **Toggle Right Panel**, the last button above the list, to open the right panel. It has four tabs:
+Use **Toggle Right Panel**, the last button at the top of every screen, to open the right panel. The switch at its top chooses what it shows:
 
-![Right panel Tags tab with title, artist, genre, year and audio details](/assets/mac-right-panel-tags.png)
+![Right panel with everything about the playing song](/assets/mac-right-panel-tags.png)
 
 | Tab | What it shows |
 |---|---|
-| **Lyrics** | Synced or plain lyrics for the current track. See [Lyrics](./lyrics) for details. |
-| **Tags** | Editable metadata fields for the current track (title, artist, album, genre, year, track number, and more). |
-| **Info** | Artist biography and album notes fetched from MusicBrainz and Wikipedia (requires online data to be enabled). |
-| **Stats** | Listening statistics for the current track. Always shows play count and full-listen count. When the track has recorded play history (v15 event log), a **History** block appears with last played, first played, total time listened, and skip count. After three full listen passes — or once one passage has been heard three or more times — a **Replay Map** curve shows which parts of the track you return to most. |
+| **Lyrics** | The words of the playing song, following the music when they have times. See [Lyrics](./lyrics). |
+| **About this song** | Everything MacAMP knows about the playing song, on one page: links to the artist and the album, how you have listened to it, the parts you replay, something to read about the song, its artist and its album, and its tags and file. The texts come from MusicBrainz and Wikipedia and need online data to be on. |
+| **Album** | Only on the **Albums** screen and on an artist's page, once you picked an album: its cover, **Play** and **Shuffle**, its songs, and something to read about it. |
 
-Click any tab to switch. The panel remembers your last-selected tab across sessions.
+Under the lyrics and the song's page, **Up next** names the songs that follow. Double-click one to jump to it, or click **Edit queue** to open the [Queue](#macos--queue) screen.
+
+To change the tags of a song, right-click it in any list and choose **Edit Tags**.
 
 ---
 
-## macOS — Queue sidebar section
+## macOS — Queue
 
-The play queue lives in the **Queue** section of the sidebar, below Stats. Click it to open the full-width queue screen.
+Click **Queue** in the sidebar. The songs you put in the queue stand on top. Under **After that** come the ones MacAMP goes on to by itself, up to fifty of them.
 
-The queue screen shows every track waiting to play, in order. You can:
+- **Put in order** — drag the songs of your queue up and down.
+- **Play now** — double-click a song, or point at its cover and click the play button.
+- **Take out** — click **✕**, or right-click and choose **Remove from Queue**.
+- **Clear** — the button at the top empties your queue. The songs under **After that** stay.
+- **Karaoke** — when karaoke mode is on, a mark shows which songs have a karaoke version. Point at one that has none to make it.
 
-- **Reorder** — drag any row to a new position.
-- **Play immediately** — double-click a row to jump to that track.
-- **Remove** — right-click a row and choose **Remove from Queue**, or select multiple rows and remove them together.
-- **Clear** — click **Clear** in the header to remove all tracks from the queue at once.
-- **Karaoke actions** — when karaoke mode is on, each row shows the same karaoke status badge as the track lists. Click the inline mic icon to schedule a karaoke version, or right-click for the full karaoke context menu.
-
-The Queue section is macOS-only. On iOS, the queue is accessible from the Now Playing screen.
+The same list is in the full player, next to the cassette. On iOS, the queue is on the Now Playing screen.
 
 ---
 

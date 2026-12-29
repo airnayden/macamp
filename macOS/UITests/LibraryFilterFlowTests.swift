@@ -72,7 +72,7 @@ final class LibraryFilterFlowTests: XCTestCase {
         XCTAssertTrue(row(Self.matchingTitle).waitForExistence(timeout: 30))
         app.buttons["Add to Favourites"].firstMatch.click()
         element("sidebar.row.favourites").click()
-        let field = focusFilterField()
+        let field = focusFilterField("favourites.filter")
 
         app.typeText(Self.unmatchedTerm)
 
@@ -115,33 +115,36 @@ final class LibraryFilterFlowTests: XCTestCase {
     }
 
     func testAlbumsGridSortReachesPastTheLoadedPage() {
-        checkGridSort(section: "albums", button: "library.sortAlbumsByName", last: "Zulu Nights", first: "Album 001")
+        checkGridSort(section: "albums", last: "Zulu Nights", first: "Album 001") { turn in
+            // The first choice in the menu is what to sort by, the second in which direction.
+            for choice in turn == 0 ? ["Name", "Z to A"] : ["A to Z"] {
+                element("library.sortAlbums").click()
+                app.menuItems[choice].firstMatch.click()
+            }
+        }
     }
 
     func testArtistsGridSortReachesPastTheLoadedPage() {
-        checkGridSort(
-            section: "artists",
-            button: "library.sortArtistsByName",
-            last: "Zulu Quartet",
-            first: "Artist 001"
-        )
+        checkGridSort(section: "artists", last: "Zulu Quartet", first: "Artist 001") { _ in
+            element("library.sortArtistsByName").click()
+        }
     }
 
     /// Reversing the order must bring up the tile that sorts last, which was never
     /// loaded, and start at the top of the new order.
-    private func checkGridSort(section: String, button: String, last: String, first: String) {
+    private func checkGridSort(section: String, last: String, first: String, reverse: (Int) -> Void) {
         let sidebarRow = element("sidebar.row.\(section)")
         XCTAssertTrue(sidebarRow.waitForExistence(timeout: 30))
         sidebarRow.click()
         XCTAssertTrue(tile(first).waitForExistence(timeout: 15))
         XCTAssertFalse(tile(last).exists)
 
-        element(button).click()
+        reverse(0)
         XCTAssertTrue(tile(last).waitForExistence(timeout: 10))
         XCTAssertTrue(tile(last).isHittable, "the new order should start at the top")
         XCTAssertFalse(tile(first).exists)
 
-        element(button).click()
+        reverse(1)
         XCTAssertTrue(tile(first).waitForExistence(timeout: 10))
         XCTAssertFalse(tile(last).exists)
     }
@@ -164,7 +167,9 @@ final class LibraryFilterFlowTests: XCTestCase {
 
         app.typeKey(",", modifierFlags: .command)
         app.selectSettingsSection("library")
-        app.buttons["Add Folder…"].firstMatch.click()
+        // The empty page behind the Settings window has such a button too.
+        app.windows.containing(.any, identifier: "preferences.sidebar").firstMatch
+            .buttons["Add Folder…"].firstMatch.click()
 
         XCTAssertTrue(tile(last).waitForExistence(timeout: 10), "an import in progress should already show")
         XCTAssertTrue(element("sidebar.importProgress").exists)
@@ -191,11 +196,11 @@ final class LibraryFilterFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove from Favourites"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(topToBottom(titles), titles)
 
-        _ = focusFilterField()
+        _ = focusFilterField("favourites.filter")
         app.typeText("l")
         XCTAssertTrue(row(Self.otherTitle).waitForNonExistence(timeout: 10))
         drag(Self.matchingTitle, below: "Loose Single")
-        _ = focusFilterField()
+        _ = focusFilterField("favourites.filter")
         app.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertTrue(row(Self.otherTitle).waitForExistence(timeout: 10))
         XCTAssertEqual(topToBottom(titles), titles, "a filtered drag changed the saved order")
@@ -208,7 +213,7 @@ final class LibraryFilterFlowTests: XCTestCase {
         let destination = row(target).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
             .withOffset(CGVector(dx: 0, dy: 14))
         row(title).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.5, thenDragTo: destination)
+            .press(forDuration: 0.5, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.4)
     }
 
     private func topToBottom(_ titles: [String]) -> [String] {
@@ -225,8 +230,8 @@ final class LibraryFilterFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 
-    private func focusFilterField() -> XCUIElement {
-        let field = app.textFields["library.filterTracks"]
+    private func focusFilterField(_ identifier: String = "library.filterTracks") -> XCUIElement {
+        let field = app.textFields[identifier]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.click()
         return field

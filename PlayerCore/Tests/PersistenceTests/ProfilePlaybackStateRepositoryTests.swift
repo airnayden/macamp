@@ -35,7 +35,7 @@ struct ProfilePlaybackStateRepositoryTests {
             try #expect(db.tableExists("profilePlaybackState"))
             let profileName = try String.fetchOne(db, sql: "SELECT name FROM profile WHERE id = 2")
             #expect(profileName == "Existing")
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
         }
     }
 

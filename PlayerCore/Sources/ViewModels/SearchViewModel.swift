@@ -32,6 +32,15 @@ public final class SearchViewModel {
     @ObservationIgnored private var currentLimit: Int
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
+    /// Whether the songs found are listed in full rather than a page of the best ones.
+    public var listsEverything = false {
+        didSet {
+            guard listsEverything != oldValue else { return }
+            currentLimit = firstLimit
+            if !trimmedQuery.isEmpty { scheduleSearch(debounced: false) }
+        }
+    }
+
     /// The profile whose search this view model is scoped to (Guest `1` by
     /// default). Set at construction from the active profile and re-assigned by the
     /// profile-switch seam (Task 11); scoped repository reads pass it (Task 7).
@@ -64,7 +73,7 @@ public final class SearchViewModel {
     /// Debounced full-text search. Successive calls coalesce to the final query.
     public func search(_ text: String) {
         query = text
-        currentLimit = pageSize
+        currentLimit = firstLimit
         scheduleSearch(debounced: true)
     }
 
@@ -81,11 +90,18 @@ public final class SearchViewModel {
         query = ""
         results = []
         isSearching = false
-        currentLimit = pageSize
+        currentLimit = firstLimit
     }
 }
 
 private extension SearchViewModel {
+    /// More songs than anybody looks through, and still quick to read.
+    static let everything = 5000
+
+    var firstLimit: Int {
+        listsEverything ? max(pageSize, Self.everything) : pageSize
+    }
+
     var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }

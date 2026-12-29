@@ -63,9 +63,14 @@ struct KaraokeStage: View {
             }
             .fadesAtEnds()
         } else if lyrics.isLoading {
-            LyricsLookupProgress().frame(height: 80)
+            LyricsLookupProgress(identifier: "nowPlaying.lyrics").frame(height: 80)
         } else {
-            NoLyrics()
+            NoLyrics(
+                model: lyrics,
+                identifier: "nowPlaying.lyrics",
+                onLookUp: environment.player.currentTrack == nil
+                    ? nil : { environment.lookUpLyrics(online: true, explicit: true) }
+            )
         }
     }
 

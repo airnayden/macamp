@@ -117,7 +117,7 @@ struct PlaylistUnresolvedSheet: View {
                 let outcome = try await model.addUnresolvedToLibrary(addition) { plan in
                     await library.importDrop(plan)
                 }
-                try? await environment.playlists.loadInitialPlaylists()
+                environment.playlists.noteChange()
                 if let outcome, outcome.unresolved.isEmpty {
                     environment.toast.show(text: String(localized: MacAMPStrings.playlistAddedToLibrary))
                 }

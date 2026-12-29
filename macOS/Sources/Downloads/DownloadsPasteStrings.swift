@@ -12,7 +12,7 @@ extension MacAMPStrings {
 
     static let downloadsPasteTitle = LocalizedStringResource(
         "app.downloads.paste.title",
-        defaultValue: "Add YouTube Links",
+        defaultValue: "Paste a YouTube link",
         comment: "Title of the sheet where YouTube links are pasted for download"
     )
     static let downloadsPasteMessage = LocalizedStringResource(
@@ -27,18 +27,13 @@ extension MacAMPStrings {
     )
     static let downloadsPasteAdd = LocalizedStringResource(
         "app.downloads.paste.add",
-        defaultValue: "Add",
+        defaultValue: "Download",
         comment: "Button that parses the pasted text and queues the links it found"
     )
     static let downloadsPasteAddHelp = LocalizedStringResource(
         "app.downloads.paste.addHelp",
-        defaultValue: "Queue every YouTube link in the text above",
+        defaultValue: "Download every link in the field",
         comment: "Tooltip for the paste sheet's Add button"
-    )
-    static let downloadsPasteCancel = LocalizedStringResource(
-        "app.downloads.paste.cancel",
-        defaultValue: "Cancel",
-        comment: "Button dismissing the paste sheet before anything is queued"
     )
     static let downloadsPasteDone = LocalizedStringResource(
         "app.downloads.paste.done",
@@ -49,11 +44,6 @@ extension MacAMPStrings {
         "app.downloads.paste.menuItem",
         defaultValue: "Add YouTube Links…",
         comment: "File menu item that opens the Downloads pane and its paste sheet"
-    )
-    static let downloadsPasteOpenHelp = LocalizedStringResource(
-        "app.downloads.paste.openHelp",
-        defaultValue: "Add YouTube links to the download queue",
-        comment: "Tooltip for the Downloads pane toolbar button that opens the paste sheet"
     )
     /// Shown beside a spinner while Add or a playlist confirmation is in flight. That
     /// wait is a real `yt-dlp` spawn — a PyInstaller onefile binary that unpacks ~37 MB

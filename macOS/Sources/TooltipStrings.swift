@@ -39,7 +39,7 @@ extension MacAMPStrings {
     )
     static let helpAddFolder = LocalizedStringResource(
         "app.tooltip.addFolder",
-        defaultValue: "Add Folder to Library",
+        defaultValue: "Add a folder to the library",
         comment: "Hover tooltip for the toolbar button that adds a music folder"
     )
     static let helpRightPanel = LocalizedStringResource(
@@ -71,16 +71,6 @@ extension MacAMPStrings {
         "app.action.create",
         defaultValue: "Create",
         comment: "Create button label in the new playlist dialog"
-    )
-    static let okButton = LocalizedStringResource(
-        "app.action.ok",
-        defaultValue: "OK",
-        comment: "Confirmation button that dismisses an alert"
-    )
-    static let helpImportPlaylist = LocalizedStringResource(
-        "app.tooltip.importPlaylist",
-        defaultValue: "Import Playlist",
-        comment: "Hover tooltip for the toolbar button that imports a playlist file"
     )
     static let helpExportPlaylistFile = LocalizedStringResource(
         "app.tooltip.exportPlaylistFile",

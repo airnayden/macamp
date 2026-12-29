@@ -2,7 +2,7 @@
 // surfaces that carry it.
 //
 // EVERY ITEM ACTS ON THE WHOLE PLAYLIST. That is why this is no longer part of the
-// per-ROW context menu inside ``PlaylistDetailView``: right-clicking one song and
+// per-ROW context menu inside ``PlaylistPage``: right-clicking one song and
 // being offered "Remove Duplicates", "Split by Theme", "Reorder by Energy" and
 // "Suggest a Name" — none of which look at the row that was clicked — reads as four
 // actions on that song. It is attached instead to the surfaces that ARE the playlist:
@@ -28,24 +28,8 @@ import Services
 import SwiftUI
 import ViewModels
 
-/// Where an organize action reads the playlist's COMPLETE ordered membership from.
-///
-/// Two cases because the two surfaces know different things. The detail view has
-/// already paged the playlist into the shared ``PlaylistViewModel`` and can simply
-/// finish draining it; the sidebar has not, and the shared view model is very likely
-/// showing a DIFFERENT playlist — draining it there would both read the wrong rows
-/// and disturb whatever the listener is browsing.
-enum PlaylistOrganizeTrackSource {
-    /// Finish draining the shared view model, which is already on this playlist.
-    case loadedDetail
-    /// Page this playlist straight out of the repository, off the main actor,
-    /// touching no browsing state.
-    case repositoryPages
-}
-
 struct PlaylistOrganizeMenu: View {
     let playlist: PlaylistRecord
-    let trackSource: PlaylistOrganizeTrackSource
 
     @Environment(AppEnvironment.self) var environment
     @Environment(AppSettings.self) var settings
@@ -125,28 +109,17 @@ extension PlaylistOrganizeMenu {
 // MARK: - Draining
 
 extension PlaylistOrganizeMenu {
-    /// Rows read per repository round trip when draining from the sidebar.
+    /// Rows read per repository round trip.
     static var drainPageSize: Int {
         200
     }
 
-    /// The playlist's COMPLETE ordered membership.
-    ///
-    /// The browse path stays keyset-windowed; an organize action is the same
-    /// deliberate exception Edit Order already makes, because a proposal that
-    /// rewrote membership from a partially loaded window would silently drop every
-    /// track past the last loaded page.
+    /// The playlist's COMPLETE ordered membership, straight from the database. A proposal
+    /// rewrites membership as a whole, so one made from part of a playlist would silently
+    /// drop the rest.
     func drainedTracks() async -> [TrackRecord] {
         guard let playlistId = playlist.id else { return [] }
-        switch trackSource {
-        case .loadedDetail:
-            while environment.playlists.hasMoreTracks {
-                try? await environment.playlists.loadMoreTracks(in: playlistId)
-            }
-            return environment.playlists.tracks.map(\.track)
-        case .repositoryPages:
-            return await Self.pagedTracks(playlistId: playlistId, database: environment.database)
-        }
+        return await Self.pagedTracks(playlistId: playlistId, database: environment.database)
     }
 
     /// Every membership row, paged off the main actor.

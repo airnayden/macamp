@@ -25,6 +25,8 @@ struct BrowseOrderTests {
             var track = TrackRecord(filePath: "/\(index).mp3", availability: .present)
             track.artistId = artist.id
             track.albumId = record.id
+            // Pairs of albums that came in within the same second.
+            track.dateAdded = 1_700_000_000 + Double(index / 2 * 60)
             try TrackRepository(database).insert(track)
         }
     }
@@ -47,6 +49,32 @@ struct BrowseOrderTests {
         let newestFirst = try pagedAlbums(.year(.descending)).map { ($0.title ?? "").lowercased() }
         #expect(oldestFirst == years.flatMap(\.self))
         #expect(newestFirst == years.reversed().flatMap(\.self))
+    }
+
+    @Test("the newest arrivals come first, albums of the same second A–Z")
+    func addedOrder() throws {
+        let newestFirst = try pagedAlbums(.added(.descending)).map { ($0.title ?? "").lowercased() }
+        #expect(newestFirst == [
+            "fool", "", "1999", "боен", "яворов", "abba", "eagle", "abba", "\u{E9}toile", "abba", "zebra",
+        ])
+        #expect(try pagedAlbums(.added(.ascending)).map { ($0.title ?? "").lowercased() }.first == "abba")
+    }
+
+    @Test("a song added later brings its album back to the top")
+    func newSongBringsTheAlbumUp() throws {
+        let repository = AlbumRepository(database)
+        let zebra = try #require(try pagedAlbums(.added(.descending)).last)
+        var track = TrackRecord(filePath: "/late.mp3", availability: .present)
+        track.albumId = zebra.id
+        track.dateAdded = 1_800_000_000
+        try TrackRepository(database).insert(track)
+        let first = try #require(try repository.albumsWithTrackCounts(
+            profileId: 1, order: .added(.descending), limit: 1
+        ).items.first)
+        #expect(first.album.id == zebra.id)
+        #expect(first.addedAt == 1_800_000_000)
+        #expect(first.trackCount == 2)
+        #expect(first.artistName == "Zebra")
     }
 
     @Test("artists follow the same rules")

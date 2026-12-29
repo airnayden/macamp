@@ -62,7 +62,7 @@ struct NowPlayingTopBar: View {
     }
 
     private var isOnTop: Bool {
-        !nav.showEQOverlay && !nav.showProfileOverlay
+        !nav.showEQOverlay && !nav.showProfileOverlay && !nav.isSearchOpen
     }
 }
 

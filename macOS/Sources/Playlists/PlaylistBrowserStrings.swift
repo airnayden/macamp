@@ -44,11 +44,6 @@ extension MacAMPStrings {
 
     // MARK: Playlist detail
 
-    static let playlistPlayAll = LocalizedStringResource(
-        "app.playlist.playAll",
-        defaultValue: "Play All",
-        comment: "Button that plays a playlist from its first track"
-    )
     static let playlistShuffle = LocalizedStringResource(
         "app.playlist.shuffle",
         defaultValue: "Shuffle",
@@ -58,21 +53,6 @@ extension MacAMPStrings {
         "app.playlist.remove",
         defaultValue: "Remove from Playlist",
         comment: "Context-menu action that removes a track from a playlist (keeps it in the library)"
-    )
-    static let playlistAddTo = LocalizedStringResource(
-        "app.playlist.addTo",
-        defaultValue: "Add to Playlist",
-        comment: "Context-menu submenu that adds the selected tracks to another playlist"
-    )
-    static let playlistEditOrder = LocalizedStringResource(
-        "app.playlist.editOrder",
-        defaultValue: "Edit Order",
-        comment: "Toolbar toggle that enables drag-to-reorder of a playlist's tracks"
-    )
-    static let playlistDoneEditing = LocalizedStringResource(
-        "app.playlist.doneEditing",
-        defaultValue: "Done",
-        comment: "Toolbar toggle that leaves drag-to-reorder mode"
     )
     static let playlistTracksEmptyTitle = LocalizedStringResource(
         "app.playlist.empty.title",

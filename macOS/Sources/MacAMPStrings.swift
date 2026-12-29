@@ -53,21 +53,6 @@ enum MacAMPStrings {
 
     // MARK: Library browser
 
-    static let libraryTitle = LocalizedStringResource(
-        "app.library.title",
-        defaultValue: "All Tracks",
-        comment: "Navigation title of the library track browser"
-    )
-    static let searchPrompt = LocalizedStringResource(
-        "app.search.prompt",
-        defaultValue: "Search your library",
-        comment: "Placeholder text in the library search field"
-    )
-    static let columnNumber = LocalizedStringResource(
-        "app.column.number",
-        defaultValue: "#",
-        comment: "Track-number column header (ordinal position on a disc)"
-    )
     static let columnTitle = LocalizedStringResource(
         "app.column.title",
         defaultValue: "Title",
@@ -82,11 +67,6 @@ enum MacAMPStrings {
         "app.column.album",
         defaultValue: "Album",
         comment: "Album column header"
-    )
-    static let columnDuration = LocalizedStringResource(
-        "app.column.duration",
-        defaultValue: "Duration",
-        comment: "Track-duration column header"
     )
 
     // MARK: Drag-and-drop import
@@ -239,12 +219,12 @@ enum MacAMPStrings {
     )
     static let queueEmptyTitle = LocalizedStringResource(
         "app.queue.empty.title",
-        defaultValue: "Queue Empty",
+        defaultValue: "The queue is empty",
         comment: "Title shown in the queue panel when no tracks are queued"
     )
     static let queueEmptyMessage = LocalizedStringResource(
         "app.queue.empty.message",
-        defaultValue: "Add tracks to see them here.",
+        defaultValue: "Right-click a song and choose Add to Queue. It then plays before everything else.",
         comment: "Body shown in the queue panel when no tracks are queued"
     )
     static let queueRemove = LocalizedStringResource(
@@ -361,14 +341,9 @@ extension MacAMPStrings {
         defaultValue: "Clear search",
         comment: "Accessibility label for the button that clears the library search field"
     )
-    static let searchFilterPrompt = LocalizedStringResource(
-        "app.search.filterPrompt",
-        defaultValue: "Filter",
-        comment: "Placeholder text in a contextual filter field inside a folder or playlist"
-    )
     static let searchResultsTitle = LocalizedStringResource(
         "app.search.results.title",
-        defaultValue: "Search Results",
+        defaultValue: "Search results",
         comment: "Title shown above search results in the content pane"
     )
 

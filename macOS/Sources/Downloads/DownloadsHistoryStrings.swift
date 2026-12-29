@@ -5,7 +5,7 @@
 //
 // ── EVERY DESTRUCTIVE SENTENCE SAYS WHAT IS *NOT* DESTROYED ─────────────────
 //
-// "Delete Entry" and "Clear History" remove rows from a log and never touch a file on
+// "Remove from this list" and "Clear History" remove rows from a log and never touch a file on
 // disk. That is not obvious from either verb, and a listener who assumes otherwise will
 // not use the feature — so the help text and the confirmation message both state the
 // file's safety explicitly rather than leaving it to be discovered.
@@ -19,37 +19,16 @@ import Foundation
 extension MacAMPStrings {
     // MARK: - Tabs
 
-    static let downloadsTabsLabel = LocalizedStringResource(
-        "app.downloads.tabs.label",
-        defaultValue: "Downloads view",
-        comment: "Accessibility label and tooltip for the Queue/History switch on the Downloads pane"
-    )
-    static let downloadsTabQueue = LocalizedStringResource(
-        "app.downloads.tabs.queue",
-        defaultValue: "Queue",
-        comment: "Downloads pane tab showing downloads that are running or waiting"
-    )
-    static let downloadsTabHistory = LocalizedStringResource(
-        "app.downloads.tabs.history",
-        defaultValue: "History",
-        comment: "Downloads pane tab showing downloads that already finished"
-    )
-
     // MARK: - Pane chrome
 
     static let downloadsHistoryEmptyTitle = LocalizedStringResource(
         "app.downloads.history.emptyTitle",
-        defaultValue: "No Downloads Yet",
+        defaultValue: "Nothing has arrived yet",
         comment: "Empty-state title on the Downloads History tab when nothing has finished downloading"
-    )
-    static let downloadsHistoryEmptyMessage = LocalizedStringResource(
-        "app.downloads.history.emptyMessage",
-        defaultValue: "Completed and failed downloads appear here",
-        comment: "Empty-state message on the Downloads History tab"
     )
     static let downloadsHistoryClear = LocalizedStringResource(
         "app.downloads.history.clear",
-        defaultValue: "Clear History",
+        defaultValue: "Clear",
         comment: "Header button forgetting every entry in the download history"
     )
     static let downloadsHistoryClearHelp = LocalizedStringResource(
@@ -106,12 +85,12 @@ extension MacAMPStrings {
     )
     static let downloadsHistoryRetry = LocalizedStringResource(
         "app.downloads.history.retry",
-        defaultValue: "Retry",
+        defaultValue: "Try again",
         comment: "Row action moving a failed download back to the queue"
     )
     static let downloadsHistoryDelete = LocalizedStringResource(
         "app.downloads.history.delete",
-        defaultValue: "Delete Entry",
+        defaultValue: "Remove from this list",
         comment: "Row action removing one entry from the download history"
     )
     static let downloadsHistoryDeleteHelp = LocalizedStringResource(

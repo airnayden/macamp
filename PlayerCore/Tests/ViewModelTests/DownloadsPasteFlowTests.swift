@@ -66,6 +66,17 @@ struct DownloadsPasteFlowTests {
         #expect(input.skippedLines.isEmpty)
     }
 
+    /// A single-line field turns the line breaks of a pasted list into spaces.
+    @Test func parseAcceptsSeveralLinksOnOneLine() {
+        let first = Self.watchLine(Self.firstVideo)
+        let second = Self.watchLine(Self.secondVideo)
+
+        #expect(DownloadPasteInput.parse("\(first)  \(second)").urls.count == 2)
+        let mixed = DownloadPasteInput.parse("\(first) and \(second)")
+        #expect(mixed.urls.isEmpty)
+        #expect(mixed.skippedLines == ["\(first) and \(second)"])
+    }
+
     @Test func parseOfNothingIsEmpty() {
         #expect(DownloadPasteInput.parse("   \n  \n").isEmpty)
         #expect(DownloadPasteInput.parse("").urls.isEmpty)

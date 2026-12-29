@@ -3,33 +3,24 @@ import Persistence
 import Testing
 @testable import ViewModels
 
-/// Task 14 acceptance (b): the karaoke ready-list view model pages its window
-/// without duplicates and re-scopes to the active profile on a switch. Uses a
+/// The karaoke ready-list view model reads every ready song once, filters all of them, and
+/// re-scopes to the active profile on a switch. Uses a
 /// fake ``KaraokeReadyPaging`` (no GRDB) that emulates the `(sortTitle, id)`
 /// keyset seek so the VM's own cursor/dedup and profile pass-through are the only
 /// things under test.
 @MainActor
 struct KaraokeReadyListViewModelTests {
-    @Test func pagesReadyTracksWithoutDuplicates() async throws {
+    @Test func readsEveryPageOnceAndInOrder() async throws {
         let profile: Int64 = 1
         let rows = (1 ... 5).map { scoped(id: Int64($0), sortTitle: "t\($0)") }
         let fake = FakeReadyPaging(rowsByProfile: [profile: rows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 2, activeProfileId: profile)
+        #expect(!model.hasLoaded)
 
-        try await model.loadInitial(paths: rows.map(\.track.filePath))
-        #expect(model.tracks.count == 2)
-        #expect(model.hasMore)
-
-        var iterations = 0
-        while model.hasMore, iterations < 10 {
-            try await model.loadMore()
-            iterations += 1
-        }
-
-        let ids = model.tracks.compactMap(\.track.id)
-        #expect(ids == [1, 2, 3, 4, 5])
-        #expect(Set(ids).count == ids.count)
-        #expect(!model.hasMore)
+        try await model.load(paths: rows.map(\.track.filePath))
+        #expect(model.tracks.compactMap(\.track.id) == [1, 2, 3, 4, 5])
+        #expect(model.hasLoaded)
+        #expect(fake.calls.count == 3)
     }
 
     @Test func reScopesToNewProfileOnSwitch() async throws {
@@ -38,11 +29,11 @@ struct KaraokeReadyListViewModelTests {
         let fake = FakeReadyPaging(rowsByProfile: [1: guestRows, 42: otherRows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 10, activeProfileId: 1)
 
-        try await model.loadInitial(paths: ["/m/1.flac"])
+        try await model.load(paths: ["/m/1.flac"])
         #expect(model.tracks.compactMap(\.track.id) == [1])
 
         model.activeProfileId = 42
-        try await model.loadInitial(paths: ["/m/2.flac", "/m/3.flac"])
+        try await model.load(paths: ["/m/2.flac", "/m/3.flac"])
 
         #expect(model.tracks.compactMap(\.track.id) == [2, 3])
         #expect(fake.calls.last?.profileId == 42)
@@ -56,7 +47,7 @@ struct KaraokeReadyListViewModelTests {
         ]
         let fake = FakeReadyPaging(rowsByProfile: [1: rows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 10, activeProfileId: 1)
-        try await model.loadInitial(paths: rows.map(\.track.filePath))
+        try await model.load(paths: rows.map(\.track.filePath))
 
         model.searchQuery = "hello"
         #expect(model.filteredRows.compactMap(\.track.id) == [1])
@@ -69,32 +60,27 @@ struct KaraokeReadyListViewModelTests {
         let rows = (1 ... 3).map { scoped(id: Int64($0), sortTitle: "t\($0)", title: "song \($0)", artist: "a\($0)") }
         let fake = FakeReadyPaging(rowsByProfile: [1: rows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 10, activeProfileId: 1)
-        try await model.loadInitial(paths: rows.map(\.track.filePath))
+        try await model.load(paths: rows.map(\.track.filePath))
         #expect(model.filteredRows.compactMap(\.track.id) == [1, 2, 3])
 
         model.searchQuery = "   "
         #expect(model.filteredRows.compactMap(\.track.id) == model.tracks.compactMap(\.track.id))
     }
 
-    @Test func loadMoreKeepsActiveFilterApplied() async throws {
-        let rows = [
-            scoped(id: 1, sortTitle: "t1", title: "Keep One", artist: "x"),
-            scoped(id: 2, sortTitle: "t2", title: "Skip Two", artist: "x"),
-            scoped(id: 3, sortTitle: "t3", title: "Keep Three", artist: "x"),
-            scoped(id: 4, sortTitle: "t4", title: "Skip Four", artist: "x"),
-            scoped(id: 5, sortTitle: "t5", title: "Keep Five", artist: "x"),
-        ]
+    @Test func findsASongBeyondTheFirstPage() async throws {
+        let rows = (1 ... 5).map { number in
+            scoped(
+                id: Int64(number),
+                sortTitle: "t\(number)",
+                title: number.isMultiple(of: 2) ? "Skip" : "Keep",
+                artist: "x"
+            )
+        }
         let fake = FakeReadyPaging(rowsByProfile: [1: rows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 2, activeProfileId: 1)
-
-        try await model.loadInitial(paths: rows.map(\.track.filePath))
         model.searchQuery = "keep"
-        #expect(model.filteredRows.compactMap(\.track.id) == [1])
 
-        try await model.loadMore()
-        #expect(model.filteredRows.compactMap(\.track.id) == [1, 3])
-
-        try await model.loadMore()
+        try await model.load(paths: rows.map(\.track.filePath))
         #expect(model.filteredRows.compactMap(\.track.id) == [1, 3, 5])
         #expect(model.tracks.count == 5)
     }
@@ -107,7 +93,7 @@ struct KaraokeReadyListViewModelTests {
         ]
         let fake = FakeReadyPaging(rowsByProfile: [1: rows])
         let model = KaraokeReadyListViewModel(repository: fake, pageSize: 10, activeProfileId: 1)
-        try await model.loadInitial(paths: rows.map(\.track.filePath))
+        try await model.load(paths: rows.map(\.track.filePath))
 
         model.searchQuery = "beyonce"
         #expect(model.filteredRows.compactMap(\.track.id) == [1])

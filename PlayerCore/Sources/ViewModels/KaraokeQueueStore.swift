@@ -106,10 +106,10 @@ public final class KaraokeQueueStore {
 }
 
 private extension KaraokeQueueStore {
-    /// Canonicalizes a file URL exactly like `SeparationCacheKey.sourceIdentity(for:)`
-    /// and ``KaraokeReadyStore``, so queue paths match the ready set and repository rows.
+    /// The same spelling as in ``KaraokeReadyStore``, which is the one the repository's rows
+    /// have. (`resolvingSymlinksInPath` would turn `/private/tmp` into `/tmp`.)
     nonisolated static func canonicalPath(_ url: URL) -> String {
-        url.resolvingSymlinksInPath().standardizedFileURL.path
+        CanonicalSourcePath.canonical(url)
     }
 
     /// Canonicalizes a file-system path string the same way, for ``isQueued(filePath:)``.

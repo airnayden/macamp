@@ -34,11 +34,14 @@ import Persistence
 import SwiftUI
 import ViewModels
 
-/// The tabs of the right (now-playing) panel. Declared here rather than in
-/// `RightPanelView.swift` so ``NavigationModel`` — which owns the selection —
-/// does not depend on a view file.
+/// What the right panel can show. ``NavigationModel/panelTabs`` says which of them it offers.
 enum RightPanelTab: String, CaseIterable, Identifiable {
-    case lyrics, tags, info, stats
+    /// The album picked on the Albums screen or on an artist's page.
+    case album
+    case lyrics
+    /// Everything known about the playing song: its tags, its history, and what is written
+    /// about it.
+    case about
 
     var id: String {
         rawValue
@@ -46,10 +49,9 @@ enum RightPanelTab: String, CaseIterable, Identifiable {
 
     var label: LocalizedStringResource {
         switch self {
+        case .album: RightPanelStrings.album
         case .lyrics: MacAMPStrings.panelLyrics
-        case .tags: TagsPanelStrings.title
-        case .info: InfoPanelStrings.title
-        case .stats: StatsPanelStrings.title
+        case .about: RightPanelStrings.about
         }
     }
 }
@@ -91,14 +93,15 @@ public final class NavigationModel {
     /// The artist the Artists screen should open on, taken up and cleared by that screen.
     public var artistDetail: Int64?
 
-    /// The album the Albums screen should open on, taken up and cleared by that screen.
-    var albumDetail: Int64?
+    /// The album that is picked on the Albums screen or an artist's page. The right panel
+    /// shows it.
+    var pickedAlbum: Int64?
 
     /// Whether the right (now-playing / queue) panel is shown. Transient chrome.
     public var showRightPanel: Bool
 
-    /// Which tab the right panel shows. Transient chrome; lifted off
-    /// `RightPanelView`'s local state so any surface can open the panel on a tab.
+    /// The tab the listener chose last. The panel shows ``shownPanelTab``, which is this one
+    /// wherever it is offered.
     var rightPanelTab: RightPanelTab
 
     /// Whether the full player is presented. Transient chrome.
@@ -124,13 +127,15 @@ public final class NavigationModel {
     /// surface, instead of a copy per menu.
     public var pendingProposal: AIProposal?
 
-    /// Whether the Downloads paste-links sheet is presented. Transient chrome.
-    ///
-    /// Window-level rather than local to the pane because TWO surfaces raise it — the
-    /// Downloads toolbar `+` and the File-menu item, which fires from the app scene
-    /// where the pane may not be on screen at all. Same reasoning as
-    /// ``pendingProposal``.
-    public var showDownloadsPasteSheet: Bool
+    /// What is being looked for (see `SearchState`).
+    var searchText = ""
+    var isSearchOpen = false
+    /// The songs found stand in a list of their own, in place of the screen.
+    var showsFoundSongs = false
+
+    /// Whether the Downloads screen should put the cursor into its field for links. Set by
+    /// the File menu, which works from any screen; taken back once that is done.
+    var asksForDownloadLink = false
 
     /// Whether the sidebar shows its names, or only icons. Transient chrome.
     public var sidebarVisibility: NavigationSplitViewVisibility
@@ -160,7 +165,6 @@ public final class NavigationModel {
         showNowPlayingOverlay = false
         showProfileOverlay = false
         showEQOverlay = false
-        showDownloadsPasteSheet = false
         sidebarVisibility = .all
     }
 
@@ -182,9 +186,15 @@ extension NavigationModel {
     }
 
     func openAlbum(_ id: Int64) {
-        albumDetail = id
         sidebar = .fixed(.albums)
+        pickAlbum(id)
         closeNowPlaying()
+    }
+
+    /// Picks an album without leaving the screen, and shows its songs beside it.
+    func pickAlbum(_ id: Int64) {
+        pickedAlbum = id
+        revealRightPanel(.album)
     }
 
     func closeNowPlaying() {
@@ -196,6 +206,15 @@ extension NavigationModel {
 // MARK: - Panes
 
 extension NavigationModel {
+    var panelTabs: [RightPanelTab] {
+        let showsAlbums = sidebar == .fixed(.albums) || sidebar == .fixed(.artists)
+        return showsAlbums && pickedAlbum != nil ? RightPanelTab.allCases : [.lyrics, .about]
+    }
+
+    var shownPanelTab: RightPanelTab {
+        panelTabs.contains(rightPanelTab) ? rightPanelTab : .lyrics
+    }
+
     func panes(_ tier: WindowPanes.Tier) -> WindowPanes {
         WindowPanes(
             tier: tier,
@@ -269,7 +288,7 @@ extension NavigationModel {
     /// Strict: a restored `.folder` must be POSITIVELY owned by the incoming profile.
     func resetForProfileSwitch(profileId: Int64, folderOwnership: FolderSelectionOwnership) {
         artistDetail = nil
-        albumDetail = nil
+        pickedAlbum = nil
         store = store.scoped(to: profileId)
         applyStoredSectionExpansion()
         let restored = store.load() ?? .fixed(.allTracks)

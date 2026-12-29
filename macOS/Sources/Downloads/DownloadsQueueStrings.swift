@@ -9,12 +9,12 @@ extension MacAMPStrings {
 
     static let downloadsQueueEmptyTitle = LocalizedStringResource(
         "app.downloads.queue.emptyTitle",
-        defaultValue: "Nothing Downloading",
+        defaultValue: "Nothing here yet",
         comment: "Empty-state title on the Downloads pane when the queue holds no work"
     )
     static let downloadsQueueEmptyMessage = LocalizedStringResource(
         "app.downloads.queue.emptyMessage",
-        defaultValue: "Paste a YouTube link to download its audio",
+        defaultValue: "Paste a YouTube link above to download its music",
         comment: "Empty-state message on the Downloads pane when the queue holds no work"
     )
     static let downloadsQueueUnavailableTitle = LocalizedStringResource(
@@ -29,22 +29,32 @@ extension MacAMPStrings {
     )
     static let downloadsQueueDownloadingHeader = LocalizedStringResource(
         "app.downloads.queue.downloadingHeader",
-        defaultValue: "Downloading",
-        comment: "Section header above the download that is currently transferring"
+        defaultValue: "Now",
+        comment: "Heading above the downloads that are running and waiting"
     )
-    static let downloadsQueuePendingHeader = LocalizedStringResource(
-        "app.downloads.queue.pendingHeader",
-        defaultValue: "Up Next",
-        comment: "Section header above the downloads waiting their turn"
+    static let downloadsQueueIdle = LocalizedStringResource(
+        "app.downloads.queue.idle",
+        defaultValue: "Nothing is downloading",
+        comment: "Shown in place of the running downloads when there are none"
+    )
+    static let downloadsFailedHeader = LocalizedStringResource(
+        "app.downloads.failedHeader",
+        defaultValue: "Did not work",
+        comment: "Heading above the downloads that failed"
+    )
+    static let downloadsFinishedHeader = LocalizedStringResource(
+        "app.downloads.finishedHeader",
+        defaultValue: "Finished",
+        comment: "Heading above the downloads that have arrived"
     )
     static let downloadsQueuePause = LocalizedStringResource(
         "app.downloads.queue.pause",
-        defaultValue: "Pause Downloads",
+        defaultValue: "Pause",
         comment: "Header button pausing the download driver"
     )
     static let downloadsQueueResume = LocalizedStringResource(
         "app.downloads.queue.resume",
-        defaultValue: "Resume Downloads",
+        defaultValue: "Resume",
         comment: "Header button resuming the download driver"
     )
     static let downloadsQueuePausedNotice = LocalizedStringResource(

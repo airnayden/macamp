@@ -104,7 +104,11 @@ enum DownloadHistoryFixtures {
     listenedCount
     """
 
-    /// ``databaseDigest(_:)`` with `track` projected onto its v19 columns.
+    /// The columns `playlist` had before v22 added `tapeMinutes`.
+    private static let v21PlaylistColumns = "id, name, isSmartPlaylist, profileId"
+
+    /// ``databaseDigest(_:)`` with `track` projected onto its v19 columns, and `playlist`
+    /// onto its v21 ones.
     ///
     /// v20 REBUILDS `track` rather than adding a table, appending four cue columns,
     /// so `SELECT *` on it legitimately differs across the migration while every
@@ -113,13 +117,22 @@ enum DownloadHistoryFixtures {
     /// altered a value or minted a fresh rowid still fails the comparison. Applied
     /// to BOTH sides — on a pre-v20 database the projection selects the whole table,
     /// so a drifted list raises "no such column" instead of passing quietly.
-    static func trackProjectedDigest(_ db: Database) throws -> [String: [String]] {
+    static func projectedDigest(_ db: Database) throws -> [String: [String]] {
         var digest = try databaseDigest(db)
         digest["track"] = try Row
             .fetchAll(db, sql: "SELECT \(v19TrackColumns) FROM track")
             .map(\.description)
             .sorted()
+        digest["playlist"] = try Row
+            .fetchAll(db, sql: "SELECT \(v21PlaylistColumns) FROM playlist")
+            .map(\.description)
+            .sorted()
         return digest
+    }
+
+    /// The playlists somebody put on a cassette of a chosen length; none, right after v22.
+    static func tapedPlaylistCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM playlist WHERE tapeMinutes IS NOT NULL") ?? -1
     }
 
     /// The cue columns every carried-forward row must hold after v20: the

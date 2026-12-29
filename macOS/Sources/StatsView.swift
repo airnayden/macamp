@@ -1,23 +1,12 @@
-// StatsView — the library-wide listening-statistics dashboard (the Stats sidebar
-// destination). The right panel's Stats tab shows only the CURRENT track's
-// numbers; everything library-wide lives here.
+// StatsView — "Your listening": when music is played, what is played most, and the history.
 //
-// The page is deliberately split into TWO groups, because mixing them is how a
-// statistics screen starts lying:
+// The page has two parts, because mixing them is how a statistics screen starts lying:
 //
-//  * **Group 1 — window-scoped.** Everything under the period filter answers
-//    "in the last N days". Switching the filter costs NO database work: the view
-//    model loaded every window in one pass, so `selectedWindow` is a pure re-read
-//    (see `ListeningStatsViewModel`). Never add an `.onChange` that reloads on a
-//    window change — that would defeat the contract its tests lock.
-//  * **Group 2 — "All Time & History".** Figures that ignore the filter entirely:
-//    the library's lifetime play counters, and (once todos 7-8 land) the replay
-//    and recent-play lists. Its heading is unconditional so those sections have a
-//    stable home.
-//
-// The all-time raw-horizon caption renders at the GROUP 1 HEADER, not beside one
-// section, because it governs every raw-only facet below it — the listening clock
-// and the top lists alike.
+//  * What follows the period chosen in the header. Choosing another one costs no database
+//    work: the view model loaded every period in one pass, so `selectedWindow` is only
+//    read again (see `ListeningStatsViewModel`). Never reload on a change of it.
+//  * The history at the bottom, which ignores the period: the latest plays, the parts
+//    replayed most, and the library's own play counters.
 import DesignSystem
 import Persistence
 import Services
@@ -27,313 +16,208 @@ import ViewModels
 struct StatsView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
 
-    /// Built lazily on the first load and re-keyed by profile, mirroring
-    /// `ScrubberHeatOverlay` — a `@State` default initialiser would construct GRDB
-    /// repositories on every view re-init.
+    /// Built on the first load: a `@State` default would open repositories every time the
+    /// view is made again.
     @State private var model: ListeningStatsViewModel?
+    /// The library's own counters. Not from the digest: they are older than the detailed
+    /// history and count plays it never saw.
+    @State private var lifetime = LifetimePlays()
+    @State private var sheets = SongSheets()
 
-    /// Lifetime counters, read straight from the library rows. Deliberately NOT
-    /// from the digest: they predate the v15 event log and count plays it never saw.
-    @State private var totalPlays = 0
-    @State private var topTracks: [ProfileScopedTrack] = []
-
-    /// Rows the lifetime Most Played list keeps — unchanged from the pre-dashboard
-    /// page so its behavior is preserved exactly.
-    private static let lifetimeTrackLimit = 25
+    /// From here on the artists and genres stand beside the songs, not below them.
+    private static let besideFrom: CGFloat = 860
+    private static let besideWidth: CGFloat = 280
+    private static let gap: CGFloat = 16
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.xLarge) {
-                content
+        VStack(spacing: 0) {
+            ScreenHeader(title: String(localized: StatsPanelStrings.title)) {
+                EmptyView()
+            } buttons: {
+                if case .history = stage {
+                    ListeningPeriodPicker(selection: period)
+                    HeaderButton(
+                        icon: "arrow.clockwise",
+                        title: StatsPanelStrings.refresh,
+                        isIconOnly: true,
+                        action: refresh
+                    )
+                    .accessibilityIdentifier("stats.refresh")
+                }
+                RightPanelButton()
             }
-            .padding(tokens.spacing.large)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            content
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        .task(id: environment.profileService.activeProfile.id) { await load() }
+        .songSheets(sheets) { await load() }
+        .task(id: profile) { await load() }
         .onFavouriteChange(in: environment) { change in
-            for index in topTracks.indices where change.trackIds.contains(topTracks[index].track.id ?? 0) {
-                topTracks[index].isFavourite = change.isFavourite
+            for index in lifetime.songs.indices where change.trackIds.contains(lifetime.songs[index].track.id ?? 0) {
+                lifetime.songs[index].isFavourite = change.isFavourite
             }
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        if isInitialLoading {
-            ProgressView()
-                .controlSize(.large)
-                .frame(maxWidth: .infinity)
-                .padding(tokens.spacing.xxLarge)
-        } else if isEmpty {
-            StateView(
-                systemImage: "chart.bar",
+        switch stage {
+        case .loading:
+            LoadingScreen()
+        case .empty:
+            EmptyScreen(
+                icon: LibrarySection.stats.systemImage,
                 title: StatsPanelStrings.emptyTitle,
                 message: StatsPanelStrings.emptyMessage
             )
             .accessibilityIdentifier("stats.emptyState")
-            .frame(maxWidth: .infinity)
+        case let .history(model):
+            page(model)
+        }
+    }
+
+    private func page(_ model: ListeningStatsViewModel) -> some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width - (ScreenMetrics.inset + 10) * 2
+            ScrollView {
+                VStack(alignment: .leading, spacing: Self.gap) {
+                    ListeningPanel(model: model, narrator: narrator, profile: profile, width: width)
+                    if (model.selectedWindowDigest?.totalPlays ?? 0) > 0 {
+                        mostPlayed(model, width: width)
+                    }
+                    ListeningHistory(model: model, lifetime: lifetime.songs, width: width, sheets: sheets)
+                        .padding(.top, 10)
+                }
+                .padding(.horizontal, ScreenMetrics.inset + 10)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mostPlayed(_ model: ListeningStatsViewModel, width: CGFloat) -> some View {
+        if width >= Self.besideFrom {
+            HStack(alignment: .top, spacing: Self.gap) {
+                MostPlayedSongs(model: model, width: width - Self.besideWidth - Self.gap, sheets: sheets)
+                VStack(spacing: Self.gap) { names(model) }
+                    .frame(width: Self.besideWidth)
+            }
         } else {
-            windowGroup
-            historyGroup
+            MostPlayedSongs(model: model, width: width, sheets: sheets)
+            HStack(alignment: .top, spacing: Self.gap) { names(model) }
         }
     }
-}
 
-// MARK: - State gates
-
-private extension StatsView {
-    /// The spinner covers the very first pass only; a refresh over already-loaded
-    /// data leaves the page in place rather than blanking it.
-    var isInitialLoading: Bool {
-        guard let model else { return true }
-        return model.digest == nil && model.isLoading
-    }
-
-    /// Nothing recorded anywhere — neither the detailed history nor the lifetime
-    /// counters. Either one alone still deserves a page.
-    var isEmpty: Bool {
-        let recordedPlays = model?.digest?.window(.allTime)?.totalPlays ?? 0
-        return recordedPlays == 0 && totalPlays == 0 && topTracks.isEmpty
-    }
-
-    /// Assigning through this binding performs NO repository work by design.
-    var windowSelection: Binding<ListeningWindowKind> {
-        Binding(
-            get: { model?.selectedWindow ?? .last30Days },
-            set: { model?.selectedWindow = $0 }
+    @ViewBuilder
+    private func names(_ model: ListeningStatsViewModel) -> some View {
+        MostPlayedNames(
+            title: StatsStrings.topArtists,
+            stats: model.selectedWindowDigest?.topArtists ?? [],
+            areArtists: true
         )
+        MostPlayedNames(title: StatsStrings.topGenres, stats: model.selectedWindowDigest?.topGenres ?? [])
+    }
+
+    // MARK: What there is to show
+
+    private enum Stage {
+        case loading, empty, history(ListeningStatsViewModel)
+    }
+
+    /// The spinner covers only the very first pass: loading again leaves the page in place.
+    private var stage: Stage {
+        guard let model, model.digest != nil || !model.isLoading else { return .loading }
+        let recorded = model.digest?.window(.allTime)?.totalPlays ?? 0
+        return recorded == 0 && lifetime.total == 0 && lifetime.songs.isEmpty ? .empty : .history(model)
+    }
+
+    private var period: Binding<ListeningWindowKind> {
+        Binding(get: { model?.selectedWindow ?? .last30Days }, set: { model?.selectedWindow = $0 })
+    }
+
+    /// `nil` while the written insights are switched off, or the assistant as a whole is.
+    private var narrator: (any InsightNarrating)? {
+        settings.isEnabled(.insights) ? environment.intelligence?.narrator : nil
+    }
+
+    private var profile: Int64 {
+        environment.profileService.activeProfile.id ?? ProfileRecord.guestID
+    }
+
+    // MARK: Loading
+
+    private func refresh() {
+        Task { await load() }
+        environment.toast.show(text: String(localized: StatsPanelStrings.refreshed), icon: "arrow.clockwise")
+    }
+
+    private func load() async {
+        let profile = profile
+        let tracks = TrackRepository(environment.database)
+        let model = model ?? ListeningStatsViewModel(
+            digestBuilder: ListeningDigestBuilder(environment.database),
+            events: PlayEventRepository(environment.database),
+            heat: PlaySegmentHeatRepository(environment.database),
+            tracks: tracks
+        )
+        var counted = LifetimePlays()
+        counted.total = await (try? tracks.totalPlayCount(profileId: profile)) ?? 0
+        counted.songs = await (try? tracks.topPlayedTracks(profileId: profile, limit: LifetimePlays.limit)) ?? []
+        await model.refresh(profileId: profile)
+        guard !Task.isCancelled else { return }
+        lifetime = counted
+        self.model = model
     }
 }
 
-// MARK: - Group 1: the selected period
+/// What the library's play counters say, whatever the period.
+private struct LifetimePlays {
+    static let limit = 25
 
-private extension StatsView {
-    var windowGroup: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            windowHeader
-            rawHorizonNotice
-            insightsCard
-            StatsOverviewCards(
-                window: model?.selectedWindowDigest,
-                completionRate: model.map { $0.completionRate(for: $0.selectedWindow) } ?? 0
-            )
-            StatsListeningClockView(
-                window: model?.selectedWindowDigest,
-                mostActiveDaypart: model?.mostActiveDaypart
-            )
-            StatsTopListsView(model: model)
-        }
-    }
-
-    var windowHeader: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.small) {
-            HStack(spacing: tokens.spacing.small) {
-                Text(StatsStrings.pageTitle)
-                    .font(tokens.typography.titleLarge.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                Spacer(minLength: tokens.spacing.small)
-                refreshButton
-            }
-            windowPicker
-        }
-    }
-
-    var windowPicker: some View {
-        Picker(selection: windowSelection) {
-            ForEach(ListeningWindowKind.allCases, id: \.self) { kind in
-                Text(StatsStrings.windowName(kind)).tag(kind)
-            }
-        } label: {
-            Text(StatsStrings.windowFilterLabel)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(maxWidth: 420)
-        .pointingHandCursor()
-        .help(Text(StatsStrings.windowFilterHelp))
-        .accessibilityLabel(Text(StatsStrings.windowFilterLabel))
-        .accessibilityIdentifier("stats.windowFilter")
-    }
-
-    var refreshButton: some View {
-        Button {
-            Task { await load() }
-            environment.toast.show(
-                text: String(localized: StatsPanelStrings.refreshed),
-                icon: "arrow.clockwise"
-            )
-        } label: {
-            Image(systemName: "arrow.clockwise")
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .help(Text(StatsPanelStrings.refresh))
-        .accessibilityLabel(Text(StatsPanelStrings.refresh))
-    }
-
-    /// Absent — not disabled — whenever the insights bundle or the Intelligence
-    /// master toggle is off: `isEnabled(_:)` ANDs the two, and the graph itself is
-    /// `nil` while the master toggle is off, so neither switch can leave a dead
-    /// affordance behind.
-    ///
-    /// Keyed by profile so a switch rebuilds the card with a fresh model. Without the
-    /// `id`, the card would keep narrating the profile the listener just left — the
-    /// one case where a stale narrative is wrong rather than merely old.
-    @ViewBuilder
-    var insightsCard: some View {
-        if settings.isEnabled(.insights), let narrator = environment.intelligence?.narrator {
-            StatsInsightsCard(digest: model?.selectedWindowDigest, narrator: narrator)
-                .id(environment.profileService.activeProfile.id ?? ProfileRecord.guestID)
-        }
-    }
-
-    /// Governs EVERY raw-only facet of the all-time view, which is why it sits at
-    /// the group header instead of beside a single section.
-    @ViewBuilder
-    var rawHorizonNotice: some View {
-        if let model, model.selectedWindow == .allTime,
-           let month = model.digest?.rawHorizonYearMonth, !month.isEmpty
-        {
-            Text(StatsStrings.rawHorizonCaption(month: month))
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
+    var total = 0
+    var songs: [ProfileScopedTrack] = []
 }
 
-// MARK: - Group 2: all time and history
+/// The four periods side by side, or in a menu where the header has no room for them.
+private struct ListeningPeriodPicker: View {
+    @Binding var selection: ListeningWindowKind
 
-private extension StatsView {
-    var historyGroup: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-                Text(StatsStrings.historyGroupTitle)
-                    .font(tokens.typography.titleLarge.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                Divider()
-            }
-            StatsMostReplayedView(rows: model?.replayedRows ?? [])
-            StatsRecentPlaysView(rows: model?.recentPlays ?? [])
-            lifetimeMostPlayedSection
-        }
-    }
+    @Environment(\.showsControlWords) private var showsWords
 
-    @ViewBuilder
-    var lifetimeMostPlayedSection: some View {
-        if !topTracks.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(StatsStrings.lifetimeMostPlayed)
-                    .font(tokens.typography.headline.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                Text(StatsStrings.lifetimeCaption)
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, tokens.spacing.xSmall)
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(topTracks.enumerated()), id: \.element.track.id) { index, track in
-                        statsTrackRow(index: index, track: track)
+    var body: some View {
+        Group {
+            if showsWords {
+                HiFiSegments(
+                    StatsStrings.windowFilterLabel,
+                    selection: $selection,
+                    choices: ListeningWindowKind.allCases.map {
+                        .init($0, StatsStrings.windowName($0), identifier: "stats.window.\($0.rawValue)")
+                    }
+                )
+            } else {
+                Menu {
+                    Picker(selection: $selection) {
+                        ForEach(ListeningWindowKind.allCases, id: \.self) { kind in
+                            Text(StatsStrings.windowName(kind)).tag(kind)
+                        }
+                    } label: {
+                        Text(StatsStrings.windowFilterLabel)
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(StatsStrings.windowName(selection))
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
                     }
                 }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .buttonStyle(HiFiControlStyle())
+                .fixedSize()
             }
         }
-    }
-
-    func statsTrackRow(index: Int, track: ProfileScopedTrack) -> some View {
-        HStack(spacing: tokens.spacing.small) {
-            TrackListRow(
-                number: index + 1,
-                title: track.track.title ?? track.track.filePath,
-                artist: track.track.artistName,
-                artistId: track.track.artistId,
-                duration: track.track.duration,
-                isPlaying: track.track.id == environment.player.currentTrack?.trackID,
-                availability: track.track.availability,
-                isFavourite: track.isFavourite,
-                onToggleFavourite: {
-                    TrackRowActions(environment: environment)
-                        .toggleFavourite(track.track, wasFavourite: track.isFavourite)
-                },
-                karaokeState: environment.karaokeRowState(
-                    filePath: track.track.filePath,
-                    enabled: settings.karaokeEnabled
-                ),
-                onRequestKaraokeRender: environment.karaokeRenderAction(
-                    filePath: track.track.filePath,
-                    enabled: settings.karaokeEnabled
-                ),
-                onDequeueKaraoke: environment.karaokeDequeueAction(
-                    filePath: track.track.filePath,
-                    enabled: settings.karaokeEnabled
-                )
-            )
-            Text(verbatim: "\(track.playCount)×")
-                .font(tokens.typography.caption.font.monospacedDigit().bold())
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-        }
-        .contentShape(Rectangle())
-        // No `.accessibilityElement(children: .combine)` here, unlike every other
-        // stats row: this one wraps live controls (favourite toggle, karaoke render
-        // icon) that combining would erase from the VoiceOver tree.
-        .pointingHandCursor()
-        .onTapGesture(count: 2) { playTrack(track) }
-        .contextMenu { rowMenu(for: track) }
-    }
-
-    @ViewBuilder
-    func rowMenu(for track: ProfileScopedTrack) -> some View {
-        Button { playTrack(track) } label: {
-            Label { Text(MacAMPStrings.menuPlay) } icon: { Image(systemName: "play.fill") }
-        }
-        Button {
-            environment.coordinator.enqueueManual(TrackRef(record: track.track))
-            environment.queue.refresh()
-        } label: {
-            Label { Text(MacAMPStrings.menuAddToQueue) } icon: { Image(systemName: "text.append") }
-        }
-        KaraokeRenderMenuButton(
-            filePaths: [track.track.filePath],
-            enabled: settings.karaokeEnabled
-        )
-    }
-
-    func playTrack(_ track: ProfileScopedTrack) {
-        let refs = topTracks.map { TrackRef(record: $0.track) }
-        let startIndex = topTracks.firstIndex(where: { $0.track.id == track.track.id }) ?? 0
-        environment.coordinator.setQueue(refs, startingAt: startIndex, source: .stats)
-        environment.queue.refresh()
-    }
-}
-
-// MARK: - Loading
-
-private extension StatsView {
-    /// One pass for the whole page: the view model reads every window at once, and
-    /// the lifetime counters come straight off the library rows.
-    func load() async {
-        let profileId = environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-        if model == nil {
-            model = ListeningStatsViewModel(
-                digestBuilder: ListeningDigestBuilder(environment.database),
-                events: PlayEventRepository(environment.database),
-                heat: PlaySegmentHeatRepository(environment.database),
-                tracks: TrackRepository(environment.database)
-            )
-        }
-        await model?.refresh(profileId: profileId)
-        let repo = TrackRepository(environment.database)
-        totalPlays = await (try? repo.totalPlayCount(profileId: profileId)) ?? 0
-        topTracks = await (try? repo.topPlayedTracks(
-            profileId: profileId,
-            limit: Self.lifetimeTrackLimit
-        )) ?? []
+        .help(Text(StatsStrings.windowFilterHelp))
+        .accessibilityIdentifier("stats.windowFilter")
     }
 }
 
@@ -341,6 +225,7 @@ private extension StatsView {
     StatsView()
         .environment(AppEnvironment.preview())
         .environment(AppSettings.preview)
+        .environment(NavigationModel())
         .designTokens(.standard)
-        .frame(width: 720, height: 560)
+        .frame(width: 900, height: 700)
 }

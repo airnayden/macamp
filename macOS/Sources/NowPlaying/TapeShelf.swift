@@ -111,21 +111,11 @@ private struct TapeRow: View {
     }
 
     private var isInTheDeck: Bool {
-        guard let id = item.playlist.id else { return false }
-        return environment.currentSource == .playlist(id: id)
+        PlaylistActions(environment: environment).isPlaying(item.playlist.id)
     }
 
     /// The tape in the deck only stops and starts; putting it in again would rewind it.
     private func play() {
-        guard let id = item.playlist.id else { return }
-        guard !isInTheDeck else { return environment.player.togglePlayPause() }
-        Task {
-            let songs = await (try? PlaylistRepository(environment.database).songs(inPlaylist: id)) ?? []
-            TrackRowActions(environment: environment).play(
-                songs.map { TrackRef(record: $0) },
-                startingAt: nil,
-                source: .playlist(id: id)
-            )
-        }
+        PlaylistActions(environment: environment).toggle(item.playlist)
     }
 }

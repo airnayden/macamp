@@ -15,17 +15,12 @@ struct MainWindowView: View {
     @Environment(\.designTokens) var tokens
     @Environment(\.colorScheme) var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State var searchText = ""
     @State var isDropTargeted = false
     @State var tier = WindowPanes.Tier.wide
-    /// Bumped to put the cursor in the search field.
-    @State var searchFocusRequest = 0
-    @State var exportPlaylistId: Int64?
     /// Count (not Bool): overlapping toggles must keep hit-testing suspended
     /// until the LAST animation completes, not the first.
     @State var paneTransitionCount = 0
     @State var showNewPlaylistSheet = false
-    @State var importError: String?
     @State var newItemName = ""
 
     var body: some View {
@@ -34,9 +29,15 @@ struct MainWindowView: View {
             mainSplit
                 .padding(.bottom, PlayerBarLayout.height)
                 .allowsHitTesting(!nav.showNowPlayingOverlay)
-                .hiddenFromAssistants(while: nav.showNowPlayingOverlay)
+                .hiddenFromAssistants(while: nav.showNowPlayingOverlay || nav.isSearchOpen)
             if nav.showNowPlayingOverlay {
                 NowPlayingScreen(onClose: nav.closeNowPlaying)
+                    .transition(.opacity)
+                    .hiddenFromAssistants(while: nav.isSearchOpen)
+            }
+            if nav.isSearchOpen {
+                SearchPanel(onNewPlaylist: startNewPlaylist)
+                    .padding(.bottom, PlayerBarLayout.height)
                     .transition(.opacity)
             }
             playerBar
@@ -87,17 +88,14 @@ struct MainWindowView: View {
         // of all main-thread work once the root gained focus), dragging down
         // every animation afterwards.
         .focusEffectDisabled()
-        .task {
-            try? await environment.playlists.loadInitialPlaylists()
+        .task(id: environment.playlists.revision) {
+            try? await environment.playlists.refreshPlaylists()
         }
-        // Navigating the sidebar while search results are shown means "leave the
-        // search" — clearing the query lets the selected destination render
-        // instead of forcing the user to empty the field first.
+        // Another screen takes the place of a list of found songs.
         .onChange(of: nav.sidebar) { _, _ in
             nav.closeNowPlaying()
             nav.floatsSidebar = false
-            guard isSearchActive else { return }
-            searchText = ""
+            nav.endSearch()
         }
         .onChange(of: environment.profileService.activeProfile.id) { _, activeProfileId in
             let profileId = activeProfileId ?? ProfileRecord.guestID
@@ -172,14 +170,6 @@ struct MainWindowView: View {
                 Task { try? await environment.playlists.createPlaylist(named: name) }
             }
         }
-        .alert(Text(MacAMPStrings.helpImportPlaylist), isPresented: Binding(
-            get: { importError != nil },
-            set: { if !$0 { importError = nil } }
-        )) {
-            Button { importError = nil } label: { Text(MacAMPStrings.okButton) }
-        } message: {
-            if let importError { Text(verbatim: importError) }
-        }
     }
 
     /// In front of the full player too, where everything on it keeps working. There it is
@@ -231,10 +221,6 @@ struct MainWindowView: View {
             }
         }
         .padding(24)
-    }
-
-    var isSearchActive: Bool {
-        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// The id→path source is the incoming profile's PERSISTED folder-tree selection,

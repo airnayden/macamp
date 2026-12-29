@@ -11,28 +11,33 @@ extension MacAMPStrings {
     )
     static let karaokeQueueNowRenderingHeader = LocalizedStringResource(
         "app.karaoke.queue.nowRendering",
-        defaultValue: "Now Rendering",
+        defaultValue: "Now",
         comment: "Section header above the karaoke track currently being rendered"
     )
     static let karaokeQueuePendingHeader = LocalizedStringResource(
         "app.karaoke.queue.pending",
-        defaultValue: "Up Next",
+        defaultValue: "Up next",
         comment: "Section header above the karaoke tracks waiting to be rendered"
     )
     static let karaokeQueueRenderingCaption = LocalizedStringResource(
         "app.karaoke.queue.renderingCaption",
-        defaultValue: "Rendering…",
-        comment: "Caption under the in-flight karaoke render's progress bar"
+        defaultValue: "Taking out the singer",
+        comment: "Beside the percentage of the karaoke version that is being made: the singer's voice is being removed from the song"
     )
     static let karaokeQueuePause = LocalizedStringResource(
         "app.karaoke.queue.pause",
-        defaultValue: "Pause rendering",
-        comment: "Tooltip and accessibility label for the button that pauses karaoke rendering"
+        defaultValue: "Pause",
+        comment: "Button that keeps the next karaoke versions from being started"
     )
     static let karaokeQueueResume = LocalizedStringResource(
         "app.karaoke.queue.resume",
-        defaultValue: "Resume rendering",
-        comment: "Tooltip and accessibility label for the button that resumes karaoke rendering"
+        defaultValue: "Resume",
+        comment: "Button that goes on making karaoke versions"
+    )
+    static let karaokeQueuePausedNotice = LocalizedStringResource(
+        "app.karaoke.queue.pausedNotice",
+        defaultValue: "No new ones will start",
+        comment: "Beside the title of the karaoke queue while it is paused"
     )
     static let karaokeQueueStartNow = LocalizedStringResource(
         "app.karaoke.queue.startNow",
@@ -51,12 +56,12 @@ extension MacAMPStrings {
     )
     static let karaokeQueueEmptyTitle = LocalizedStringResource(
         "app.karaoke.queue.emptyTitle",
-        defaultValue: "Nothing Queued",
+        defaultValue: "Nothing in the works",
         comment: "Empty-state title on the karaoke queue when no renders are pending or in flight"
     )
     static let karaokeQueueEmptyMessage = LocalizedStringResource(
         "app.karaoke.queue.emptyMessage",
-        defaultValue: "Create a karaoke version of a song to see it render here.",
+        defaultValue: "Right-click a song and choose Create Karaoke Version. You can watch it being made here.",
         comment: "Empty-state message on the karaoke queue when no renders are pending or in flight"
     )
     static let karaokeVersionReadyToast = LocalizedStringResource(

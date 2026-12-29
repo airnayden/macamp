@@ -142,7 +142,7 @@ struct DownloadHistorySchemaTests {
 
         try queue.read { db in
             try #expect(db.tableExists("downloadHistory"))
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
         }
     }
 
@@ -158,13 +158,13 @@ struct DownloadHistorySchemaTests {
     /// Every table a post-v16 migration ADDS is carved out and asserted empty, so the
     /// carve-out list doubles as the record of what each one contributed.
     ///
-    /// v20 is the one migration that is NOT carved out: it rebuilds `track` instead of
-    /// adding a table, so the digest projects `track` onto its v19 columns on both
-    /// sides and the row still has to survive byte-for-byte, rowid included.
+    /// v20 and v22 are NOT carved out: they change `track` and `playlist` instead of adding
+    /// a table, so the digest projects both onto the columns they had before, on both
+    /// sides, and the rows still have to survive byte-for-byte, rowid included.
     @Test("v16→head leaves every pre-existing row byte-identical")
     func migratesV16ToHeadByteStably() throws {
         let queue = try DownloadHistoryFixtures.seededV16Queue()
-        let before = try queue.read { db in try DownloadHistoryFixtures.trackProjectedDigest(db) }
+        let before = try queue.read { db in try DownloadHistoryFixtures.projectedDigest(db) }
         #expect(before["track"]?.count == 1)
         #expect(before["playEvent"]?.count == 1)
         #expect(before["trackAudioFeature"]?.count == 1)
@@ -174,12 +174,13 @@ struct DownloadHistorySchemaTests {
 
         try AppDatabase.migrator.migrate(queue)
 
-        let after = try queue.read { db in try DownloadHistoryFixtures.trackProjectedDigest(db) }
+        let after = try queue.read { db in try DownloadHistoryFixtures.projectedDigest(db) }
         #expect(after["downloadHistory"] == [], "v17 must add the table empty")
         #expect(after["trackLoudness"] == [], "v18 must add the table empty")
         #expect(after["parametricEQPreset"] == [], "v19 must add the table empty")
         try queue.read { db in
             try #expect(DownloadHistoryFixtures.nonCueTrackCount(db) == 1, "v20 must default the cue columns")
+            try #expect(DownloadHistoryFixtures.tapedPlaylistCount(db) == 0, "v22 must leave playlists as they were")
         }
         var carried = after
         carried["downloadHistory"] = nil

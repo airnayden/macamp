@@ -17,30 +17,14 @@ extension MacAMPStrings {
     )
     static let karaokeReadyEmptyTitle = LocalizedStringResource(
         "app.karaoke.ready.emptyTitle",
-        defaultValue: "No Karaoke Tracks",
+        defaultValue: "No karaoke songs yet",
         comment: "Empty-state title on the karaoke list before any instrumental is rendered"
     )
     static let karaokeReadyEmptyMessage = LocalizedStringResource(
         "app.karaoke.ready.emptyMessage",
-        defaultValue: "Render a song to see it here",
+        defaultValue: "Right-click a song and choose Create Karaoke Version. MacAMP takes the singer out, and the song then waits here.",
         comment: "Empty-state message on the karaoke list before any instrumental is rendered"
     )
-    static let karaokeReadySearchPrompt = LocalizedStringResource(
-        "app.karaoke.ready.searchPrompt",
-        defaultValue: "Search karaoke tracks",
-        comment: "Placeholder text in the karaoke ready-list search field"
-    )
-    static let karaokeReadyNoResultsTitle = LocalizedStringResource(
-        "app.karaoke.ready.noResultsTitle",
-        defaultValue: "No Results",
-        comment: "Title shown when a karaoke ready-list search matches no tracks"
-    )
-    static let karaokeReadyNoResultsMessage = LocalizedStringResource(
-        "app.karaoke.ready.noResultsMessage",
-        defaultValue: "No karaoke tracks match your search",
-        comment: "Message shown when a karaoke ready-list search matches no tracks"
-    )
-
     static func karaokeReadyRemove(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.karaoke.ready.remove",

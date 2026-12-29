@@ -55,13 +55,21 @@ public struct DownloadPasteInput: Sendable, Equatable, Hashable {
         for rawLine in text.split(whereSeparator: \.isNewline) {
             let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !line.isEmpty else { continue }
-            if let url = accepted(line) {
-                urls.append(url)
+            if let found = links(line) {
+                urls.append(contentsOf: found)
             } else {
                 skipped.append(line)
             }
         }
         return DownloadPasteInput(urls: urls, skippedLines: skipped)
+    }
+
+    /// The links on one line, or `nil` when any part of it is something else. Several links
+    /// can end up on a line when they are pasted into a single-line field.
+    private static func links(_ line: String) -> [URL]? {
+        let parts = line.split(whereSeparator: \.isWhitespace)
+        let found = parts.compactMap { accepted(String($0)) }
+        return found.count == parts.count ? found : nil
     }
 
     /// The URL `line` names when the queue would actually take it, else `nil`.

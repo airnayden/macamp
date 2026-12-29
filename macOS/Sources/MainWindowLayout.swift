@@ -51,7 +51,7 @@ extension MainWindowView {
                 .allowsHitTesting(isFull && paneTransitionCount == 0)
                 .hiddenFromAssistants(while: !isFull)
                 .disabled(!isFull)
-            SidebarRail(onSearch: searchFromRail, onToggle: toggleSidebar)
+            SidebarRail(onSearch: nav.openSearch, onToggle: toggleSidebar)
                 .opacity(isFull ? 0 : 1)
                 .allowsHitTesting(!isFull)
                 .hiddenFromAssistants(while: isFull)
@@ -72,7 +72,7 @@ extension MainWindowView {
             }
             .padding(.horizontal, 10)
             .frame(height: SidebarMetrics.titleBarHeight)
-            LibrarySearchField(text: $searchText, focusRequest: searchFocusRequest)
+            SearchOpener()
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
             SidebarView(
@@ -112,11 +112,7 @@ extension MainWindowView {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { if !showsOwnHeader { UnpaintedScreenShade() } }
         }
-        .dropDestination(for: URL.self, action: { urls, _ in
-            handleDrop(urls)
-        }, isTargeted: { targeted in
-            isDropTargeted = targeted
-        })
+        .background { FileDropArea(isTargeted: $isDropTargeted, onDrop: handleDrop) }
         .overlay { dropOverlay.animation(.easeInOut(duration: 0.15), value: isDropTargeted) }
     }
 
@@ -129,14 +125,9 @@ extension MainWindowView {
         }
     }
 
-    private func searchFromRail() {
-        toggleSidebar()
-        searchFocusRequest += 1
-    }
-
     @ViewBuilder
     private var dropOverlay: some View {
-        if isDropTargeted, !showsOwnHeader {
+        if isDropTargeted {
             RoundedRectangle(cornerRadius: tokens.radii.medium)
                 .strokeBorder(tokens.hifi.gold.resolve(scheme), lineWidth: 2)
                 .overlay(alignment: .bottom) {

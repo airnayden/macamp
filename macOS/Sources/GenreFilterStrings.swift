@@ -16,9 +16,4 @@ extension MacAMPStrings {
         defaultValue: "(no genre)",
         comment: "Genre-filter chip selecting tracks that have no genre tag"
     )
-    static let genreFilterAccessibilityLabel = LocalizedStringResource(
-        "app.library.genre.accessibilityLabel",
-        defaultValue: "Filter by genre",
-        comment: "Accessibility label for the horizontal genre-filter chip bar"
-    )
 }

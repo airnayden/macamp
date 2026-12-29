@@ -122,6 +122,9 @@ public final class PlaybackCoordinator: PlaybackCoordinating {
     /// The surface the current context queue came from, owned here rather than in
     /// the shell so an emitted event can name it after the queue has moved on.
     var activeSource: PlaybackSource?
+    /// Where the song now being put on starts, when not at its beginning. Read by the
+    /// activation that follows at once, and only by that one.
+    var startTime: TimeInterval?
     /// Wall-clock seconds since the Unix epoch; injectable for deterministic tests.
     var nowProvider: () -> Double = { Date().timeIntervalSince1970 }
 
@@ -276,6 +279,14 @@ public extension PlaybackCoordinator {
 // MARK: - Queue editing
 
 public extension PlaybackCoordinator {
+    /// Replaces the queue with one song and plays it from `time`. A seek after `setQueue`
+    /// would come too early: the song may still be waiting for its ``preLoadHook``.
+    func play(_ track: TrackRef, from time: TimeInterval, source: PlaybackSource?) {
+        startTime = time
+        setQueue([track], startingAt: 0, source: source)
+        startTime = nil
+    }
+
     func setQueue(_ tracks: [TrackRef], startingAt index: Int?) {
         replaceQueue(tracks, startingAt: index, source: nil)
     }

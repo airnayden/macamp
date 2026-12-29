@@ -1,14 +1,5 @@
-// LyricsBrowserView — the sidebar `.lyrics` detail: every track in the active
-// profile's library whose lyrics are already cached, keyset-paginated through the
-// shared `LyricsBrowserViewModel`.
-//
-// Selecting a row PREVIEWS its lyrics in the right panel (it does not start
-// playback) — the panel is opened on its Lyrics tab through `NavigationModel`.
-// Double-click (or the context-menu Play) plays the loaded window from the clicked
-// row, exactly like the other list surfaces.
-//
-// There is deliberately NO search field here (an explicit out-of-scope item); the
-// list is the whole cached-lyrics set, ordered like the library browser.
+// LyricsBrowserView — every song whose words are saved. Picking one shows its lyrics in the
+// right panel without playing it.
 import DesignSystem
 import Lyrics
 import Persistence
@@ -20,114 +11,92 @@ struct LyricsBrowserView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(NavigationModel.self) private var nav
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
 
-    @State private var selection = Set<Int64>()
+    /// The songs of the loaded rows. They follow a moment after the rows themselves.
+    @State private var songs: [TrackRecord] = []
+    @State private var hasLoaded = false
 
     var body: some View {
-        content
-            .task(id: activeProfileId) { await load() }
-            .onChange(of: selection) { _, ids in preview(ids) }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("lyrics.view")
+        VStack(spacing: 0) {
+            ScreenHeader(
+                title: String(localized: LibrarySection.lyrics.label),
+                detail: model.totalCount > 0 ? SongListStrings.count(model.totalCount) : nil
+            ) {
+                EmptyView()
+            } buttons: {
+                if !songs.isEmpty {
+                    HeaderButton(icon: "magnifyingglass", title: MacAMPStrings.lyricsBrowserFindLine) {
+                        nav.openSearch()
+                    }
+                    .accessibilityIdentifier("lyrics.findLine")
+                }
+                RightPanelButton()
+            }
+            if !songs.isEmpty {
+                SongTable(
+                    songs: songs,
+                    source: .librarySection(LibrarySection.lyrics.rawValue),
+                    identifier: "lyrics.song",
+                    onPick: preview,
+                    onReachEnd: { Task { try? await model.loadMore() } },
+                    synced: Set(model.tracks.lazy.filter(\.isSynced).map(\.trackId)),
+                    onChange: { await readSongs(again: true) },
+                    extra: { _ in }
+                )
+            } else if hasLoaded, model.tracks.isEmpty {
+                EmptyScreen(
+                    icon: LibrarySection.lyrics.systemImage,
+                    title: MacAMPStrings.lyricsBrowserEmptyTitle,
+                    message: MacAMPStrings.lyricsBrowserEmptyMessage
+                )
+            } else {
+                LoadingScreen()
+            }
+        }
+        .task(id: activeProfileId) {
+            model.activeProfileId = activeProfileId
+            try? await model.loadInitial()
+            hasLoaded = true
+        }
+        .task(id: model.tracks.map(\.trackId)) { await readSongs(again: false) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lyrics.view")
     }
 }
-
-// MARK: - Content
 
 private extension LyricsBrowserView {
     var model: LyricsBrowserViewModel {
         environment.lyricsBrowser
     }
 
-    @ViewBuilder
-    var content: some View {
-        if !model.tracks.isEmpty {
-            trackList
-        } else if model.isLoading {
-            StateView.loading()
-                .synthwaveEmptyBackground()
-        } else {
-            StateView(
-                systemImage: LibrarySection.lyrics.systemImage,
-                title: MacAMPStrings.lyricsBrowserEmptyTitle,
-                message: MacAMPStrings.lyricsBrowserEmptyMessage
-            )
-            .synthwaveEmptyBackground()
-        }
-    }
-
-    var trackList: some View {
-        List(selection: $selection) {
-            ForEach(Array(model.tracks.enumerated()), id: \.element.id) { index, row in
-                trackRow(row, position: index + 1)
-                    .tag(row.trackId)
-                    .onAppear { paginate(at: index) }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        .accessibilityIdentifier("lyricsBrowser.list")
-        .contextMenu(forSelectionType: Int64.self) { ids in
-            Button { play(ids) } label: {
-                Label { Text(MacAMPStrings.menuPlay) } icon: { Image(systemName: "play.fill") }
-            }
-        } primaryAction: { ids in
-            play(ids)
-        }
-    }
-
-    func trackRow(_ row: LyricsRowDTO, position: Int) -> some View {
-        TrackListRow(
-            number: position,
-            title: row.title ?? row.filePath,
-            artist: row.artist,
-            duration: row.duration,
-            isPlaying: row.trackId == environment.player.currentTrack?.trackID,
-            availability: .present,
-            isLyricsSynced: row.isSynced
-        )
-    }
-}
-
-// MARK: - Loading + actions
-
-private extension LyricsBrowserView {
     var activeProfileId: Int64 {
-        environment.profileService.activeProfile.id ?? ProfileRecord.guestID
+        TrackRowActions(environment: environment).activeProfileId
     }
 
-    func load() async {
-        model.activeProfileId = activeProfileId
-        try? await model.loadInitial()
+    /// - Parameter again: also the songs that are here already, after their tags were edited.
+    func readSongs(again: Bool) async {
+        let ids = model.tracks.map(\.trackId)
+        var known = Dictionary(
+            uniqueKeysWithValues: again ? [] : songs.compactMap { song in song.id.map { ($0, song) } }
+        )
+        let repository = TrackRepository(environment.database)
+        let missing = ids.filter { known[$0] == nil }
+        for start in stride(from: 0, to: missing.count, by: TrackRepository.tracksPerRead) {
+            let chunk = Array(missing[start ..< min(start + TrackRepository.tracksPerRead, missing.count)])
+            for song in await (try? repository.tracks(ids: chunk)) ?? [] {
+                if let id = song.id { known[id] = song }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        songs = ids.compactMap { known[$0] }
     }
 
-    func paginate(at index: Int) {
-        guard index == model.tracks.count - 1 else { return }
-        Task { try? await model.loadMore() }
-    }
-
-    /// Previews the clicked row's lyrics in the right panel, opening it on the
-    /// Lyrics tab. Online lookup is the user's global preference — this view takes
-    /// no network policy of its own.
+    /// Shows the words of the song picked last. Whether they may be looked up online is the
+    /// listener's setting for the whole app.
     func preview(_ ids: Set<Int64>) {
-        guard let id = ids.first, let row = model.tracks.first(where: { $0.trackId == id }) else { return }
+        guard ids.count == 1, let row = model.tracks.first(where: { ids.contains($0.trackId) }) else { return }
         model.select(row.trackRef, options: settings.onlineLyricsEnabled ? .online : .offline)
         nav.revealRightPanel(.lyrics)
-    }
-
-    func play(_ ids: Set<Int64>) {
-        let refs = model.tracks.map(\.trackRef)
-        guard !refs.isEmpty else { return }
-        let clickedId = ids.first
-        let startIndex = refs.firstIndex { $0.trackID == clickedId } ?? 0
-        environment.coordinator.setQueue(
-            refs,
-            startingAt: startIndex,
-            source: .librarySection(LibrarySection.lyrics.rawValue)
-        )
-        environment.queue.refresh()
     }
 }
 
@@ -136,6 +105,7 @@ private extension LyricsBrowserView {
         .environment(AppEnvironment.preview())
         .environment(AppSettings.preview)
         .environment(NavigationModel())
+        .environment(PlayIntent())
         .designTokens(.standard)
         .frame(width: 720, height: 480)
 }

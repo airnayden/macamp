@@ -7,7 +7,7 @@ import ViewModels
 extension MainWindowView {
     @ViewBuilder
     var contentPane: some View {
-        if isSearchActive {
+        if nav.showsFoundSongs {
             SearchResultsView()
         } else {
             destinationContent
@@ -42,7 +42,7 @@ extension MainWindowView {
     @ViewBuilder
     func playlistContent(_ playlistId: Int64, destination: SidebarDestination) -> some View {
         if let item = environment.playlists.playlists.first(where: { $0.playlist.id == playlistId }) {
-            PlaylistDetailView(playlist: item.playlist)
+            PlaylistPage(playlist: item.playlist)
                 .id(destination)
         } else {
             pendingContent(for: destination)
@@ -80,9 +80,9 @@ extension MainWindowView {
             )
             .id(destination)
         case .albums:
-            AlbumsGridView()
+            AlbumsView()
         case .artists:
-            ArtistsGridView()
+            ArtistsView()
         case .favourites:
             FavouritesView()
                 .id(destination)

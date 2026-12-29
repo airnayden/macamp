@@ -2,6 +2,16 @@ import Foundation
 
 /// Copy of the song lists.
 enum SongListStrings {
+    static let emptyTitle = LocalizedStringResource(
+        "app.songs.empty.title",
+        defaultValue: "No songs yet",
+        comment: "Title of the Songs screen when the library is empty"
+    )
+    static let emptyMessage = LocalizedStringResource(
+        "app.songs.empty.message",
+        defaultValue: "Add a folder of music and its songs show up here.",
+        comment: "Shown on the Songs screen when the library is empty, above an Add Folder button"
+    )
     static let columnExtras = LocalizedStringResource(
         "app.songs.column.extras",
         defaultValue: "Extras",
@@ -66,6 +76,17 @@ enum SongListStrings {
         "app.songs.playAll",
         defaultValue: "Play all",
         comment: "The main button above a list of songs"
+    )
+
+    static let showAlbum = LocalizedStringResource(
+        "app.songs.menu.showAlbum",
+        defaultValue: "Show album",
+        comment: "Menu item of a song: open the album it is on"
+    )
+    static let showArtist = LocalizedStringResource(
+        "app.songs.menu.showArtist",
+        defaultValue: "Show artist",
+        comment: "Menu item of a song or an album: open its artist's page"
     )
 
     static let queuedToast = LocalizedStringResource(

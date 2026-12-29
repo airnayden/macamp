@@ -62,7 +62,7 @@ blow-ups, or data loss. Preserve them in any port.
 | **Audio-thread safety** | The render/tap callback runs on a real-time thread: **zero allocation, zero locks, zero ARC, zero logging, zero ObjC/Swift collections**. Pre-allocate everything. The tap closure is `@Sendable` (non-isolated) and touches only pre-allocated, `Sendable` state. |
 | **Pull-don't-push** | The audio thread never calls `DispatchQueue.main.async` or posts to a queue. Visualizer consumers **pull** the latest spectrum from a bounded metering ring on their own display cadence. |
 | **Bounded memory** | Never load the whole library or a full playlist. All list reads are **keyset-paginated**; all `ValueObservation`s are `LIMIT`-capped. A 100k-track library stays within a bounded footprint. |
-| **Append-only migrations** | Schema migrations are string-literal-named (`"v1"`…`"v20"`) and **never edited** once shipped. |
+| **Append-only migrations** | Schema migrations are string-literal-named (`"v1"`…`"v22"`) and **never edited** once shipped. |
 | **Three-state availability** | Tracks are `present` / `missing` / `externalOffline`. When media vanishes, the row **stays** with a new state — **never deleted**. The user decides removal. |
 | **ReplayGain via EQ global gain** | Loudness normalization is applied through the EQ unit's `globalGain` (clamped `−96…+24 dB`), computed on track change, never on the render thread. |
 | **Stats survivability** | Play events and segment heatmaps denormalize artist/title/album/genre at capture. The digest **never** joins live `track`/`playlist` rows. No `filePath` or instrumental path appears in events, rollups, heatmaps, or archive payloads. |
@@ -478,7 +478,7 @@ through `writer.read {}` / `writer.write {}` closures. DB lives at
 `~/Library/Application Support/MacAMP/library.sqlite`
 ([`Persistence/AppDatabase.swift`](Sources/Persistence/AppDatabase.swift)).
 
-### Migrations — head **`v20`** ([`Persistence/AppDatabase+Migrations.swift`](Sources/Persistence/AppDatabase+Migrations.swift))
+### Migrations — head **`v22`** ([`Persistence/AppDatabase+Migrations.swift`](Sources/Persistence/AppDatabase+Migrations.swift))
 
 Append-only, string-literal names, never erasing in production:
 
@@ -504,16 +504,18 @@ Append-only, string-literal names, never erasing in production:
 | `v18` | `trackLoudness` — BS.1770-4 loudness cache keyed by `trackId` (`ON DELETE CASCADE`). `integratedLUFS REAL` (NULLABLE — nil is the silence sentinel), `truePeak REAL NOT NULL`, `albumLUFS`/`albumPeak`, `blockPowersHistogram BLOB` (3004 bytes, 751 × LE `UInt32`), `analysisVersion`, `fileSize`/`mtime` fingerprint, `cueStartFrame INTEGER NOT NULL DEFAULT -1`, nullable `cueEndFrame`, `computedAt`. |
 | `v19` | `parametricEQPreset` — user-saved parametric EQ presets: `id` (rowid alias PK), `name TEXT NOT NULL UNIQUE`, `filtersJson TEXT NOT NULL` (opaque JSON array of `ParametricFilter`), nullable `preamp REAL`. |
 | `v20` | CUE sheet columns on `track`: `cueStartFrame INTEGER NOT NULL DEFAULT -1` (−1 = whole-file, not a CUE segment), nullable `cueEndFrame INTEGER` (NULL = play to EOF), nullable `cueSheetPath TEXT`. Also turns the two literal cue-sentinel terms in `TrackLoudnessRepository`'s staleness query into the real `track` columns. |
+| `v21` | `downloadHistory.failureReason` (nullable TEXT) — NULL for a download that arrived, else why it did not. |
+| `v22` | `playlist.tapeMinutes` (nullable INTEGER) — the cassette a playlist is on, in minutes for both sides; NULL for a tape as long as the playlist. |
 
 Head assertions live in **ten** test files — all must be updated together when a new migration lands:
 `AppDatabaseTests.swift` (full list), `LyricsCacheTests.swift` (full list),
-`MigrationTests.swift` (`.last == "v20"`), `AIMigrationTests.swift` (`.last == "v20"`),
-`StatsSchemaTests.swift` (`.last == "v20"`), `ProfilePlaybackStateRepositoryTests.swift` (`.last == "v20"`),
-`DownloadHistorySchemaTests.swift` (`.last == "v20"`), `TrackLoudnessSchemaTests.swift` (`.last == "v20"`),
-`ParametricEQPresetTests.swift` (`.last == "v20"`), `CueTrackSchemaTests.swift` (`.last == "v20"`).
-`grep -rn '"v20"' PlayerCore/Tests` must report exactly 11 lines (the ten above plus one from `AppDatabaseTests`'s full ledger list).
+`MigrationTests.swift` (`.last == "v22"`), `AIMigrationTests.swift` (`.last == "v22"`),
+`StatsSchemaTests.swift` (`.last == "v22"`), `ProfilePlaybackStateRepositoryTests.swift` (`.last == "v22"`),
+`DownloadHistorySchemaTests.swift` (`.last == "v22"`), `TrackLoudnessSchemaTests.swift` (`.last == "v22"`),
+`ParametricEQPresetTests.swift` (`.last == "v22"`), `CueTrackSchemaTests.swift` (`.last == "v22"`).
+`grep -rn '"v22"' PlayerCore/Tests` finds all of them.
 
-### Core schema (through v20)
+### Core schema (through v22)
 
 `track` (unique by `filePath` plus `cueStartFrame`; −1 identifies a whole-file track) carries every field in [§3](#3-domain-model-models),
 with `availability` `CHECK`-constrained to the three states. `playlistTrack`
@@ -556,6 +558,15 @@ else `= ? COLLATE NOCASE`), `tracksByAlbum` (`disc*100000+track` order), `tracks
 lyrics per profile), `distinctGenres`, `rootSummary` (availability counts), and `searchTracks` (FTS5
 `MATCH` with prefix patterns, ranked by BM25, `< 50 ms` at 100k). `ValueObservation`s
 (e.g. recently-added) are always `LIMIT`-capped.
+
+Albums can be read by title, year or the date their newest song was added
+(`AlbumBrowseOrder`), and one artist's songs by how often they were played
+(`songs(profileId:artistId:)`, `artistTotals`). A playlist is read as its places first
+(`PlaylistRepository.entries(ofPlaylist:genre:containing:)`: a row id, a track id and a
+length, a few bytes each), so its two sides add up without loading the songs.
+
+`String.searchWords` is the one form names and lyrics are compared in outside FTS5: without
+case, accents or apostrophes, so "dont" finds "Don’t".
 
 `PlayEventRepository` exposes keyset-paginated event reads (`playEvents(profileId:before:limit:)`), rollup reads, bounded deletion (`deleteEventsOlderThan(_:profileId:)`, batch-looped), `upsertRollup` (read-modify-save for idempotent compaction), `trackPlayStats(profileId:trackId:)` (aggregate last/first played, total seconds, skip count for the right-panel Stats tab), and `topTrackIds(profileId:since:limit:)` (bounded ranked track ids for the stats dashboard top-tracks list).
 
@@ -913,6 +924,8 @@ line timestamps, `<mm:ss.xx>` enhanced word timings, `[ar]/[ti]/[al]` tags, and
 
 `LyricsBrowseRepository` (in the `Lyrics` module) provides `tracksWithLyrics(profileId:after:limit:)` — a keyset-paginated join of `track` and `lyricsCache` on `cacheKey = filePath`, excluding sentinel rows and applying `LibraryVisibility` scoping. `LyricsBrowserViewModel` (`@MainActor @Observable`) drives the macOS lyrics library sidebar: keyset-paged list, preview resolve via a separate `LyricsViewModel` instance, and `clearPreview()` for when the previewed track becomes the playing track.
 
+`LyricsBrowseRepository.songs(singing:profileId:limit:)` ([`Lyrics/LyricsLineSearch.swift`](Sources/Lyrics/LyricsLineSearch.swift)) finds the songs that sing a line. The words are not indexed: saved lyrics are read one after another until enough songs are found (about a fifth of a second for four thousand songs), and the read stops when its task is cancelled. Songs cut out of an album file are left out, since their lines are timed from the start of that file.
+
 ### MIDI ([`MIDI/`](Sources/MIDI))
 
 `MIDIPlaying` protocol with an `AVAudioUnitSampler` + `AVAudioSequencer`
@@ -934,13 +947,15 @@ talk to Services/Persistence through **windowed** reads and run DB/IO **off-main
 | `LibraryViewModel` | Keyset-paged tracks/albums/artists + bounded recently-added observation |
 | `SongListViewModel` | Keyset window over all songs in a `SongOrder`; `everySong()` for playback, `totals` for the header |
 | `SongFactsModel` | Plays and lyrics marks for the songs on screen, per profile |
-| `SearchViewModel` | Debounced (250 ms) FTS5 search with growing window |
+| `SearchViewModel` | Debounced (250 ms) FTS5 search with growing window; `listsEverything` reads up to 5,000 songs at once for the list of found songs |
 | `QueueViewModel` | Context + manual queue editor (refreshes from coordinator snapshot); `upcoming(limit:)` and `playOrder()` give the songs in the order they will really play |
 | `Tape` (a value, no view model) | A list of songs as the two sides of a cassette: where it turns, how much of a side is played and left |
 | `EQViewModel` | 10-band gains, presets, preamp, ReplayGain mode |
 | `VisualizerViewModel` | Pull-based spectrum/waveform + mode; visibility gates power |
 | `LyricsViewModel` | Resolve + active line/word highlight |
-| `PlaylistViewModel` | Keyset-paged playlists + membership editing |
+| `PlaylistViewModel` | Keyset-paged playlists + membership editing; `revision` goes up with every change, so whatever shows a playlist knows to read it again |
+| `PlaylistTapeModel` | One playlist as a cassette: its places, the two sides for 46, 60, 90 minutes or the whole playlist, what does not fit, filter, moving and removing |
+| `ArrivalPeriod` (a value, no view model) | How long ago something was added, in the steps of the headings on the Albums screen |
 | `PlaylistImportExportViewModel` | m3u/m3u8/pls/JSPF IO, surfaces unresolved entries |
 | `EnrichmentViewModel` | Observable projection of the enrichment service |
 | `FolderBrowserViewModel` | Keyset window for one library-root folder |
@@ -961,10 +976,10 @@ Additional view models added in the stats-expansion pass:
 | `ScrubberHeatViewModel` | Loads and normalizes `playSegmentHeat` for the scrubber overlay; gated by the shared `ReplayHeatAnalysis.hasTrustworthyShape` (3 committed passes **or** a bucket heard 3+ times); `heat: [Float]?` is nil until the gate passes |
 | `SongWaveViewModel` | The playing song's loudness curve from `WaveformProviding`, remembered or measured; `levels` is empty until it is there |
 | `KaraokeReadyStore` | In-memory projection of the cache change-seam (`readySnapshot()` / `setOnEntriesChanged`); rebuilt each launch, never persisted; `lastAppliedSequence` starts at `-1` |
-| `KaraokeReadyListViewModel` | Profile-scoped ready list with client-side `searchQuery` filter |
+| `KaraokeReadyListViewModel` | Every karaoke-ready song of the profile, read page by page by `load(paths:)`, and the `searchQuery` filter over all of them |
 | `KaraokeQueueStore` | In-memory projection of `KaraokeRendering.onQueueChanged`; membership + current-item progress, never persisted |
 | `KaraokeQueueViewModel` | Resolves display rows in queue order via bounded `tracksByPaths` |
-| `ListeningStatsViewModel` | Loads all listening windows in one pass (`load(profileId:)` / `refresh(profileId:)`); exposes `selectedWindow` (zero-I/O switch), `selectedWindowDigest`, `recentPlays` (≤50), `replayedRows` (≤25 replay-affinity ranked), `resolvedTopTrack(_:in:)` for per-row playability; constructed with the concrete `TrackRepository` for ProfileState reads (see DI note below) |
+| `ListeningStatsViewModel` | Loads all listening windows in one pass (`load(profileId:)` / `refresh(profileId:)`); exposes `selectedWindow` (zero-I/O switch), `selectedWindowDigest`, `recentPlays` (≤50), `replayedRows` (≤25 replay-affinity ranked), `replayCurves` (the curves of the most played songs), `resolvedTopTrack(_:in:)` for per-row playability; constructed with the concrete `TrackRepository` for ProfileState reads (see DI note below) |
 
 ### AI assistant (`AssistantViewModel`)
 
@@ -1017,18 +1032,18 @@ logic** worth calling out here:
 
 **Shared components added in the optimization pass:**
 
-- **`GenreFilterBarView`** — the cross-platform genre chip bar (horizontal scroll of
-  capsule chips; selected = accent bg/onAccent; options All / `<genre>` / untagged;
-  hidden when ≤1 genre). Each shell wraps it in a thin `GenreFilterChipBar` adapter
-  that supplies the per-shell environment.
+- **`GenreFilterBarView`** — the genre chip bar (horizontal scroll of capsule chips;
+  selected = accent bg/onAccent; options All / `<genre>` / untagged; hidden when ≤1
+  genre). iOS wraps it in a thin `GenreFilterChipBar` adapter that supplies the
+  environment; the Mac app has a menu instead (`GenreMenu`).
 - **`ActiveTick` / `TickPolicy`** — a playback-gated UI timer. `TickPolicy` decides
   whether a given view needs per-second updates (scrubber, lyrics sync, etc.);
   `ActiveTick` fires only while playback is active, eliminating idle CPU from
   timers that previously ran unconditionally. Seven UI timers across both shells are
   gated through this seam.
 - **`SpectrumColors`** — neon color tokens (`pink`, `cyan`, `purple`) used by the
-  inline spectrum view and the synthwave empty-state backdrop. Centralizes the
-  literal RGB values that were previously duplicated across views.
+  inline spectrum view and the profile pictures. Centralizes the literal RGB values that
+  were previously duplicated across views.
 - **`ReplayHeatCurve`** / **`ReplayHeatShape`** / **`ReplayHeatGeometry`** — the scrubber heat overlay component. `ReplayHeatGeometry` is a caseless enum (not a `View`) so its path-generation helpers are testable from nonisolated Swift Testing cases without a `SIGTRAP`. `ReplayHeatCurve` renders the normalized intensity curve behind a `PlayerSlider`, revealed on hover or drag. Accent comes from `\.designTokens.colors.accent`; opacity bumps under increase-contrast.
 
 - **Hi-fi parts** ([`DesignSystem/Components/HiFi/`](Sources/DesignSystem/Components/HiFi)) —
@@ -1090,7 +1105,7 @@ To port PlayerCore to another OS:
 3. **Decoder abstraction** — `DecoderProviding`/`PCMDecoding` + a typed error ladder; support FLAC/MP3/Ogg/Opus/WavPack/APE/WAV/AIFF/CAF/DSD.
 4. **DSP** — 4096 Hann FFT → 2048 mags → 128 log bands (−80 dB floor); a bounded metering ring (16384) with exclusive snapshot ownership and a nonblocking producer; pull-don't-push.
 5. **Visualizer** — a `VisualizerBackend` over your GPU API; deterministic SplitMix64; power gating on visibility/app-active for ~0% idle GPU.
-6. **Persistence** — the v20 schema; keyset pagination (no OFFSET); FTS-equivalent full-text search; bounded observations; append-only migrations; the availability reconciler; playlist IO (m3u/m3u8/pls/JSPF). Smart-playlist rule compilation and evaluation are implemented in `Persistence/SmartPlaylists`. Stats tables: `playEvent` (denormalized, survivable, `utcOffsetSeconds`), `playEventRollup` (monthly compaction), `playSegmentHeat` (100-bucket replay heatmap), `folderTrackOrder` (per-profile drag order). AI substrate tables: `trackAudioFeature` (cached tempo/energy/brightness), `generatedPlaylist` (AI playlist provenance), `smartPlaylist.rulesVersion`/`lastEvaluatedAt` (rule-schema versioning).
+6. **Persistence** — the v22 schema; keyset pagination (no OFFSET); FTS-equivalent full-text search; bounded observations; append-only migrations; the availability reconciler; playlist IO (m3u/m3u8/pls/JSPF). Smart-playlist rule compilation and evaluation are implemented in `Persistence/SmartPlaylists`. Stats tables: `playEvent` (denormalized, survivable, `utcOffsetSeconds`), `playEventRollup` (monthly compaction), `playSegmentHeat` (100-bucket replay heatmap), `folderTrackOrder` (per-profile drag order). AI substrate tables: `trackAudioFeature` (cached tempo/energy/brightness), `generatedPlaylist` (AI playlist provenance), `smartPlaylist.rulesVersion`/`lastEvaluatedAt` (rule-schema versioning).
 7. **Coordinator + queue** — a pure queue (Fisher–Yates shuffle pinned-first, repeat off/one/all, manual-queue precedence) driving the engine; snapshot/restore; a listen timer.
 8. **Metadata/Artwork/Lyrics** — atomic tag writes (temp-copy + atomic rename + self-write suppression); NFC + transliterated sort keys; content-addressed LRU art cache (SHA-256, LRU); layered lyric sources with an `.lrc` parser.
 9. **Now-playing integration** — route system transport commands through the coordinator; optionally publish a tiny snapshot through the `SnapshotWriting` seam for out-of-process readers.

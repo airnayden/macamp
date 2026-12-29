@@ -92,6 +92,20 @@ extension TrackRepository: SongListReading {
     }
 }
 
+/// Narrows a query to one genre.
+enum GenreSQL {
+    /// - Parameter genre: `nil` for no narrowing, `""` for songs without a genre.
+    /// - Returns: a condition that starts with ` AND `, or nothing.
+    static func filter(
+        _ genre: String?,
+        column: String
+    ) -> (sql: String, arguments: [any DatabaseValueConvertible]) {
+        guard let genre else { return ("", []) }
+        if genre.isEmpty { return (" AND (\(column) IS NULL OR \(column) = '')", []) }
+        return (" AND \(column) = ? COLLATE NOCASE", [genre])
+    }
+}
+
 private extension TrackRepository {
     /// Well below SQLite's oldest limit of 999 bound values in one statement.
     static let factsChunkSize = 500
@@ -106,17 +120,11 @@ private extension TrackRepository {
         genre: String?
     ) throws -> (sql: String, arguments: [any DatabaseValueConvertible]) {
         let visibility = try LibraryVisibility.predicate(db, profileId: profileId, column: "track.filePath")
-        var sql = "\(visibility.sql) AND \(CueSuppression.notSuppressedSQL(qualifier: "track"))"
-        var arguments = visibility.arguments
-        if let genre {
-            if genre.isEmpty {
-                sql += " AND (track.genre IS NULL OR track.genre = '')"
-            } else {
-                sql += " AND track.genre = ? COLLATE NOCASE"
-                arguments.append(genre)
-            }
-        }
-        return (sql, arguments)
+        let genreFilter = GenreSQL.filter(genre, column: "track.genre")
+        return (
+            "\(visibility.sql) AND \(CueSuppression.notSuppressedSQL(qualifier: "track"))\(genreFilter.sql)",
+            visibility.arguments + genreFilter.arguments
+        )
     }
 
     static func totals(

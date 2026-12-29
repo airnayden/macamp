@@ -120,6 +120,18 @@ public struct ArtistRepository: ArtistRepositoryProviding {
 }
 
 public extension ArtistRepository {
+    /// The library's artists of these exact names, by name. The listening history keeps
+    /// only names, and a name it kept may have left the library since.
+    func artists(named names: [String]) async throws -> [String: ArtistRecord] {
+        let found = try await dbWriter.read { db in
+            try ArtistRecord
+                .filter(names.contains(ArtistRecord.Columns.name))
+                .order(ArtistRecord.Columns.id)
+                .fetchAll(db)
+        }
+        return Dictionary(found.compactMap { artist in artist.name.map { ($0, artist) } }) { first, _ in first }
+    }
+
     /// One keyset page of artists with album counts, scoped to artists owning at
     /// least one track visible to `profileId` (Task 7) and, when `nameFilter` is
     /// given, to those whose name contains it. An artist is visible iff one of its

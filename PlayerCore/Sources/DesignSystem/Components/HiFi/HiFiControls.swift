@@ -32,8 +32,10 @@ private struct HiFiControlBox: ViewModifier {
                 shape
                     .fill(tokens.hifi.panel.resolve(scheme).opacity(reduceTransparency ? 1 : 0.76))
                     .overlay { shape.strokeBorder(outline, lineWidth: 1) }
+                    // Behind the content, not around it: a shape around it would become the
+                    // size of whatever is inside, and a button in the field as large as the field.
+                    .contentShape(shape)
             }
-            .contentShape(shape)
     }
 
     private var outline: Color {

@@ -68,8 +68,8 @@ final class StatsPageUITests: XCTestCase {
             "recent plays must stay hidden while no plays are recorded"
         )
         XCTAssertTrue(
-            app.staticTexts["Nothing played in this period yet."].waitForExistence(timeout: 15),
-            "the top list should show its empty line"
+            app.staticTexts["Nothing has been played in this period yet."].waitForExistence(timeout: 15),
+            "the page should say that the period is empty"
         )
         XCTAssertTrue(filter.exists, "the page must survive cycling every period")
         snap("stats-empty-sections")

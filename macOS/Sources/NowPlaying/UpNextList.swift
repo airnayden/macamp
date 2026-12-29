@@ -10,6 +10,7 @@ struct UpNextList: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
     @State private var upcoming: [TrackRef] = []
 
     private static let limit = 50
@@ -34,7 +35,8 @@ struct UpNextList: View {
         .accessibilityIdentifier("nowPlaying.upNext")
     }
 
-    private struct Key: Equatable {
+    /// Everything that can change what comes next.
+    struct Key: Equatable {
         let song: UUID?
         let shuffle: Bool
         let repeatMode: RepeatMode
@@ -64,10 +66,7 @@ struct UpNextList: View {
                     )
                     .plainRow()
                 }
-                .onMove { source, destination in
-                    guard let from = source.first else { return }
-                    environment.queue.moveManual(from: from, to: from < destination ? destination - 1 : destination)
-                }
+                .onMove { environment.queue.dropManual(from: $0, before: $1) }
             }
             if !upcoming.isEmpty {
                 if !queued.isEmpty { heading(NowPlayingStrings.afterThat).plainRow() }
@@ -94,7 +93,7 @@ struct UpNextList: View {
             Button { environment.queue.clearManual() } label: {
                 Text(MacAMPStrings.queueClear)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(tokens.hifi.gold.dark.color)
+                    .foregroundStyle(tokens.hifi.gold.resolve(scheme))
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
@@ -105,7 +104,7 @@ struct UpNextList: View {
     private func heading(_ words: LocalizedStringResource) -> some View {
         Text(words)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(tokens.hifi.textSoft.dark.color)
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             .padding(.vertical, 8)
             .accessibilityAddTraits(.isHeader)
     }
@@ -113,7 +112,7 @@ struct UpNextList: View {
     private func note(_ words: LocalizedStringResource) -> some View {
         Text(words)
             .font(.system(size: 14))
-            .foregroundStyle(tokens.hifi.textSoft.dark.color)
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -126,15 +125,18 @@ private extension View {
     }
 }
 
-private struct UpNextRow: View {
+struct UpNextRow: View {
     let song: TrackRef
     let isQueued: Bool
+    /// Only the cover and the names, for the foot of the right panel.
+    var isShort = false
     let onPlay: () -> Void
     let onRemove: (() -> Void)?
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
     @State private var record: TrackRecord?
     @State private var isHovered = false
 
@@ -148,28 +150,29 @@ private struct UpNextRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tokens.hifi.text.dark.color)
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 if let artist = song.artist, !artist.isEmpty {
                     Text(verbatim: artist)
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(tokens.hifi.textSoft.dark.color)
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let duration = song.duration {
+            if !isShort { KaraokeMark(filePath: song.filePath, isRowHovered: isHovered) }
+            if let duration = song.duration, !isShort {
                 Text(verbatim: SongWaveGeometry.clock(duration))
                     .font(.system(size: 13, weight: .medium).monospacedDigit())
-                    .foregroundStyle(tokens.hifi.textSoft.dark.color)
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             }
-            if let onRemove { edit(onRemove) }
+            if let onRemove, !isShort { edit(onRemove) }
         }
         .padding(.horizontal, 8)
-        .frame(height: 52)
+        .frame(height: isShort ? 48 : 52)
         .background {
             if isHovered {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(tokens.hifi.veil.dark.color.opacity(0.07))
+                    .fill(tokens.hifi.veil.resolve(scheme).opacity(0.07))
             }
         }
         .opacity(song.isPlayable ? 1 : 0.55)
@@ -204,7 +207,7 @@ private struct UpNextRow: View {
                 .opacity(isHovered ? 1 : 0.45)
                 .accessibilityHidden(true)
         }
-        .foregroundStyle(tokens.hifi.textSoft.dark.color)
+        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
     }
 
     private var title: String {

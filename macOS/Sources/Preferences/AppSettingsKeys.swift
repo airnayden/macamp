@@ -91,6 +91,7 @@ enum AppSettingsKeys {
     // `default` rather than trapping, so a downgrade from a future build degrades.
     static let folderTreeSort = "com.example.macamp.settings.folderTreeSort"
     static let folderBrowserSort = "com.example.macamp.settings.folderBrowserSort"
+    static let albumOrder = "com.example.macamp.settings.albumOrder"
     // OUTPUT — its own flat, APPEND-ONLY family for the reason the download one is:
     // the device a listener picks and whether it is retuned per track are separate
     // choices, so one unreadable value must not reset the other. Read through

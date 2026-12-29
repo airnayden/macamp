@@ -125,6 +125,22 @@ struct ListeningStatsViewModelTests {
         #expect(row.intensities?.count == PlaySegmentHeatRecord.bucketCount)
     }
 
+    @Test("a most-played song shows its curve even when others are replayed more")
+    func curvesOfTheMostPlayed() async throws {
+        let database = try AppDatabase.makeEmpty()
+        for value in 1 ... Int64(ListeningDigestBuilder.replayEntityLimit) {
+            try insertHeat(database, trackId: value, buckets: spikeBuckets, passes: 90)
+        }
+        try insertTrack(database, trackId: 99, title: "Song 99")
+        try insertHeat(database, trackId: 99, buckets: flatBuckets(5), passes: 5)
+        try insertEvent(database, EventSeed(trackId: 99, title: "Song 99", startedAt: pinnedNow - 3600))
+        let harness = makeHarness(database)
+        await harness.model.load(profileId: guestId)
+        #expect(harness.model.replayedRows.contains { $0.trackId == 99 } == false)
+        #expect(harness.model.replayCurves.keys.sorted() == [99])
+        #expect(harness.model.replayCurves[99]?.count == PlaySegmentHeatRecord.bucketCount)
+    }
+
     @Test("replayed rows drop rows clearing neither half and cap at the digest's limit")
     func replayedRowsAreFilteredAndCapped() async throws {
         let database = try AppDatabase.makeEmpty()

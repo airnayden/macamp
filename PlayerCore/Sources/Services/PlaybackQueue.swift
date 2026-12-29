@@ -100,11 +100,15 @@ struct PlaybackQueue {
     /// each existing entry's identity where the track matches so `currentID` and
     /// the stable shuffle order survive a reorder without interrupting playback.
     mutating func reorder(to newEntries: [TrackRef], using _: inout any RandomNumberGenerator) {
-        var existingByKey: [String: TrackRef] = [:]
-        for entry in entries {
-            existingByKey[Self.stableKey(entry)] = entry
+        // A song may be in the list twice, so every copy is handed out once. The playing one
+        // goes first: it must still be there if a copy was taken away.
+        let playingFirst = entries.filter { $0.id == currentID } + entries.filter { $0.id != currentID }
+        var existing = Dictionary(grouping: playingFirst, by: Self.stableKey)
+        entries = newEntries.map { entry in
+            let key = Self.stableKey(entry)
+            guard existing[key]?.isEmpty == false else { return entry }
+            return existing[key]?.removeFirst() ?? entry
         }
-        entries = newEntries.map { existingByKey[Self.stableKey($0)] ?? $0 }
         reconcile()
     }
 

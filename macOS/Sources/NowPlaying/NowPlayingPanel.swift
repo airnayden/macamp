@@ -69,7 +69,6 @@ struct NowPlayingPanel: View {
 /// Title, artist and album of the song that is playing.
 private struct NowPlayingSong: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(NavigationModel.self) private var nav
     @Environment(\.designTokens) private var tokens
     @State private var record: TrackRecord?
 
@@ -94,7 +93,8 @@ private struct NowPlayingSong: View {
                     }
                 }
                 if let album = record?.albumTitle, let id = record?.albumId, hasAlbum {
-                    AlbumLink(title: album) { nav.openAlbum(id) }
+                    AlbumLink(title: album, albumId: id)
+                        .accessibilityIdentifier("nowPlaying.album")
                 }
             }
             .font(.system(size: 14, weight: .medium))
@@ -124,27 +124,5 @@ private struct NowPlayingSong: View {
         let found = try? await environment.database.writer.read { try TrackRecord.fetchOne($0, key: id) }
         guard !Task.isCancelled else { return }
         record = found
-    }
-}
-
-private struct AlbumLink: View {
-    let title: String
-    let action: () -> Void
-
-    @Environment(\.designTokens) private var tokens
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(verbatim: title)
-                .fontWeight(.semibold)
-                .underline(isHovered)
-                .foregroundStyle((isHovered ? tokens.hifi.text : tokens.hifi.gold).dark.color)
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .pointingHandCursor()
-        .help(Text(verbatim: title))
-        .accessibilityIdentifier("nowPlaying.album")
     }
 }

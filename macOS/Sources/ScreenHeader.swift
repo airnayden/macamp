@@ -125,6 +125,8 @@ struct HeaderButton: View {
 /// The field that narrows the list on screen, and nothing else.
 struct HeaderFilterField: View {
     let prompt: LocalizedStringResource
+    /// What the UI tests find the field by.
+    var identifier = "library.filterTracks"
     @Binding var text: String
 
     @Environment(\.designTokens) private var tokens
@@ -144,7 +146,7 @@ struct HeaderFilterField: View {
             .focused($isFocused)
             .foregroundStyle(tokens.hifi.text.resolve(scheme))
             .accessibilityLabel(Text(prompt))
-            .accessibilityIdentifier("library.filterTracks")
+            .accessibilityIdentifier(identifier)
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")

@@ -1,188 +1,148 @@
-// DownloadsView — the detail pane for `SidebarDestination.fixed(.downloads)`.
+// DownloadsView — a field for links on top, what is being downloaded below it, and what
+// has arrived.
 //
-// A container over two tabs: the live ``DownloadsQueueView`` (unchanged) and the
-// ``DownloadsHistoryView`` log of finished downloads. It also owns the ONE presentation
-// point for the paste sheet. The sheet's flag lives on ``NavigationModel`` rather than
-// here because two surfaces raise it — the pane's own toolbar `+` and the File-menu
-// item, which fires from the app scene where this view may not even be on screen yet. A
-// window-level slot means one `.sheet` and one entry path, the same reasoning
-// `pendingProposal` records for the AI review sheet.
-//
-// ── THE TAB SELECTION IS LOCAL; THE HISTORY WINDOW OUTLIVES IT ──────────────
-//
-// `tab` is `@State` here, so leaving the Downloads destination and coming back reopens
-// on Queue — the live surface is the right landing place, and a persisted tab would put
-// a listener who came to watch a transfer in front of a log.
-//
-// ``history`` is `@State` for the opposite reason: switching tabs tears the History view
-// down, so a model owned by that view would throw away every page the listener had
-// scrolled. Holding it here means the window survives and only its `.task` reload
-// re-runs. It is built in `.task` rather than in `init` because the repository comes
-// from `AppEnvironment`, which a `View`'s initializer cannot read — and never from
-// `body`, because assigning state during a body evaluation is what produces a different
-// instance per pass.
-//
-// It is deliberately NOT an `AppEnvironment` property: nothing outside this pane reads
-// download history, and a model owned by the only screen that renders it needs no
-// composition root. The REPOSITORY is the shared thing, and it is built over
-// `environment.database` — the same handle `wireDownloadSeams` gives the recorder.
+// The history lives here, not on `AppEnvironment`: nothing outside this screen reads it.
+// The queue is the other way round, since downloads go on while other screens are open.
 //
 // This file constructs no `Process` and no `URLSession` — `macOS/Sources/Downloads` is
 // scanned wholesale by `scripts/check-downloader-boundary.sh`.
 import DesignSystem
-import Foundation
-import os
 import Persistence
 import SwiftUI
 import ViewModels
 
-/// Which half of the Downloads pane is on screen.
-enum DownloadsTab: String, CaseIterable, Identifiable {
-    case queue
-    case history
-
-    var id: String {
-        rawValue
-    }
-
-    var label: LocalizedStringResource {
-        switch self {
-        case .queue: MacAMPStrings.downloadsTabQueue
-        case .history: MacAMPStrings.downloadsTabHistory
-        }
-    }
-}
-
 struct DownloadsView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(NavigationModel.self) private var nav
-    @Environment(\.designTokens) private var tokens
-
-    @State private var tab: DownloadsTab = .queue
     @State private var history: DownloadHistoryViewModel?
 
-    private static let log = Logger(subsystem: "si.macamp.MacAMP", category: "downloads.history")
-
     var body: some View {
-        @Bindable var nav = nav
-        return Group {
-            if let model = environment.downloadsModel {
-                loaded(model)
-                    .environment(\.downloadThumbnails, environment.downloadThumbnails)
-                    .sheet(isPresented: $nav.showDownloadsPasteSheet) {
-                        DownloadsPasteSheet(model: model)
-                    }
+        Group {
+            if let queue = environment.downloadsModel {
+                if let history {
+                    DownloadsPage(queue: queue, history: history)
+                        .environment(\.downloadThumbnails, environment.downloadThumbnails)
+                } else {
+                    LoadingScreen()
+                }
             } else {
-                // Only reachable in the sliver before `connectDownloads` has run (or in
-                // a preview built without it): the queue is assembled during `live()`,
-                // so the main window normally never sees this branch.
-                StateView(
-                    systemImage: "arrow.down.circle",
+                // Only in the moment before the queue was built at launch.
+                EmptyScreen(
+                    icon: LibrarySection.downloads.systemImage,
                     title: MacAMPStrings.downloadsQueueUnavailableTitle,
                     message: MacAMPStrings.downloadsQueueUnavailableMessage
                 )
-                .synthwaveEmptyBackground()
             }
         }
-        .task { buildHistoryIfNeeded() }
+        .task {
+            guard history == nil else { return }
+            history = DownloadHistoryViewModel(repository: DownloadHistoryRepository(environment.database))
+        }
     }
 }
 
-// MARK: - Tabs
+private struct DownloadsPage: View {
+    let queue: DownloadsViewModel
+    let history: DownloadHistoryViewModel
 
-private extension DownloadsView {
-    func loaded(_ model: DownloadsViewModel) -> some View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var arrived = ArrivedSongs()
+    @State private var sheets = SongSheets()
+
+    private static let besideFrom: CGFloat = 820
+    private static let finishedWidth: CGFloat = 370
+    private static let edge = ScreenMetrics.inset + 10
+
+    var body: some View {
         VStack(spacing: 0) {
-            tabPicker
-            Divider()
-            pane(model)
-        }
-    }
-
-    var tabPicker: some View {
-        Picker(selection: $tab) {
-            ForEach(DownloadsTab.allCases) { item in
-                // Per-segment identifiers (the `RightPanelView` precedent) so a UI test
-                // selects a tab by its stable raw value rather than by its translated
-                // label, which would make the suite depend on the run's app language.
-                Text(item.label)
-                    .tag(item)
-                    .accessibilityIdentifier("downloads.tabs.\(item.rawValue)")
-            }
-        } label: {
-            EmptyView()
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(maxWidth: 320)
-        .padding(.horizontal, tokens.spacing.large)
-        .padding(.top, tokens.spacing.small)
-        .padding(.bottom, tokens.spacing.xSmall)
-        .pointingHandCursor()
-        .help(Text(MacAMPStrings.downloadsTabsLabel))
-        .accessibilityLabel(Text(MacAMPStrings.downloadsTabsLabel))
-        .accessibilityIdentifier("downloads.tabs")
-    }
-
-    @ViewBuilder
-    func pane(_ model: DownloadsViewModel) -> some View {
-        switch tab {
-        case .queue:
-            DownloadsQueueView(model: model)
-        case .history:
-            if let history {
-                DownloadsHistoryView(model: history, revision: environment.downloadHistoryRevision) { entry in
-                    redownload(entry, from: history, using: model)
-                }
+            header
+            DownloadLinkBar(model: queue)
+                .padding(.horizontal, Self.edge)
+                .padding(.bottom, 18)
+            if !queue.isEmpty || !history.entries.isEmpty {
+                GeometryReader { proxy in lists(isWide: proxy.size.width >= Self.besideFrom) }
+            } else if history.hasLoaded {
+                EmptyScreen(
+                    icon: LibrarySection.downloads.systemImage,
+                    title: MacAMPStrings.downloadsQueueEmptyTitle,
+                    message: MacAMPStrings.downloadsQueueEmptyMessage
+                )
             } else {
-                // The container's `.task` fills this in before the tab control is
-                // reachable, so this is the same one-frame sliver the unavailable-queue
-                // branch above covers.
-                StateView.loading()
-                    .synthwaveEmptyBackground()
+                LoadingScreen()
+            }
+        }
+        .songSheets(sheets) { await arrived.find(history, in: environment) }
+        .task(id: environment.downloadHistoryRevision) { await actions.load() }
+        .task(id: FindKey(ids: history.entries.map(\.id), content: environment.libraryFolders.contentMark)) {
+            await arrived.find(history, in: environment)
+        }
+    }
+
+    private struct FindKey: Equatable {
+        let ids: [String]
+        let content: LibraryFolderCoordinator.ContentMark
+    }
+
+    private var actions: DownloadHistoryActions {
+        DownloadHistoryActions(history: history, queue: queue)
+    }
+
+    private var header: some View {
+        let label = queue.isPaused ? MacAMPStrings.downloadsQueueResume : MacAMPStrings.downloadsQueuePause
+        return ScreenHeader(
+            title: String(localized: LibrarySection.downloads.label),
+            detail: queue.isPaused ? String(localized: MacAMPStrings.downloadsQueuePausedNotice) : nil
+        ) {
+            EmptyView()
+        } buttons: {
+            HeaderButton(icon: queue.isPaused ? "play.fill" : "pause.fill", title: label) { queue.togglePaused() }
+                .disabled(queue.isEmpty && !queue.isPaused)
+                .accessibilityIdentifier("downloads.queue.pauseButton")
+            RightPanelButton()
+        }
+    }
+
+    /// Side by side, or one below the other in a single list.
+    @ViewBuilder
+    private func lists(isWide: Bool) -> some View {
+        let finished = FinishedDownloads(history: history, arrived: arrived, sheets: sheets, actions: actions)
+        if isWide {
+            HStack(alignment: .top, spacing: 0) {
+                DownloadsNow(queue: queue, history: history, actions: actions) { EmptyView() }
+                    .padding(.trailing, -10)
+                VStack(alignment: .leading, spacing: 0) {
+                    finished.heading
+                    finished.card
+                }
+                .frame(width: Self.finishedWidth)
+                .padding(.trailing, Self.edge)
+                .padding(.bottom, 20)
+            }
+        } else {
+            DownloadsNow(queue: queue, history: history, actions: actions) {
+                if !history.finished.isEmpty {
+                    finished.heading.padding(.top, 10)
+                    finished.rows(inSlices: true)
+                }
             }
         }
     }
 }
 
-// MARK: - History wiring
-
-private extension DownloadsView {
-    func buildHistoryIfNeeded() {
-        guard history == nil else { return }
-        history = DownloadHistoryViewModel(repository: DownloadHistoryRepository(environment.database))
+extension DownloadHistoryViewModel {
+    var failures: [DownloadHistoryRecord] {
+        entries.filter { $0.failureReason != nil }
     }
 
-    /// Queues the link again through the ordinary paste path and shows the Queue tab,
-    /// which is where the result of the click actually becomes visible. Dedup is the
-    /// queue's own: a link already in flight quietly adds nothing.
-    func redownload(
-        _ entry: DownloadHistoryRecord,
-        from history: DownloadHistoryViewModel,
-        using model: DownloadsViewModel
-    ) {
-        if entry.failureReason == nil {
-            guard let url = URL(string: entry.sourceURL) else { return }
-            tab = .queue
-            Task { _ = await model.enqueue(urls: [url]) }
-        } else {
-            Task {
-                do {
-                    if try await history.retry(entry, using: model) { tab = .queue }
-                } catch {
-                    // A retry was queued, but forgetting the previous attempt failed.
-                    tab = .queue
-                    Self.log.error("Could not remove retried download: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-        }
+    var finished: [DownloadHistoryRecord] {
+        entries.filter { $0.failureReason == nil }
     }
 }
 
 #Preview {
     DownloadsView()
         .environment(AppEnvironment.preview())
+        .environment(AppSettings.preview)
         .environment(NavigationModel())
         .designTokens(.standard)
-        .frame(width: 720, height: 480)
+        .frame(width: 900, height: 600)
 }

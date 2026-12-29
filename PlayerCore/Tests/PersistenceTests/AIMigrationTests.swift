@@ -47,7 +47,7 @@ struct AIMigrationTests {
         try queue.read { db in
             try #expect(db.tableExists("trackAudioFeature"))
             try #expect(db.tableExists("generatedPlaylist"))
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
         }
     }
 

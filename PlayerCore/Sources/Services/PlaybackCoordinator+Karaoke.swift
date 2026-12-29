@@ -278,9 +278,8 @@ private extension PlaybackCoordinator {
 
     func loadRestored(_ track: TrackRef, position: TimeInterval) {
         let source = playbackSource(for: track)
-        try? engine.load(source: source)
+        try? engine.load(source: source, at: position)
         activePlaybackSource = source
-        engine.seek(to: position)
         currentTrackDuration = engine.duration
     }
 

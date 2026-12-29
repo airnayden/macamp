@@ -28,6 +28,7 @@
 //   * `TrackRepository+Browse.recentlyAddedObservation` — the recently-added list
 //   * `TrackRepository+Facets.searchTracks`             — FTS5 result mapping
 //   * `TrackRepository+Songs.songs` / `songTotals`      — the sorted song list and its totals
+//   * `LyricsBrowseRepository.songs(singing:)`          — songs found by a line of lyrics
 //
 // ## Sites that MUST NOT exclude
 //   * playlist-member reads (`PlaylistRepository`) — a suppressed row the user

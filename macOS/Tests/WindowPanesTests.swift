@@ -62,10 +62,10 @@ struct WindowPanesTests {
         #expect(!panes(.small).showsFullSidebar)
     }
 
-    @Test("even the narrowest window leaves the list room for a title and an album")
+    @Test("even the narrowest window leaves the list room for all of its columns")
     func roomForTheList() {
         let narrow = panes(.small)
-        #expect(880 - narrow.leading - 2 * ScreenMetrics.inset >= SongColumns.detailsFrom)
+        #expect(880 - narrow.leading - 2 * ScreenMetrics.inset >= SongColumns.extrasFrom)
         let crowded = panes(.wide)
         #expect(WindowPanes.panelFloatsBelow - crowded.leading - crowded.trailing >= 600)
     }

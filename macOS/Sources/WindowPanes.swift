@@ -26,7 +26,7 @@ struct WindowPanes: Equatable {
 
     static let sidebarWidth: CGFloat = 224
     static let railWidth: CGFloat = 78
-    static let panelWidth: CGFloat = 340
+    static let panelWidth: CGFloat = 324
 
     let tier: Tier
     /// The listener's choices, which only hold where there is room for them.

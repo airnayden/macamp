@@ -1,82 +1,267 @@
-// Download-queue row views. Split from `DownloadsQueueView.swift` for the SwiftLint
-// 400-line file budget (the `PlaylistDetailRows.swift` precedent), and kept in
-// `macOS/Sources/Downloads` so both the downloader-boundary and localization gates
-// still scan it.
+// DownloadsQueueRows — the cards of downloads that are running, waiting, or failed.
 //
-// ── EVERY LIVE READ IS IN HERE, ONE ROW AT A TIME ────────────────────────────
-//
-// ``DownloadsActiveRow`` and ``DownloadsProgressBar`` are the only views that read a
-// ``DownloadRowLeaf``'s live `state`, and each instance reads exactly ONE leaf. That is
-// what confines a progress sample's invalidation to the row it belongs to instead of
-// every bar on screen (SKILL macOS UI perf rule 3) — the whole reason the leaf exists.
-// A read of anything queue-WIDE here (the store, the view model, a map of states) would
-// undo it silently, so neither type is given either one: the row receives its leaf, its
-// position, and a cancel closure, and that is all it can see.
-//
-// These types are internal rather than `private` so
-// `macOS/Tests/DownloadsRowInvalidationTests.swift` can host three of them directly and
-// count body evaluations without standing up a whole queue pane.
-//
-// This file constructs no `Process` and no `URLSession` — `macOS/Sources/Downloads` is
-// scanned wholesale by `scripts/check-downloader-boundary.sh`.
+// Each running download has a model object of its own (`DownloadRowLeaf`), and only the
+// small views that read its progress are drawn again when that moves: not the card around
+// them, and no other card. `DownloadsRowInvalidationTests` counts it.
 import DesignSystem
 import Foundation
+import Persistence
 import Services
 import SwiftUI
 import ViewModels
 
-/// One in-flight download: its title, a cancel button that stops only this transfer,
-/// and its own determinate progress bar.
+enum DownloadCard {
+    static let height: CGFloat = 62
+    static let edge: CGFloat = 16
+}
+
+/// One running download.
 struct DownloadsActiveRow: View {
     let leaf: DownloadRowLeaf
-    /// The row's index within the ACTIVE section, from 0. Numbers this row's
-    /// accessibility identifiers and is unrelated to the pending section's numbering.
+    /// Counted from 0 among the running ones; the waiting ones are counted by themselves.
     let position: Int
-    /// Whether the driver is paused. Threaded in as a plain value (it changes on a
-    /// queue mutation, never on a tick) and deliberately does NOT rewrite this row's
-    /// caption — see ``DownloadStateCaption/currentText(for:isPaused:)``.
     let isPaused: Bool
     let onCancel: () -> Void
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
+    static let height: CGFloat = 88
+
     @Environment(\.downloadsRowBodyProbe) private var bodyProbe
 
     var body: some View {
-        // `nil` in the shipping app; a test injects a recorder to count how many bodies
-        // one leaf's tick actually re-evaluated. Same idiom as `Self._printChanges()`,
-        // which is likewise called for its effect alone. This body reads only the
-        // descriptive fields, so a tick must leave it alone entirely.
+        // Does nothing in the app; a test counts through it how often a card is drawn.
         _ = bodyProbe?(.row, leaf.id)
-        return VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-            HStack(spacing: tokens.spacing.small) {
+        return VStack(spacing: 11) {
+            HStack(spacing: 14) {
                 DownloadsRowLabel(
                     title: leaf.title,
                     uploader: leaf.uploader,
                     thumbnailURL: leaf.thumbnailURL,
                     accessibilityID: "downloads.queue.activeRow.\(position)"
                 )
-                Spacer(minLength: 0)
-                DownloadsRowButton(
-                    systemImage: "xmark.circle",
+                DownloadPhase(leaf: leaf, isPaused: isPaused)
+                CardButton(
+                    icon: "xmark",
                     label: MacAMPStrings.downloadsQueueCancel,
-                    accessibilityID: "downloads.queue.activeRow.\(position).cancelButton",
+                    identifier: "downloads.queue.activeRow.\(position).cancelButton",
                     action: onCancel
                 )
             }
-            DownloadsProgressBar(leaf: leaf, position: position, isPaused: isPaused)
+            DownloadsProgressBar(leaf: leaf, position: position)
         }
-        .padding(.vertical, tokens.spacing.xxSmall)
+        .padding(.leading, DownloadCard.edge)
+        .padding(.trailing, DownloadCard.edge - 8)
+        .frame(height: Self.height)
+        .hiFiCard()
     }
 }
 
-/// The poster frame, title and uploader shared by active and pending rows.
-///
-/// The row's accessibility identifier lives on the TITLE text rather than the enclosing
-/// stack: an identifier on a container that is not itself an accessibility element is
-/// shadowed by its children, so XCUITest would never resolve it (the
-/// `assistant.chat.webPointer` lesson). The thumbnail carries no identifier at all — it
-/// is `.accessibilityHidden(true)` decoration.
+/// "Downloading 62%".
+private struct DownloadPhase: View {
+    let leaf: DownloadRowLeaf
+    let isPaused: Bool
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(DownloadStateCaption.currentText(
+                for: leaf.state,
+                format: leaf.resolvedFormat,
+                isPaused: isPaused
+            ))
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+            if let fraction = leaf.fraction {
+                Text(fraction, format: .percent.precision(.fractionLength(0)))
+                    .font(HiFiFont.display(15, bold: true))
+                    .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                    .frame(minWidth: 40, alignment: .trailing)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+/// The lit part of the way, or a light running along it while nobody knows how far it is.
+struct DownloadsProgressBar: View {
+    let leaf: DownloadRowLeaf
+    let position: Int
+
+    @Environment(\.downloadsRowBodyProbe) private var bodyProbe
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let segments = 24
+
+    var body: some View {
+        _ = bodyProbe?(.progress, leaf.id)
+        return Group {
+            if let fraction = leaf.fraction {
+                SegmentBar(fraction: fraction, height: 11, segments: Self.segments)
+            } else {
+                RunningLight(segments: Self.segments, isMoving: !reduceMotion)
+            }
+        }
+        .padding(.trailing, 8)
+        .accessibilityIdentifier("downloads.queue.activeRow.\(position).progress")
+    }
+}
+
+private struct RunningLight: View {
+    let segments: Int
+    let isMoving: Bool
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.coverGlow) private var glow
+    @Environment(\.colorScheme) private var scheme
+
+    private static let tail = 6
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.07, paused: !isMoving)) { time in
+            let place = Int(time.date.timeIntervalSinceReferenceDate / 0.07) % (segments + Self.tail)
+            let dark = scheme == .dark ? tokens.hifi.cellOff.color : tokens.hifi.veil.light.color.opacity(0.2)
+            Canvas { context, size in
+                let step = size.width / CGFloat(segments)
+                for index in 0 ..< segments {
+                    let box = CGRect(x: CGFloat(index) * step, y: 0, width: step - 2, height: size.height)
+                    let path = Path(roundedRect: box, cornerRadius: 1)
+                    context.fill(path, with: .color(dark))
+                    let behind = place - index
+                    guard isMoving, (0 ..< Self.tail).contains(behind) else { continue }
+                    let strength = 1 - Double(behind) / Double(Self.tail)
+                    context.fill(path, with: .color(glow.low.color.opacity(strength)))
+                }
+            }
+        }
+        .frame(height: 11)
+        .accessibilityElement()
+    }
+}
+
+/// One download waiting for its turn. The first of them starts next.
+struct DownloadsWaitingRow: View {
+    let row: DownloadRow
+    let position: Int
+    let canMove: Bool
+    let onRemove: () -> Void
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 14) {
+            DownloadsRowLabel(
+                title: row.title,
+                uploader: row.uploader,
+                thumbnailURL: row.thumbnailURL,
+                accessibilityID: "downloads.queue.row.\(position)"
+            )
+            Text(DownloadStateCaption.text(for: row.state))
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                .lineLimit(1)
+                .fixedSize()
+            HStack(spacing: 2) {
+                CardButton(
+                    icon: "xmark",
+                    label: MacAMPStrings.downloadsQueueRemove,
+                    identifier: "downloads.queue.row.\(position).remove",
+                    action: onRemove
+                )
+                if canMove {
+                    // Says that the card can be dragged; all of it is the handle.
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                        .frame(width: 22)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.leading, DownloadCard.edge)
+        .padding(.trailing, DownloadCard.edge - 8)
+        .frame(height: DownloadCard.height)
+        .hiFiCard()
+        .contextMenu {
+            Button(role: .destructive, action: onRemove) {
+                Label { Text(MacAMPStrings.downloadsQueueRemove) } icon: { Image(systemName: "trash") }
+            }
+        }
+    }
+}
+
+/// One download that did not arrive, and why.
+struct DownloadsFailedRow: View {
+    let entry: DownloadHistoryRecord
+    let position: Int
+    let onRetry: () -> Void
+    let onForget: () -> Void
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(tokens.colors.warning.resolve(scheme))
+                .frame(width: DownloadsRowThumbnail.side, height: DownloadsRowThumbnail.side)
+                .padding(.trailing, -2) // as far from the words as the pictures of the other cards
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: DownloadHistoryEntryFormat.displayTitle(title: entry.title, sourceURL: entry.sourceURL))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .accessibilityIdentifier("downloads.failed.\(position)")
+                Text(verbatim: entry.failureReason ?? "")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                    .lineLimit(2)
+                    .accessibilityIdentifier("downloads.failed.\(position).reason")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(Text(verbatim: details))
+            Button(action: onRetry) {
+                HStack(spacing: 7) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .semibold))
+                    Text(MacAMPStrings.downloadsHistoryRetry)
+                }
+            }
+            .buttonStyle(HiFiControlStyle())
+            .pointingHandCursor()
+            .accessibilityIdentifier("downloads.failed.\(position).retry")
+            CardButton(
+                icon: "xmark",
+                label: MacAMPStrings.downloadsHistoryDelete,
+                identifier: "downloads.failed.\(position).forget",
+                action: onForget
+            )
+        }
+        .padding(.leading, DownloadCard.edge)
+        .padding(.trailing, DownloadCard.edge - 8)
+        .frame(height: DownloadCard.height)
+        .hiFiCard()
+    }
+}
+
+private extension DownloadsFailedRow {
+    /// All of the reason, and when it happened.
+    var details: String {
+        let moment = DownloadHistoryEntryFormat.absoluteTimestamp(
+            downloadedAt: entry.downloadedAt,
+            utcOffsetSeconds: entry.utcOffsetSeconds
+        )
+        return [entry.failureReason, moment].compactMap(\.self).joined(separator: "\n")
+    }
+}
+
+// MARK: - Parts
+
+/// The picture, the title and the channel of a video.
 struct DownloadsRowLabel: View {
     let title: String
     let uploader: String?
@@ -87,129 +272,54 @@ struct DownloadsRowLabel: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        HStack(spacing: 12) {
             DownloadsRowThumbnail(url: thumbnailURL)
-            VStack(alignment: .leading, spacing: tokens.spacing.hairline * 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title)
-                    .font(tokens.typography.body.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                    .lineLimit(1)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    .help(Text(verbatim: title))
                     .accessibilityIdentifier(accessibilityID)
                 if let uploader {
                     Text(verbatim: uploader)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                        .lineLimit(1)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 }
             }
+            .lineLimit(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// A borderless inline row control for the download queue (cancel on an active row) and
-/// the history list (reveal in Finder).
-/// Mirrors `KaraokeQueueRowButton`: `.plain`, tertiary by default and accent on hover,
-/// with a `Rectangle` hit shape so a click fires the action without selecting the row.
-///
-/// ``isEnabled`` and ``help`` exist for the history list's Reveal control, which must
-/// stay VISIBLE while the file it points at is gone — a control that disappeared would
-/// leave the row silently missing an action, whereas an inert one with a reason attached
-/// says what happened. A disabled instance drops to the disabled text role, stops
-/// reacting to hover and takes NO pointing-hand cursor: the cursor signals
-/// interactivity, and a greyed inert control must not claim it (SKILL, macOS UI
-/// interaction standards).
-struct DownloadsRowButton: View {
-    let systemImage: String
-    /// Names the ACTION, for VoiceOver. Unchanged by the enabled state — the reason a
-    /// control is inert belongs in ``help``, not in the name of what it does.
+/// A small sign at the end of a card or a row that does one thing to it.
+struct CardButton: View {
+    let icon: String
+    /// Names what it does. Why it cannot do it belongs in `help`.
     let label: LocalizedStringResource
-    /// Tooltip override; ``label`` is used when absent.
     var help: LocalizedStringResource?
-    var isEnabled = true
-    let accessibilityID: String
+    let identifier: String
     let action: () -> Void
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     var body: some View {
-        let button = Button(action: action) {
-            Image(systemName: systemImage)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tint)
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle((isHovered && isEnabled ? tokens.hifi.text : tokens.hifi.textSoft).resolve(scheme))
+                .frame(width: 28, height: 32)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .onHover { isHovered = isEnabled && $0 }
+        .opacity(isEnabled ? 1 : 0.4)
+        .onHover { isHovered = $0 }
+        .pointingHandCursor()
         .help(Text(help ?? label))
         .accessibilityLabel(Text(label))
-        .accessibilityIdentifier(accessibilityID)
-
-        if isEnabled {
-            button.pointingHandCursor()
-        } else {
-            button
-        }
-    }
-
-    private var tint: Color {
-        guard isEnabled else { return tokens.colors.textDisabled.resolve(scheme) }
-        return isHovered
-            ? tokens.colors.accent.resolve(scheme)
-            : tokens.colors.textTertiary.resolve(scheme)
-    }
-}
-
-/// One row's bar and caption — and the only place that row's live state is read.
-///
-/// An indeterminate phase (metadata prefetch, post-processing) has no fraction to draw,
-/// so the bar falls back to the linear indeterminate style rather than pretending to be
-/// at zero.
-struct DownloadsProgressBar: View {
-    let leaf: DownloadRowLeaf
-    let position: Int
-    let isPaused: Bool
-
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.downloadsRowBodyProbe) private var bodyProbe
-
-    var body: some View {
-        // The one body a sample is SUPPOSED to move, and the one whose count separates
-        // this implementation from a store-wide state map (see DownloadsRowBodyProbe).
-        _ = bodyProbe?(.progress, leaf.id)
-        return VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-            bar
-            Text(DownloadStateCaption.currentText(
-                for: leaf.state,
-                format: leaf.resolvedFormat,
-                isPaused: isPaused
-            ))
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder
-    private var bar: some View {
-        if let fraction = leaf.fraction {
-            ProgressView(value: fraction)
-                .tint(tokens.colors.accent.resolve(scheme))
-                .accessibilityIdentifier(identifier)
-        } else {
-            ProgressView()
-                .progressViewStyle(.linear)
-                .tint(tokens.colors.accent.resolve(scheme))
-                .accessibilityIdentifier(identifier)
-        }
-    }
-
-    /// Numbered per row, because N transfers mean N bars and an unnumbered identifier
-    /// would resolve to whichever one XCUITest happened to find first.
-    private var identifier: String {
-        "downloads.queue.activeRow.\(position).progress"
+        .accessibilityIdentifier(identifier)
     }
 }

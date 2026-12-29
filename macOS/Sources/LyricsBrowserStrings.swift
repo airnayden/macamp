@@ -12,13 +12,18 @@ extension MacAMPStrings {
     )
     static let lyricsBrowserEmptyTitle = LocalizedStringResource(
         "app.lyrics.browser.emptyTitle",
-        defaultValue: "No Lyrics Yet",
+        defaultValue: "No lyrics yet",
         comment: "Empty-state title on the Lyrics browser before any lyrics are cached"
     )
     static let lyricsBrowserEmptyMessage = LocalizedStringResource(
         "app.lyrics.browser.emptyMessage",
-        defaultValue: "MacAMP is still scanning your library for embedded and .lrc lyrics. Run Enrichment to look them up online.",
+        defaultValue: "MacAMP takes them from your music files and from .lrc files beside them. To look up the rest online, run Enrichment in Settings.",
         comment: "Empty-state message on the Lyrics browser explaining how lyrics get cached"
+    )
+    static let lyricsBrowserFindLine = LocalizedStringResource(
+        "app.lyrics.browser.findLine",
+        defaultValue: "Find a line",
+        comment: "Button above the songs with lyrics: opens the search, which also looks through the words of the songs"
     )
     static let lyricsBrowserSyncedBadge = LocalizedStringResource(
         "app.lyrics.browser.syncedBadge",

@@ -43,6 +43,8 @@ final class DeckModel {
         let source: PlaybackSource?
         let shuffle: Bool
         let count: Int
+        /// The playlist may be renamed, or put on another cassette.
+        let playlists: Int
     }
 
     private(set) var content: Content?
@@ -52,7 +54,8 @@ final class DeckModel {
             song: environment.player.currentTrack?.id,
             source: environment.currentSource,
             shuffle: environment.player.shuffle,
-            count: environment.queue.entries.count
+            count: environment.queue.entries.count,
+            playlists: environment.playlists.revision
         )
     }
 
@@ -71,6 +74,8 @@ final class DeckModel {
         let tapeID: String
         let title: String
         let label: TapeLabel?
+        /// See ``Tape/init(lengths:side:)``.
+        var side: Double?
     }
 
     static func content(track: TrackRef, list: List?, order: () -> [TrackRef]) -> Content {
@@ -83,7 +88,7 @@ final class DeckModel {
                     title: list.title,
                     detail: song,
                     label: list.label,
-                    tape: Tape(lengths: songs.map(\.duration)),
+                    tape: Tape(lengths: songs.map(\.duration), side: list.side),
                     songs: songs,
                     song: index
                 )
@@ -100,15 +105,23 @@ final class DeckModel {
         )
     }
 
+    static func tapeID(ofPlaylist id: Int64) -> String {
+        "playlist.\(id)"
+    }
+
     private static func list(_ environment: AppEnvironment) async -> List? {
         switch environment.currentSource {
         case let .playlist(id):
-            let loaded = environment.playlists.playlists.first { $0.playlist.id == id }?.playlist.name
-            var name = loaded
-            if name == nil {
-                name = try? await environment.database.writer.read { try PlaylistRecord.fetchOne($0, key: id)?.name }
+            // Read, not taken from the loaded playlists: those are a moment behind a change.
+            let playlist = try? await environment.database.writer.read { try PlaylistRecord.fetchOne($0, key: id) }
+            return playlist.map {
+                List(
+                    tapeID: Self.tapeID(ofPlaylist: id),
+                    title: $0.name,
+                    label: .label(forPlaylist: id),
+                    side: PlaylistTapeModel.sideLength(minutes: $0.tapeMinutes)
+                )
             }
-            return name.map { List(tapeID: "playlist.\(id)", title: $0, label: .label(forPlaylist: id)) }
         case let .albumDetail(id):
             let title = try? await environment.database.writer.read { try AlbumRecord.fetchOne($0, key: id)?.title }
             guard let title, !title.isEmpty else { return nil }

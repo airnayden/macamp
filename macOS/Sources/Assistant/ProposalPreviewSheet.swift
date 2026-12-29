@@ -289,57 +289,12 @@ private extension ProposalPreviewSheet {
                 confirmedBatch: confirmedBatch
             )
             guard applied else { return }
-            try? await environment.playlists.loadInitialPlaylists()
-            if let playlistId = Self.playlistNeedingTrackReload(after: proposal, openDestination: nav.sidebar) {
-                try? await environment.playlists.loadInitialTracks(in: playlistId)
-            }
+            environment.playlists.noteChange()
             dismiss()
         }
     }
 
     var disabledOpacity: Double {
         0.4
-    }
-}
-
-// MARK: - Post-apply refresh
-
-extension ProposalPreviewSheet {
-    /// The playlist whose OPEN track list `proposal` invalidated, or `nil`.
-    ///
-    /// THE MATCH IS LOAD-BEARING, NOT HYGIENE. ``AppEnvironment`` holds ONE shared
-    /// ``PlaylistViewModel`` whose single `tracks` array feeds whichever playlist
-    /// detail is on screen, so reloading unconditionally for playlist B while
-    /// playlist A is open would repaint A with B's rows. Applying from the assistant
-    /// pane reaches here with `.fixed(.assistant)` and correctly reloads nothing —
-    /// navigating to the playlist re-runs its `.task(id:)` and loads fresh anyway.
-    ///
-    /// This extension is internal, unlike the rest of this file: a `private` one
-    /// would put the decision out of reach of `@testable import MacAMP`.
-    static func playlistNeedingTrackReload(
-        after proposal: AIProposal,
-        openDestination: SidebarDestination
-    ) -> Int64? {
-        guard case let .playlist(openPlaylistId) = openDestination,
-              let rewritten = rewrittenPlaylistId(in: proposal.kind),
-              rewritten == openPlaylistId
-        else { return nil }
-        return rewritten
-    }
-
-    /// The existing playlist whose MEMBERSHIP applying `kind` rewrites, or `nil`.
-    ///
-    /// Exhaustive with no `default:` — a fifth kind must decide whether it moves rows
-    /// in a playlist before the build succeeds.
-    static func rewrittenPlaylistId(in kind: AIProposal.Kind) -> Int64? {
-        switch kind {
-        // A playlist created by the apply itself cannot be the one already open.
-        case .createPlaylist: nil
-        case let .organize(playlistId, _): playlistId
-        // The NAME changes; the membership does not. The list reload above covers it.
-        case .rename: nil
-        // Tags on disk. No playlist membership moves.
-        case .tagChangeSet: nil
-        }
     }
 }

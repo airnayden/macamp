@@ -1,5 +1,5 @@
 // MainWindowActions — the drop-import and folder-refresh behaviour behind
-// ``MainWindowView`` (a toolbar playlist import runs ``PlaylistImportFlow``).
+// ``MainWindowView``.
 // Split out (like LibraryBrowserActions) to keep the view file under the SwiftLint
 // length budget; the members are internal (not private) because the view's body
 // invokes them.

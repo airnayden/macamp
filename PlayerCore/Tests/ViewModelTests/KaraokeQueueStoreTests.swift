@@ -117,7 +117,7 @@ struct KaraokeQueueStoreTests {
         let store = KaraokeQueueStore()
         let symlinked = URL(fileURLWithPath: "/tmp/song.flac") // /tmp → /private/tmp on macOS
         store.ingest(snapshot: KaraokeQueueSnapshot(currentURL: symlinked, pendingURLs: [], isPaused: false))
-        #expect(store.currentPath == symlinked.resolvingSymlinksInPath().standardizedFileURL.path)
+        #expect(store.currentPath == "/private/tmp/song.flac") // as the library's rows spell it
     }
 
     // MARK: isQueued + isWorking queries (todos E/F consume these)

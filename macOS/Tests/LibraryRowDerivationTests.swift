@@ -54,18 +54,6 @@ private enum Fixture {
     }
 }
 
-/// Reads a shipped source file so a converted call site cannot silently revert to
-/// the stale computed chain while the behavioural fixtures still pass.
-private enum Source {
-    static func text(_ relativePath: String) throws -> String {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
-    }
-}
-
 @Suite("Library row derivation")
 struct LibraryRowDerivationTests {
     @Test("a browsed list is drawn in the order the database gave, whatever the heading")
@@ -183,15 +171,14 @@ struct LibraryRowDerivationTests {
 
 @Suite("Library row derivation — call sites")
 struct LibraryRowCallSiteTests {
-    @Test("menu actions, the seed of a mix and playback all read the rows on screen")
+    @Test("the menu and playback read the rows on screen")
     func actionsFollowRenderedOrder() throws {
         let source = try Source.text("macOS/Sources/LibraryBrowserActions.swift")
 
         #expect(source.contains("shownTracks.filter { $0.id.map(ids.contains) ?? false }"))
-        #expect(source.contains("records(for: ids).first"))
         #expect(source.contains("derivedRows.first {"))
         // Songs picked together arrive in a playlist in the order they were listed.
-        #expect(source.contains("rowActions.addTracks(records(for: ids).compactMap(\\.id)"))
+        #expect(try Source.text("macOS/Sources/FolderOutlineView.swift").contains("songs: records(for: ids),"))
         // The window as loaded is not what is drawn, so nothing may act on it.
         #expect(!source.contains("sourceTracks.filter"))
         #expect(!source.contains("sourceTracks.first"))

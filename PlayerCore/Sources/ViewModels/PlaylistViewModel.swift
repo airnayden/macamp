@@ -36,6 +36,9 @@ public final class PlaylistViewModel {
     public private(set) var isLoadingTracks = false
     /// `false` once the last track page has been loaded.
     public private(set) var hasMoreTracks = true
+    /// Goes up whenever a playlist was made, renamed, filled, put in order or deleted, so
+    /// that whatever shows one knows to read it again.
+    public private(set) var revision = 0
 
     @ObservationIgnored private let repository: any PlaylistRepositoryProviding
     @ObservationIgnored private let pageSize: Int
@@ -77,6 +80,19 @@ public extension PlaylistViewModel {
             after: nil,
             limit: pageSize
         )
+        playlists = page.items
+        playlistCursor = page.nextCursor
+        hasMorePlaylists = page.nextCursor != nil
+    }
+
+    /// Reads the playlists again, as many as are loaded now, after something changed one.
+    func refreshPlaylists() async throws {
+        let page = try await repository.playlistsWithTrackCounts(
+            profileId: activeProfileId,
+            after: nil,
+            limit: max(pageSize, playlists.count)
+        )
+        guard !Task.isCancelled else { return }
         playlists = page.items
         playlistCursor = page.nextCursor
         hasMorePlaylists = page.nextCursor != nil
@@ -141,10 +157,17 @@ public extension PlaylistViewModel {
 // MARK: - Mutations
 
 public extension PlaylistViewModel {
+    /// For changes that were not made through this model.
+    func noteChange() {
+        revision += 1
+    }
+
     /// Creates a new playlist owned by the active profile and returns the inserted record.
     @discardableResult
     func createPlaylist(named name: String) async throws -> PlaylistRecord {
-        try await repository.create(named: name, profileId: activeProfileId)
+        let created = try await repository.create(named: name, profileId: activeProfileId)
+        noteChange()
+        return created
     }
 
     /// Renames a playlist (keeps its id).
@@ -152,22 +175,35 @@ public extension PlaylistViewModel {
         var updated = playlist
         updated.name = newName
         try await repository.update(updated)
+        noteChange()
     }
 
     /// Deletes a playlist (its memberships cascade); returns whether a row was removed.
     @discardableResult
     func deletePlaylist(id: Int64) async throws -> Bool {
-        try await repository.deletePlaylist(id: id)
+        let isGone = try await repository.deletePlaylist(id: id)
+        noteChange()
+        return isGone
     }
 
     /// Appends a track to the end of a playlist.
     func addTrack(_ trackId: Int64, toPlaylist playlistId: Int64) async throws {
         try await repository.addTrack(trackId: trackId, toPlaylist: playlistId)
+        noteChange()
+    }
+
+    /// Appends songs in the order given. One that fails does not keep out the rest.
+    func addTracks(_ trackIds: [Int64], toPlaylist playlistId: Int64) async {
+        for trackId in trackIds {
+            _ = try? await repository.addTrack(trackId: trackId, toPlaylist: playlistId)
+        }
+        noteChange()
     }
 
     /// Removes a track from a playlist.
     func removeTrack(_ trackId: Int64, fromPlaylist playlistId: Int64) async throws {
         try await repository.removeTrack(trackId: trackId, fromPlaylist: playlistId)
+        noteChange()
     }
 
     /// Atomically rewrites a playlist's order to `orderedTrackIds`.
@@ -177,5 +213,6 @@ public extension PlaylistViewModel {
 
     func reorderTracks(in playlistId: Int64, orderedTrackIds: [Int64]) async throws {
         try await repository.reorder(playlistId: playlistId, orderedTrackIds: orderedTrackIds)
+        noteChange()
     }
 }

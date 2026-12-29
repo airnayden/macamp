@@ -37,7 +37,7 @@ struct DownloadsRowThumbnail: View {
     /// The slot's side length. Square, because YouTube poster frames are not — the
     /// image is filled and clipped rather than letterboxed, so every row's leading
     /// edge lines up regardless of the source's aspect ratio.
-    static let side: CGFloat = 32
+    static let side: CGFloat = 36
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
@@ -47,7 +47,7 @@ struct DownloadsRowThumbnail: View {
     var body: some View {
         content
             .frame(width: Self.side, height: Self.side)
-            .clipShape(RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             .accessibilityHidden(true)
             .task(id: url) { await load() }
     }
@@ -65,10 +65,10 @@ struct DownloadsRowThumbnail: View {
 
     private var placeholder: some View {
         ZStack {
-            tokens.colors.surfaceRaised.resolve(scheme)
+            tokens.hifi.panel.resolve(scheme).opacity(0.8)
             Image(systemName: "play.rectangle")
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                .font(.system(size: 13))
+                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme).opacity(0.8))
         }
     }
 

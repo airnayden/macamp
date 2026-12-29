@@ -85,6 +85,10 @@ public final class ListeningStatsViewModel {
     /// ``resolvedTopTrack(_:in:)`` rather than directly.
     public private(set) var topTrackResolution: [ListeningWindowKind: [String: ProfileScopedTrack]] = [:]
 
+    /// Which parts of a most-played song are replayed, by track id. Holds only songs of
+    /// ``topTrackResolution`` that were heard often enough to have a shape.
+    public private(set) var replayCurves: [Int64: [Float]] = [:]
+
     /// `true` while ``load(profileId:)`` is in flight.
     public private(set) var isLoading = false
 
@@ -176,6 +180,7 @@ public final class ListeningStatsViewModel {
         recentPlays = snapshot.recentPlays
         replayedRows = snapshot.replayedRows
         topTrackResolution = snapshot.topTrackResolution
+        replayCurves = snapshot.replayCurves
         isLoading = false
     }
 
@@ -195,6 +200,7 @@ struct LoadedStats {
     var recentPlays: [RecentPlay] = []
     var replayedRows: [ReplayedRow] = []
     var topTrackResolution: [ListeningWindowKind: [String: ProfileScopedTrack]] = [:]
+    var replayCurves: [Int64: [Float]] = [:]
 }
 
 private extension ListeningStatsViewModel {
@@ -213,7 +219,8 @@ private extension ListeningStatsViewModel {
         let recentPage = try await recentResult
         let recentEvents = recentPage.items
 
-        let replayCandidates = try await Self.rankedReplayCandidates(heat: heat, profileId: profileId)
+        let heatmaps = try await Self.replayCandidates(heat: heat, profileId: profileId)
+        let replayCandidates = Self.ranked(heatmaps)
         let perWindowTop = try await Self.topTracksPerWindow(
             events: eventsRepository,
             profileId: profileId,
@@ -232,7 +239,8 @@ private extension ListeningStatsViewModel {
             digest: digest,
             recentPlays: recentEvents.map { RecentPlay(event: $0, resolved: $0.trackId.flatMap { resolved[$0] }) },
             replayedRows: Self.makeReplayedRows(replayCandidates, resolved: resolved),
-            topTrackResolution: Self.makeWindowResolution(perWindowTop, resolved: resolved)
+            topTrackResolution: Self.makeWindowResolution(perWindowTop, resolved: resolved),
+            replayCurves: Self.replayCurves(heatmaps, of: Set(perWindowTop.values.joined().map(\.trackId)))
         )
     }
 

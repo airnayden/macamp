@@ -30,7 +30,7 @@ enum PlaylistImportFlow {
                 onFailure()
                 return
             }
-            try? await environment.playlists.loadInitialPlaylists()
+            environment.playlists.noteChange()
         }
     }
 

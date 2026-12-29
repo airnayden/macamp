@@ -2,6 +2,7 @@
 // pre-scheduling, availability skipping and snapshot/restore behaviour, all
 // driven through the file-free ``SpyPlaybackEngine`` (no real audio).
 import AudioEngine
+import Decoding
 import Foundation
 import Persistence
 @testable import Services
@@ -11,9 +12,10 @@ import Testing
 @Suite(.serialized)
 struct PlaybackCoordinatorTests {
     private func makeCoordinator(
-        seed: UInt64 = 0
+        seed: UInt64 = 0,
+        songLength: TimeInterval = 1
     ) -> (PlaybackCoordinator, SpyPlaybackEngine) {
-        let engine = SpyPlaybackEngine()
+        let engine = SpyPlaybackEngine(decoderProvider: FakeDecoderProvider(duration: songLength))
         let coordinator = PlaybackCoordinator(
             engine: engine,
             randomNumberGenerator: SeededRandomNumberGenerator(seed: seed)
@@ -32,6 +34,31 @@ struct PlaybackCoordinatorTests {
         #expect(coordinator.current?.id == trackA.id)
         #expect(coordinator.state.playback == .playing)
         #expect(engine.loadedURLs == [trackA.url])
+    }
+
+    @Test("a song can start in the middle, and the next one still starts at its beginning")
+    func playFromTime() {
+        let (coordinator, engine) = makeCoordinator(songLength: 60)
+        let trackA = TrackRef.fixture("a")
+        coordinator.play(trackA, from: 42, source: .search)
+        #expect(coordinator.queue.map(\.id) == [trackA.id])
+        #expect(coordinator.state.playback == .playing)
+        #expect(engine.currentTime == 42)
+        coordinator.setQueue([TrackRef.fixture("b")], startingAt: 0)
+        #expect(engine.currentTime == 0)
+    }
+
+    @Test("a song that waits for its preparation starts where it was asked to")
+    func playFromTimeAfterPreLoadHook() async {
+        let (coordinator, engine) = makeCoordinator(songLength: 60)
+        coordinator.preLoadHook = { _ in await Task.yield() }
+        coordinator.play(TrackRef.fixture("a"), from: 42, source: nil)
+        #expect(engine.loadedURLs.isEmpty)
+        for _ in 0 ..< 50 where engine.loadedURLs.isEmpty {
+            await Task.yield()
+        }
+        #expect(coordinator.state.playback == .playing)
+        #expect(engine.currentTime == 42)
     }
 
     @Test("play / pause / toggle drive the engine transport")

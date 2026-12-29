@@ -225,7 +225,7 @@ struct MigrationTests {
         let (appDB, cleanup) = try Self.makeMigratedCopy()
         defer { cleanup() }
         try appDB.writer.read { db in
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
         }
     }
 

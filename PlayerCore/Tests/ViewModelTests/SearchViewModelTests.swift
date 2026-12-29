@@ -59,6 +59,21 @@ struct SearchViewModelTests {
         #expect(model.results.count > firstCount)
     }
 
+    @Test func aListOfEverythingReadsMoreThanAPage() async throws {
+        let database = try seededDatabase()
+        let model = SearchViewModel(repository: TrackRepository(database), debounce: .zero, pageSize: 2)
+        model.search("qu")
+        await pollUntil { model.results.count == 2 }
+
+        model.listsEverything = true
+        await pollUntil { model.results.count > 2 }
+        #expect(model.results.count == 5)
+
+        model.listsEverything = false
+        await pollUntil { model.results.count == 2 }
+        #expect(model.results.count == 2)
+    }
+
     @Test func emptyQueryClearsResults() async throws {
         let database = try seededDatabase()
         let model = SearchViewModel(repository: TrackRepository(database), debounce: .zero)

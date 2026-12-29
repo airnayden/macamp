@@ -22,12 +22,12 @@ enum FavouritesStrings {
     )
     static let emptyTitle = LocalizedStringResource(
         "app.favourites.empty.title",
-        defaultValue: "No Favourites",
+        defaultValue: "No favourites yet",
         comment: "Title shown in the Favourites view when no track is favourited"
     )
     static let emptyMessage = LocalizedStringResource(
         "app.favourites.empty.message",
-        defaultValue: "Tap the heart on any track to add it here.",
+        defaultValue: "Click the heart on a song to keep it here.",
         comment: "Body shown in the Favourites view when no track is favourited"
     )
     static let addedToast = LocalizedStringResource(

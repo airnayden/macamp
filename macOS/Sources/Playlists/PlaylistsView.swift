@@ -1,13 +1,8 @@
-// PlaylistsView — the macOS playlists pane.
+// PlaylistsView — every playlist as a cassette on a shelf. A click opens one, a double-click
+// plays it, and songs can be let go on any of them.
 //
-// A keyset-paginated browser (via the shared ``PlaylistViewModel``) wrapped in a
-// `NavigationStack`: a row pushes a ``PlaylistDetailView``; the toolbar creates a
-// playlist and imports a file; a row's context menu renames, deletes (membership
-// only — the tracks stay in the library), and exports. All file IO runs off the
-// main actor in ``PlaylistImportExportViewModel``; entries that don't resolve to a
-// library track are surfaced in a sheet, never silently dropped. The sheet follows
-// the model's state rather than this view's, so an import started from the
-// main-window toolbar (``PlaylistImportFlow``) reports here too.
+// The report about songs an import could not find is shown from here, whichever button
+// started the import (``PlaylistImportFlow``).
 import DesignSystem
 import Persistence
 import SwiftUI
@@ -16,185 +11,149 @@ import ViewModels
 struct PlaylistsView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    @State private var sheet: PlaylistSheet?
-    @State private var exportRequest: ExportRequest?
+    @State private var question: Question?
+    @State private var times: [Int64: Double] = [:]
     @State private var importFailed = false
-    @State private var selectedPlaylist: PlaylistRecord?
+
+    private static let columns = [GridItem(.adaptive(minimum: 200, maximum: 280), spacing: 26, alignment: .top)]
 
     var body: some View {
-        Group {
-            if let selectedPlaylist {
-                PlaylistDetailView(playlist: selectedPlaylist, onBack: { self.selectedPlaylist = nil })
-            } else {
-                content
-            }
+        VStack(spacing: 0) {
+            header
+            content
         }
-        .accessibilityIdentifier("playlists.view")
-        .sheet(item: $sheet, content: sheetContent)
-        .sheet(item: $exportRequest, content: exportSheet)
-        .sheet(isPresented: showsUnresolved, content: unresolvedSheet)
+        .sheet(item: $question, content: sheet)
+        .sheet(isPresented: showsUnresolved) {
+            PlaylistUnresolvedSheet()
+                .environment(environment)
+                .designTokens(tokens)
+        }
         .alert(Text(MacAMPStrings.playlistImportFailedTitle), isPresented: $importFailed) {
             Button(role: .cancel) {} label: { Text(MacAMPStrings.playlistImportDone) }
         } message: {
             Text(MacAMPStrings.playlistImportFailed)
         }
-        .task {
-            if model.playlists.isEmpty {
-                try? await model.loadInitialPlaylists()
+        .alert(Text(MacAMPStrings.sidebarDeletePlaylist), isPresented: asksToDelete) {
+            Button(String(localized: MacAMPStrings.sidebarDeletePlaylist), role: .destructive, action: delete)
+        } message: {
+            if case let .delete(playlist) = question { Text(verbatim: "\"\(playlist.name)\"") }
+        }
+        .task(id: environment.playlists.revision) { await loadTimes() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("playlists.view")
+    }
+
+    private var header: some View {
+        ScreenHeader(
+            title: String(localized: LibrarySection.playlists.label),
+            detail: playlists.isEmpty || environment.playlists.hasMorePlaylists
+                ? nil
+                : PlaylistPageStrings.count(playlists.count)
+        ) {
+            EmptyView()
+        } buttons: {
+            HeaderButton(icon: "square.and.arrow.down", title: MacAMPStrings.playlistImport) {
+                PlaylistImportFlow.start(in: environment) { importFailed = true }
             }
+            HeaderButton(icon: "plus", title: MacAMPStrings.playlistsNew) { question = .create }
+                .accessibilityIdentifier("playlists.new")
+            RightPanelButton()
         }
     }
-}
 
-// MARK: - Sheet routing
-
-private enum PlaylistSheet: Identifiable {
-    case create
-    case rename(PlaylistRecord)
-
-    var id: String {
-        switch self {
-        case .create: "create"
-        case let .rename(playlist): "rename-\(playlist.id ?? 0)"
-        }
-    }
-}
-
-// MARK: - Content
-
-private extension PlaylistsView {
-    struct ExportRequest: Identifiable {
-        let id: Int64
-        let name: String
-    }
-
-    var model: PlaylistViewModel {
-        environment.playlists
+    private var playlists: [PlaylistWithTrackCount] {
+        environment.playlists.playlists
     }
 
     @ViewBuilder
-    var content: some View {
-        if model.playlists.isEmpty {
-            if model.isLoadingPlaylists {
-                StateView.loading()
-            } else {
-                StateView(
-                    systemImage: "music.note.list",
-                    title: MacAMPStrings.playlistsEmptyTitle,
-                    message: MacAMPStrings.playlistsEmptyMessage,
-                    action: StateView.Action(title: MacAMPStrings.playlistsNew, systemImage: "plus") {
-                        sheet = .create
+    private var content: some View {
+        if !playlists.isEmpty {
+            ScrollView {
+                LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 30) {
+                    ForEach(playlists, id: \.playlist.id) { item in
+                        PlaylistTile(
+                            item: item,
+                            seconds: item.playlist.id.flatMap { times[$0] } ?? 0,
+                            ask: { question = $0 }
+                        )
                     }
-                )
+                    if environment.playlists.hasMorePlaylists {
+                        Color.clear
+                            .frame(height: 1)
+                            .task(id: playlists.count) { try? await environment.playlists.loadMorePlaylists() }
+                    }
+                }
+                .padding(.horizontal, ScreenMetrics.inset + 12)
+                .padding(.top, 10)
+                .padding(.bottom, 30)
             }
+        } else if environment.playlists.isLoadingPlaylists {
+            LoadingScreen()
         } else {
-            List {
-                ForEach(model.playlists, id: \.playlist.id) { item in
-                    Button { selectedPlaylist = item.playlist } label: { row(item) }
-                        .buttonStyle(.plain)
-                        .pointingHandCursor()
-                        .onAppear { paginate(item) }
-                        .contextMenu { rowMenu(item.playlist) }
+            EmptyScreen(
+                icon: LibrarySection.playlists.systemImage,
+                title: MacAMPStrings.playlistsEmptyTitle,
+                message: MacAMPStrings.playlistsEmptyMessage
+            ) {
+                HeaderButton(icon: "plus", title: MacAMPStrings.playlistsNew, tone: .primary) { question = .create }
+            }
+        }
+    }
+
+    private func loadTimes() async {
+        let profile = TrackRowActions(environment: environment).activeProfileId
+        let found = try? await PlaylistRepository(environment.database).playingTimes(profileId: profile)
+        guard !Task.isCancelled, let found else { return }
+        times = found
+    }
+
+    // MARK: Questions
+
+    enum Question: Identifiable {
+        case create
+        case rename(PlaylistRecord)
+        case export(PlaylistRecord)
+        case delete(PlaylistRecord)
+
+        var id: String {
+            switch self {
+            case .create: "create"
+            case let .rename(playlist): "rename.\(playlist.id ?? 0)"
+            case let .export(playlist): "export.\(playlist.id ?? 0)"
+            case let .delete(playlist): "delete.\(playlist.id ?? 0)"
+            }
+        }
+    }
+
+    private func sheet(_ question: Question) -> some View {
+        Group {
+            switch question {
+            case .create:
+                PlaylistNameSheet(title: MacAMPStrings.playlistsNew, confirmLabel: MacAMPStrings.playlistsCreate) {
+                    let name = $0
+                    Task { try? await environment.playlists.createPlaylist(named: name) }
                 }
-            }
-            .scrollContentBackground(.hidden)
-            .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        }
-    }
-
-    @ToolbarContentBuilder
-    var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button { sheet = .create } label: {
-                Label { Text(MacAMPStrings.playlistsNew) } icon: { Image(systemName: "plus") }
-            }
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button(action: startImport) {
-                Label {
-                    Text(MacAMPStrings.playlistImport)
-                } icon: {
-                    Image(systemName: "square.and.arrow.down")
+            case let .rename(playlist):
+                PlaylistNameSheet(
+                    title: MacAMPStrings.playlistsRename,
+                    confirmLabel: MacAMPStrings.playlistsSave,
+                    initialName: playlist.name
+                ) {
+                    let name = $0
+                    Task { try? await environment.playlists.renamePlaylist(playlist, to: name) }
                 }
+            case let .export(playlist):
+                PlaylistExportSheet(playlistId: playlist.id ?? 0, playlistName: playlist.name)
+            case .delete:
+                EmptyView()
             }
         }
+        .environment(environment)
+        .designTokens(tokens)
     }
 
-    func row(_ item: PlaylistWithTrackCount) -> some View {
-        HStack(spacing: tokens.spacing.medium) {
-            Image(systemName: "music.note.list")
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-                .accessibilityHidden(true)
-            Text(verbatim: item.playlist.name)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .lineLimit(1)
-            Spacer(minLength: tokens.spacing.small)
-            Text(verbatim: "\(item.trackCount)")
-                .font(tokens.typography.timecode.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
-        .padding(.vertical, tokens.spacing.xxSmall)
-    }
-}
-
-// MARK: - Row context menu + sheets
-
-private extension PlaylistsView {
-    @ViewBuilder
-    func rowMenu(_ playlist: PlaylistRecord) -> some View {
-        Button { sheet = .rename(playlist) } label: {
-            Label { Text(MacAMPStrings.playlistsRename) } icon: { Image(systemName: "pencil") }
-        }
-        exportMenuItem(playlist)
-        Divider()
-        Button(role: .destructive) { delete(playlist) } label: {
-            Label { Text(MacAMPStrings.playlistsDelete) } icon: { Image(systemName: "trash") }
-        }
-    }
-
-    @ViewBuilder
-    func exportMenuItem(_ playlist: PlaylistRecord) -> some View {
-        if let identifier = playlist.id {
-            Button {
-                exportRequest = ExportRequest(id: identifier, name: playlist.name)
-            } label: {
-                Label {
-                    Text(MacAMPStrings.playlistExport)
-                } icon: {
-                    Image(systemName: "square.and.arrow.up")
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    func sheetContent(_ route: PlaylistSheet) -> some View {
-        switch route {
-        case .create:
-            PlaylistNameSheet(title: MacAMPStrings.playlistsNew, confirmLabel: MacAMPStrings.playlistsCreate) {
-                create(named: $0)
-            }
-            .designTokens(tokens)
-        case let .rename(playlist):
-            PlaylistNameSheet(
-                title: MacAMPStrings.playlistsRename,
-                confirmLabel: MacAMPStrings.playlistsSave,
-                initialName: playlist.name
-            ) { rename(playlist, to: $0) }
-                .designTokens(tokens)
-        }
-    }
-
-    func exportSheet(_ request: ExportRequest) -> some View {
-        PlaylistExportSheet(playlistId: request.id, playlistName: request.name)
-            .environment(environment)
-            .designTokens(tokens)
-    }
-
-    /// Up while the latest import has unresolved entries; dismissing forgets them.
-    var showsUnresolved: Binding<Bool> {
+    /// Up while the latest import has songs it could not find; dismissing forgets them.
+    private var showsUnresolved: Binding<Bool> {
         let importer = environment.playlistImportExport
         return Binding(
             get: { !importer.unresolved.isEmpty },
@@ -202,50 +161,154 @@ private extension PlaylistsView {
         )
     }
 
-    func unresolvedSheet() -> some View {
-        PlaylistUnresolvedSheet()
-            .environment(environment)
-            .designTokens(tokens)
+    private var asksToDelete: Binding<Bool> {
+        Binding(
+            get: { if case .delete = question { true } else { false } },
+            set: { if !$0 { question = nil } }
+        )
+    }
+
+    private func delete() {
+        guard case let .delete(playlist) = question, let id = playlist.id else { return }
+        question = nil
+        Task {
+            guard await (try? environment.playlists.deletePlaylist(id: id)) == true else { return }
+            environment.toast.show(
+                text: String(localized: MacAMPStrings.playlistDeletedToast) + " \"\(playlist.name)\""
+            )
+        }
     }
 }
 
-// MARK: - Data operations
+/// One cassette on the shelf.
+private struct PlaylistTile: View {
+    let item: PlaylistWithTrackCount
+    let seconds: Double
+    let ask: (PlaylistsView.Question) -> Void
 
-private extension PlaylistsView {
-    func startImport() {
-        PlaylistImportFlow.start(in: environment) { importFailed = true }
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(NavigationModel.self) private var nav
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+    @State private var isHovered = false
+    @State private var isTargeted = false
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                cassette
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: item.playlist.name)
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle((isLive ? tokens.hifi.gold : tokens.hifi.text).resolve(scheme))
+                    Text(verbatim: summary)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                }
+                .captionShade(scheme)
+                .padding(.top, 11)
+            }
+            .lineLimit(1)
+            .onArtwork(scheme)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { play() })
+        .overlay(alignment: .topTrailing) { if isHovered || isLive { playButton } }
+        .onHover { isHovered = $0 }
+        .pointingHandCursor()
+        .dropDestination(for: SongDrag.self) { songs, _ in
+            environment.receive(songs, on: .playlist(item.playlist))
+        } isTargeted: { isTargeted = $0 }
+        .contextMenu { menu }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text(MacAMPStrings.menuPlay), play)
+        .accessibilityIdentifier("playlists.tile.\(item.playlist.id ?? 0)")
     }
 
-    func create(named name: String) {
-        Task {
-            _ = try? await model.createPlaylist(named: name)
-            try? await model.loadInitialPlaylists()
+    private var cassette: some View {
+        CassetteView(
+            face: CassetteFace(
+                title: item.playlist.name,
+                detail: item.playlist.tapeMinutes.map(PlaylistPageStrings.type) ?? "",
+                label: .label(forPlaylist: item.playlist.id)
+            ),
+            side: .front,
+            played: 0,
+            tapeID: DeckModel.tapeID(ofPlaylist: item.playlist.id ?? 0),
+            isTurning: isLive && environment.player.isPlaying
+        )
+        .aspectRatio(CassetteFace.size.width / CassetteFace.size.height, contentMode: .fit)
+        .overlay {
+            if isTargeted {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(tokens.hifi.gold.resolve(scheme), lineWidth: 2.5)
+                    .padding(-3)
+            }
+        }
+        .shadow(color: .black.opacity(scheme == .dark ? 0.55 : 0.25), radius: 10, y: 6)
+    }
+
+    private var playButton: some View {
+        let isPlaying = isLive && environment.player.isPlaying
+        return Button(action: play) {
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(tokens.hifi.onPrimary.resolve(scheme))
+                .frame(width: 38, height: 38)
+                .background(tokens.hifi.primary.resolve(scheme), in: Circle())
+                .shadow(color: .black.opacity(0.45), radius: 5, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(item.trackCount == 0)
+        .padding(9)
+        .help(Text(isPlaying ? MacAMPStrings.helpPause : MacAMPStrings.menuPlay))
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var menu: some View {
+        Button { actions.play(item.playlist) } label: {
+            Label { Text(MacAMPStrings.menuPlay) } icon: { Image(systemName: "play.fill") }
+        }
+        .disabled(item.trackCount == 0)
+        Button { actions.play(item.playlist, shuffled: true) } label: {
+            Label { Text(MacAMPStrings.playlistShuffle) } icon: { Image(systemName: "shuffle") }
+        }
+        .disabled(item.trackCount == 0)
+        Divider()
+        Button { ask(.rename(item.playlist)) } label: {
+            Label { Text(MacAMPStrings.playlistsRename) } icon: { Image(systemName: "pencil") }
+        }
+        PlaylistOrganizeMenu(playlist: item.playlist)
+        Button { ask(.export(item.playlist)) } label: {
+            Label { Text(MacAMPStrings.playlistExport) } icon: { Image(systemName: "square.and.arrow.up") }
+        }
+        Divider()
+        Button(role: .destructive) { ask(.delete(item.playlist)) } label: {
+            Label { Text(MacAMPStrings.playlistsDelete) } icon: { Image(systemName: "trash") }
         }
     }
 
-    func rename(_ playlist: PlaylistRecord, to name: String) {
-        Task {
-            try? await model.renamePlaylist(playlist, to: name)
-            try? await model.loadInitialPlaylists()
-        }
+    private var actions: PlaylistActions {
+        PlaylistActions(environment: environment)
     }
 
-    func delete(_ playlist: PlaylistRecord) {
-        guard let playlistId = playlist.id else { return }
-        Task {
-            _ = try? await model.deletePlaylist(id: playlistId)
-            try? await model.loadInitialPlaylists()
-        }
+    private var isLive: Bool {
+        actions.isPlaying(item.playlist.id)
     }
 
-    func paginate(_ item: PlaylistWithTrackCount) {
-        guard item.playlist.id == model.playlists.last?.playlist.id else { return }
-        Task { try? await model.loadMorePlaylists() }
+    private var summary: String {
+        SongListStrings.summary(count: item.trackCount, seconds: seconds)
     }
-}
 
-#Preview {
-    PlaylistsView()
-        .environment(AppEnvironment.preview())
-        .designTokens(.standard)
+    private func open() {
+        if let id = item.playlist.id { nav.sidebar = .playlist(id: id) }
+    }
+
+    private func play() {
+        actions.toggle(item.playlist)
+    }
 }

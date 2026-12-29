@@ -1,26 +1,13 @@
-// ProposalApplyPlaylistRefreshTests — a proposal apply refreshes the playlist that
-// is OPEN, and refreshes NOTHING when a different one is.
+// ProposalApplyPlaylistRefreshTests — a proposal of the assistant shows up in the playlist
+// that is open.
 //
-// `ProposalPreviewSheet.performApply` used to reload only the playlist LIST, so a
-// "Reorder by Energy" applied from an open playlist's own toolbar left that
-// playlist's rows in their pre-apply order until the listener navigated away and
-// back. The sheet now also reloads the affected playlist's tracks — but only when it
-// is the one on screen.
+// Applying a proposal used to read only the LIST of playlists again, so an open playlist kept
+// its old order until the listener left it and came back. Now every change to a playlist
+// raises `PlaylistViewModel.revision`, and an open playlist reads itself again when that
+// happens. Each page has a model of its own, so another playlist's songs cannot land in it.
 //
-// THE GUARD IS THE POINT, NOT THE RELOAD. `AppEnvironment` holds ONE shared
-// `PlaylistViewModel` whose single `tracks` array feeds whichever playlist detail is
-// mounted, so an unconditional reload for playlist B while playlist A is open would
-// repaint A with B's rows. The mismatch case below is a hard assertion, not a note.
-//
-// The decision is asserted through the pure helper the call site is one `if let`
-// over, and its CONSEQUENCE through a real `PlaylistViewModel` over a real in-memory
-// `PlaylistRepository` — so "the wrong playlist's rows never land" is observed on the
-// array the detail view actually reads, not asserted about a spy.
-//
-// A real repository rather than `PlayerCoreTestSupport`'s fake: `macampMacTests` does
-// not expose that product, and the two existing local doubles in this target
-// (`RecordingPlaybackController`, `HygieneDetailFixtures`) record that convention.
-// Here an in-memory `AppDatabase` costs less than a hand-rolled conformer would.
+// A real repository rather than `PlayerCoreTestSupport`'s fake: `macampMacTests` does not
+// expose that product.
 import Foundation
 import GRDB
 @testable import MacAMP
@@ -32,99 +19,51 @@ import ViewModels
 @Suite("Proposal apply playlist refresh")
 @MainActor
 struct ProposalApplyPlaylistRefreshTests {
-    @Test("an organize on the OPEN playlist names that playlist for a track reload")
-    func organizeOnTheOpenPlaylistNamesIt() throws {
+    @Test("a change made elsewhere raises the revision an open playlist watches")
+    func aChangeRaisesTheRevision() throws {
         let fixture = try ProposalRefreshFixture()
-
-        let target = ProposalPreviewSheet.playlistNeedingTrackReload(
-            after: Self.organizeProposal(playlistId: fixture.openPlaylistId),
-            openDestination: .playlist(id: fixture.openPlaylistId)
+        let playlists = PlaylistViewModel(
+            repository: fixture.repository,
+            activeProfileId: ProfileRecord.guestID
         )
+        let before = playlists.revision
 
-        #expect(target == fixture.openPlaylistId)
+        playlists.noteChange()
+
+        #expect(playlists.revision > before)
     }
 
-    @Test("an organize on a DIFFERENT playlist names none")
-    func organizeOnAnotherPlaylistNamesNone() throws {
+    @Test("the sheet says that something changed, and the page listens")
+    func theSheetAndThePageAreConnected() throws {
+        #expect(try Source.text("macOS/Sources/Assistant/ProposalPreviewSheet.swift")
+            .contains("environment.playlists.noteChange()"))
+        #expect(try Source.text("macOS/Sources/Playlists/PlaylistPage.swift")
+            .contains("playlists: environment.playlists.revision"))
+    }
+
+    @Test("reading again brings the open playlist's new order")
+    func readingAgainBringsTheNewOrder() async throws {
         let fixture = try ProposalRefreshFixture()
-
-        let target = ProposalPreviewSheet.playlistNeedingTrackReload(
-            after: Self.organizeProposal(playlistId: fixture.otherPlaylistId),
-            openDestination: .playlist(id: fixture.openPlaylistId)
-        )
-
-        #expect(target == nil)
-    }
-
-    @Test("applying from the assistant pane names none")
-    func applyingFromTheAssistantPaneNamesNone() throws {
-        let fixture = try ProposalRefreshFixture()
-
-        let target = ProposalPreviewSheet.playlistNeedingTrackReload(
-            after: Self.organizeProposal(playlistId: fixture.openPlaylistId),
-            openDestination: .fixed(.assistant)
-        )
-
-        #expect(target == nil)
-    }
-
-    @Test("only an organize rewrites an existing playlist's membership")
-    func onlyOrganizeRewritesMembership() {
-        let organize = AIProposal.Kind.organize(playlistId: 7, diff: Self.diff)
-
-        #expect(ProposalPreviewSheet.rewrittenPlaylistId(in: organize) == 7)
-        #expect(ProposalPreviewSheet.rewrittenPlaylistId(in: .rename(playlistId: 7, name: "Renamed")) == nil)
-        #expect(ProposalPreviewSheet.rewrittenPlaylistId(in: .tagChangeSet(patches: [])) == nil)
-        #expect(ProposalPreviewSheet.rewrittenPlaylistId(in: .createPlaylist(
-            CreatePlaylistRequest(draft: .empty(), name: "New")
-        )) == nil)
-    }
-
-    @Test("the named reload really repaints the open playlist's rows")
-    func theNamedReloadRepaintsTheOpenPlaylist() async throws {
-        let fixture = try ProposalRefreshFixture()
-        let playlists = fixture.viewModel()
-        try await playlists.loadInitialTracks(in: fixture.openPlaylistId)
-        #expect(playlists.tracks.compactMap(\.track.id) == [1, 2])
+        let page = try fixture.page(of: fixture.openPlaylistId)
+        await page.load()
+        #expect(page.entries.map(\.trackId) == [1, 2])
 
         try fixture.reorder(playlistId: fixture.openPlaylistId, to: [2, 1])
-        let target = try #require(ProposalPreviewSheet.playlistNeedingTrackReload(
-            after: Self.organizeProposal(playlistId: fixture.openPlaylistId),
-            openDestination: .playlist(id: fixture.openPlaylistId)
-        ))
-        try await playlists.loadInitialTracks(in: target)
+        await page.load()
 
-        #expect(playlists.tracks.compactMap(\.track.id) == [2, 1])
+        #expect(page.entries.map(\.trackId) == [2, 1])
     }
 
-    @Test("a different playlist's apply never repaints the open playlist's rows")
-    func anotherPlaylistsApplyLeavesTheOpenRowsAlone() async throws {
+    @Test("another playlist's change leaves the open one's songs alone")
+    func anotherPlaylistsChangeLeavesTheOpenOneAlone() async throws {
         let fixture = try ProposalRefreshFixture()
-        let playlists = fixture.viewModel()
-        try await playlists.loadInitialTracks(in: fixture.openPlaylistId)
+        let page = try fixture.page(of: fixture.openPlaylistId)
+        await page.load()
 
         try fixture.reorder(playlistId: fixture.otherPlaylistId, to: [4, 3])
-        let target = ProposalPreviewSheet.playlistNeedingTrackReload(
-            after: Self.organizeProposal(playlistId: fixture.otherPlaylistId),
-            openDestination: .playlist(id: fixture.openPlaylistId)
-        )
-        #expect(target == nil)
-        if let target {
-            try await playlists.loadInitialTracks(in: target)
-        }
+        await page.load()
 
-        #expect(playlists.tracks.compactMap(\.track.id) == [1, 2])
-    }
-
-    // MARK: Proposal fixtures
-
-    private static let diff = PlaylistOrganizeDiff(currentTrackIds: [1, 2], proposedTrackIds: [2, 1])
-
-    private static func organizeProposal(playlistId: Int64) -> AIProposal {
-        AIProposal(
-            profileId: ProfileRecord.guestID,
-            kind: .organize(playlistId: playlistId, diff: diff)
-        )
+        #expect(page.entries.map(\.trackId) == [1, 2])
     }
 }
 
@@ -132,8 +71,8 @@ struct ProposalApplyPlaylistRefreshTests {
 
 /// Two Guest playlists over four tracks: "Open" holds tracks 1–2, "Other" holds 3–4.
 ///
-/// Distinct memberships are what makes the mismatch case observable — a reload of the
-/// wrong playlist would put `[3, 4]` where `[1, 2]` belongs.
+/// Distinct memberships are what makes a mix-up observable: it would put `[3, 4]` where
+/// `[1, 2]` belongs.
 private struct ProposalRefreshFixture {
     let database: AppDatabase
     let repository: PlaylistRepository
@@ -161,8 +100,13 @@ private struct ProposalRefreshFixture {
     }
 
     @MainActor
-    func viewModel() -> PlaylistViewModel {
-        PlaylistViewModel(repository: repository, activeProfileId: ProfileRecord.guestID)
+    func page(of playlistId: Int64) throws -> PlaylistTapeModel {
+        let playlist = try database.writer.read { try PlaylistRecord.fetchOne($0, key: playlistId) }
+        return try PlaylistTapeModel(
+            playlist: #require(playlist),
+            playlists: repository,
+            tracks: TrackRepository(database)
+        )
     }
 
     /// Stands in for what an applied `.organize` writes: one transactional rewrite.

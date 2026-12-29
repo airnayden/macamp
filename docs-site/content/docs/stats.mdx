@@ -44,7 +44,7 @@ The overlay appears in three places:
 
 - The **player bar** — a gold bar under the wave marks the part you play most. It is always visible, so you can find that part without hovering.
 - The **menu-bar mini player** — the curve, revealed on hover or drag.
-- The **Stats tab** in the right panel — a fixed-height replay map that stays visible whenever the Stats tab is open and the current track has enough history.
+- **About this song** in the right panel — the curve under **Parts you replay**, always visible once the current track has enough history.
 
 All three surfaces need a little corroboration before they show anything: either three completed listen passes, or a single passage you've actually heard three or more times. So one long sitting spent rewinding to the same chorus is enough — but a track you've simply played through once or twice won't display a curve yet.
 
@@ -90,36 +90,30 @@ If the archive includes settings and EQ presets, MacAMP asks whether to apply th
 
 ## Where to see your stats
 
-### Stats dashboard
+### Your listening
 
-Select **Stats** in the sidebar to open the listening dashboard. At the top, a segmented period filter lets you choose between **Last 7 Days**, **Last 30 Days**, **Last 12 Months**, and **All Time**. Switching the filter costs no database work — the page loads all windows at once, so the switch is instant.
+Click **Your listening** in the sidebar.
 
-![Stats dashboard with Listening Insights, overview cards and the listening clock](/assets/mac-stats.png)
+![Your listening with the busiest hours, the busiest days and the most played songs](/assets/mac-stats.png)
 
-When you pick **All Time**, a caption appears below the filter explaining that per-track and time-of-day detail (the listening clock and top tracks) covers the most recent 24 months of raw events, while artist and genre totals are permanent. This matches the two-tier retention described in [How long stats are kept](#how-long-stats-are-kept).
+Choose the period at the top: **7 days**, **30 days**, **12 months** or **All time**. These parts follow it:
 
-The dashboard is split into two groups:
+- **The panel at the top** — when you listen most, how many plays there were, for how long, how many songs you heard to the end and how many you skipped. The lit columns count the plays by hour and by day of the week; point at one to read it. If you use [Intelligence](./intelligence), a few sentences sum the period up. They are written once, and again when you click the arrow beside them.
+- **Most played songs**, with the parts you replay drawn beside each.
+- **Most played artists** and **Most played genres**. Click an artist to open their page.
 
-**Group 1 — the selected period.** Everything here answers "in the last N days":
+Over **All time**, a note says from which month on MacAMP knows single songs and hours. Artists and genres are counted from the start. This matches [How long stats are kept](#how-long-stats-are-kept).
 
-- **Overview cards** — four at-a-glance figures: Plays, Listening Time, Completion rate, and Skip Rate.
-- **Listening Clock** — hour-of-day and day-of-week bar charts showing when you listen most, with a "Most active: morning/afternoon/evening/night" caption.
-- **Top section** — a Tracks / Artists / Genres sub-picker. Top Tracks shows your most-played tracks for the window; Top Artists and Top Genres draw on both raw events and permanent rollups, so they reflect your full history even on All Time.
+At the bottom, **All time** ignores the period. It holds three lists:
 
-**Group 2 — All Time & History.** These figures ignore the period filter entirely:
+- **Recently played** — your last 50 plays, when they were, how long you listened, and a mark for the ones you skipped.
+- **Most replayed** — songs ranked by how much of them you keep going back to, not just by how often you played them. A song needs three full listens, or one passage you've heard three or more times.
+- **Most played** — the counters of your library. They include plays from before MacAMP kept a detailed history.
 
-- **Most Replayed** — tracks ranked by replay affinity: how much of each song you keep going back to, not just how many times you've played it. Each row shows the track title, artist, full-listen count, affinity percentage, and a mini replay curve that matches the shape you see on the scrubber. The section only appears for tracks with three full listens, or with one passage you've heard three or more times.
-- **Recent Plays** — your last 50 plays, newest first, with relative timestamps, listened duration, and a skip badge for plays you cut short.
-- **Lifetime Most Played** — your all-time play-count ranking, drawn from the library's per-profile counters.
+**Playing from your history.** Double-click a song to play it, or right-click it for the usual menu. A song you deleted or moved out of your library folders keeps its place and its numbers. It is dimmed and can't be played until you add it back.
 
-**Playing from your history.** Double-click any row in the Top Tracks, Most Replayed, or Recent Plays sections to start playback — but only for rows whose track is still in your library. A track you've deleted or moved out of your library folders keeps its stats and stays visible in the list; it just can't be played until you add it back. Rows for missing tracks appear de-emphasised and have no hand cursor or context menu.
+### About this song
 
-### Right-panel Stats tab
+**About this song** in the right panel shows the same for the song that is playing: how often you played it, how often you heard it to the end or skipped it, when you first and last played it, how long you listened in total, and **Parts you replay**.
 
-The **Stats** tab in the right panel shows numbers for the track that's playing right now, not your whole library. It has three blocks:
-
-![Right panel Stats tab with play counts, history and the replay map](/assets/mac-right-panel-stats.png)
-
-- **Now Playing** — the track's lifetime play count and full-listen count, drawn from your per-profile counters.
-- **History** — shown only when MacAMP has recorded play events for this track (requires at least one play since the v15 stats log was introduced). Rows: Last played (relative), First played (calendar date), Time listened (total), and Skips.
-- **Replay Map** — the same heatmap curve the scrubber shows, at panel scale. Appears after three full listen passes, or once one passage has been heard three or more times.
+![Right panel with the listening history of the playing song](/assets/mac-right-panel-stats.png)

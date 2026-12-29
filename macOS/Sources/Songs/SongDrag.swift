@@ -1,4 +1,4 @@
-// SongDrag — a song on its way from a list to a playlist, the favourites or the queue.
+// SongDrag — a song or an album on its way to a playlist, the favourites or the queue.
 //
 // Songs carry a type of their own rather than their file. The window takes dropped files
 // as "add these to the library", and a song that is already in the library must not land
@@ -16,7 +16,9 @@ extension UTType {
 }
 
 struct SongDrag: Codable, Transferable {
-    let trackId: Int64
+    var trackId: Int64?
+    /// A whole album. Its songs are looked up where it is let go.
+    var albumId: Int64?
 
     static var transferRepresentation: some TransferRepresentation {
         CodableRepresentation(contentType: .macAMPSong)
@@ -25,9 +27,12 @@ struct SongDrag: Codable, Transferable {
     /// One song of a drag. The list itself gathers the providers of every selected row,
     /// so dragging one of five selected songs brings all five.
     static func provider(for track: TrackRecord) -> NSItemProvider? {
-        guard let id = track.id else { return nil }
+        track.id.map { SongDrag(trackId: $0).provider }
+    }
+
+    var provider: NSItemProvider {
         let provider = NSItemProvider()
-        provider.register(SongDrag(trackId: id))
+        provider.register(self)
         return provider
     }
 }
@@ -43,18 +48,31 @@ enum SongDropTarget: Equatable {
 extension AppEnvironment {
     /// Puts dropped songs where they were let go. `false` when there was nothing to do.
     func receive(_ songs: [SongDrag], on target: SongDropTarget) -> Bool {
-        var seen: Set<Int64> = []
-        let ids = songs.map(\.trackId).filter { seen.insert($0).inserted }
-        guard !ids.isEmpty else { return false }
-        let actions = TrackRowActions(environment: self)
-        switch target {
-        case let .playlist(playlist):
-            actions.addTracks(ids, toPlaylist: playlist)
-        case .favourites:
-            actions.addFavourites(ids)
-        case .queue:
-            Task { await actions.enqueue(ids: ids) }
+        guard songs.contains(where: { $0.trackId != nil || $0.albumId != nil }) else { return false }
+        Task {
+            let ids = await trackIds(of: songs)
+            guard !ids.isEmpty else { return }
+            let actions = TrackRowActions(environment: self)
+            switch target {
+            case let .playlist(playlist): actions.addTracks(ids, toPlaylist: playlist)
+            case .favourites: actions.addFavourites(ids)
+            case .queue: await actions.enqueue(ids: ids)
+            }
         }
         return true
+    }
+
+    /// Every song once, in the order they were picked up.
+    private func trackIds(of drags: [SongDrag]) async -> [Int64] {
+        var seen: Set<Int64> = []
+        var ids: [Int64] = []
+        for drag in drags {
+            var found = [drag.trackId].compactMap(\.self)
+            if let album = drag.albumId {
+                found += await AlbumActions(environment: self).songs(of: album).compactMap(\.id)
+            }
+            ids += found.filter { seen.insert($0).inserted }
+        }
+        return ids
     }
 }

@@ -146,6 +146,8 @@ public struct SFBDecoderProvider: DecoderProviding {
         }
         let startFrame = max(frameRange.lowerBound, 0)
         do {
+            // Opening the region jumps to its start.
+            if startFrame > 0 { try backed.sfbBackend.readFirstFrame() }
             let region = try AudioRegionDecoder(
                 decoder: backed.sfbBackend,
                 startFrame: startFrame,
@@ -269,11 +271,24 @@ final class SFBDecoderAdapter: PCMDecoding, SFBBackedDecoding {
     @discardableResult
     func seek(toFrame frame: AVAudioFramePosition) throws -> AVAudioFramePosition {
         do {
+            if backend.position == 0, frame != 0 { try backend.readFirstFrame() }
             try backend.seek(to: frame)
         } catch {
             throw DecodingError.from(error, url: url)
         }
         return backend.position
+    }
+}
+
+private extension SFBAudioEngine.PCMDecoding {
+    /// Makes a decoder that was only just opened fit for a jump.
+    ///
+    /// SFB's FLAC decoder compares every block with the one before it, to notice a file
+    /// whose format changes on the way. Before the first block it has only zeros to compare
+    /// with, so a jump away from the beginning fails, and the decoder is of no use after it.
+    func readFirstFrame() throws {
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: 1) else { return }
+        try decode(into: buffer, length: 1)
     }
 }
 

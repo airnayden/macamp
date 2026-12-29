@@ -121,7 +121,7 @@ struct NowPlayingStateTests {
         nav.showNowPlayingOverlay = true
         nav.openAlbum(4)
         #expect(nav.sidebar == .fixed(.albums))
-        #expect(nav.albumDetail == 4)
+        #expect(nav.pickedAlbum == 4)
         #expect(!nav.showNowPlayingOverlay)
     }
 

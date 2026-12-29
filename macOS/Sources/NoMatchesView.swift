@@ -7,13 +7,8 @@ struct NoMatchesView: View {
     var message: LocalizedStringResource? = MacAMPStrings.filterNoMatchesMessage
 
     var body: some View {
-        StateView(
-            systemImage: "magnifyingglass",
-            title: MacAMPStrings.filterNoMatchesTitle,
-            message: message
-        )
-        .accessibilityIdentifier("library.filter.noMatches")
-        .synthwaveEmptyBackground()
+        EmptyScreen(icon: "magnifyingglass", title: MacAMPStrings.filterNoMatchesTitle, message: message)
+            .accessibilityIdentifier("library.filter.noMatches")
     }
 }
 

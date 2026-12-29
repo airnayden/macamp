@@ -204,7 +204,7 @@ struct CueTrackSchemaTests {
         try AppDatabase.migrator.migrate(queue)
 
         try queue.read { db in
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
             try #expect(Int.fetchOne(db, sql: "SELECT COUNT(*) FROM track") == 0)
             try #expect(db.columns(in: "track").contains { $0.name == "cueStartFrame" })
         }

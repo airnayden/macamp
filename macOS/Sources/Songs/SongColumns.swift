@@ -16,8 +16,9 @@ struct SongColumns: Equatable {
     static let edge: CGFloat = 10
     static let heartWidth: CGFloat = 28
 
-    /// Below this the list keeps only what a song is called and how long it is.
-    static let detailsFrom: CGFloat = 640
+    /// Below this the marks give way to the names, and below the second one the plays do.
+    static let extrasFrom: CGFloat = 640
+    static let playsFrom: CGFloat = 580
 
     let titleWidth: CGFloat
     let albumWidth: CGFloat
@@ -25,8 +26,12 @@ struct SongColumns: Equatable {
     let playsWidth: CGFloat
     let timeWidth: CGFloat
 
-    var showsDetails: Bool {
+    var showsExtras: Bool {
         extrasWidth > 0
+    }
+
+    var showsPlays: Bool {
+        playsWidth > 0
     }
 
     /// Where the title starts, for the heading above it.
@@ -35,11 +40,10 @@ struct SongColumns: Equatable {
     }
 
     init(width: CGFloat) {
-        let details = width >= Self.detailsFrom
-        extrasWidth = details ? 68 : 0
-        playsWidth = details ? 58 : 0
+        extrasWidth = width >= Self.extrasFrom ? 68 : 0
+        playsWidth = width >= Self.playsFrom ? 58 : 0
         timeWidth = 58
-        let columns: CGFloat = details ? 5 : 3
+        let columns: CGFloat = 3 + (extrasWidth > 0 ? 1 : 0) + (playsWidth > 0 ? 1 : 0)
         let fixed = Self.titleLeading + extrasWidth + playsWidth + timeWidth
             + Self.heartWidth + Self.edge + Self.gap * columns
         let free = max(0, width - fixed)

@@ -169,14 +169,14 @@ by SHA-256 — full algorithm in the
 
 | Component | Notes |
 |---|---|
-| [`MacAMPToolbarButton`](Sources/MacAMPToolbarButton.swift) | SF Symbol, accent tint, accentMuted hover fill (0.15 s), help tooltip. |
+| [`HiFiScreenParts`](Sources/HiFiScreenParts.swift) | What the screens are made of: `.hiFiCard()` and `.hiFiCardSlice(isFirst:isLast:)` (one card drawn over several list rows), `SectionHeading`, `CardNote`, `EmptyScreen`, `LoadingScreen`. |
+| [`HeaderButton`, `HeaderFilterField`](Sources/ScreenHeader.swift) | The buttons and the filter field at the top of a screen. A button drops its word when the row gets short. |
+| [`CoverTile`](Sources/Library/CoverTile.swift) | An album (square) or an artist (round) in a grid, with a play button under the pointer. |
+| [`SmallCovers`](Sources/Library/SmallCovers.swift) | The picture of an artist or an album at the start of a row. |
 | [`FavouriteButton`](Sources/FavouriteButton.swift) | Heart filled(accent)/hollow(textTertiary), plain style. |
-| [`MediaGridTile`](Sources/Library/MediaGridTile.swift) | Square art on surfaceRaised, `radii.medium`, 2 pt accent hover border, callout title + caption subtitle (centered, 1 line). |
-| [`PlayShuffleBar`](Sources/PlayShuffleBar.swift) | Capsule Play + Shuffle (accent bg, onAccent text) + inline filter field (capsule, surfaceRaised, max 180). |
-| [`GenreFilterChipBar`](Sources/GenreFilterChipBar.swift) | Thin macOS adapter over the shared `GenreFilterBarView` (PlayerCore `DesignSystem`). Supplies the per-shell environment; the chip layout, selection logic, and "hidden when ≤1 genre" rule live in the shared component. |
+| [`MacAMPToolbarButton`](Sources/MacAMPToolbarButton.swift) | The older toolbar button: SF Symbol, accent tint, accentMuted hover fill (0.15 s), help tooltip. Only on screens that are not redrawn yet. |
 | [`InlineSpectrumView`](Sources/InlineSpectrumView.swift) | 90×36 compact visualizer, 24 bars, 4 modes, neon colors. |
 | [`ToastView`](Sources/ToastView.swift) | Capsule bubble, accent bg / onAccent, top slide+fade, 2.5 s auto-dismiss. |
-| [`SynthwaveEmptyBackground`](Sources/SynthwaveEmptyBackground.swift) | Empty-state backdrop: surface + purple→pink vertical gradient + top-trailing cyan radial (glow 0.26 dark / 0.14 light). Purple follows `tokens.colors.accent`; the pink/cyan neon ends are fixed `AdaptiveColor` stops. |
 
 ---
 
@@ -213,7 +213,7 @@ round buttons, which stand on the sidebar.
 ┌──────────┬────────────────────────────────────┬───────────┐
 │ ● ● ●    │ ScreenHeader: name · line · filter │  Right    │
 │ Sidebar  │ · genre · buttons · panel toggle   │  panel    │
-│ (224)    ├────────────────────────────────────┤  (340)    │
+│ (224)    ├────────────────────────────────────┤  (324)    │
 │          │ content pane                        │ (optional)│
 │ Downloads│                                     │           │
 │ Settings │                                     │           │
@@ -240,7 +240,7 @@ round buttons, which stand on the sidebar.
   the older tenth-strength wallpaper. Lists darken it only behind words, with
   `.wordShade(height:)`; screens still drawn for the faint wallpaper stand on
   `UnpaintedScreenShade`.
-- **Navigation state** ([`NavigationModel.swift`](Sources/NavigationModel.swift)): persisted `sidebar: SidebarDestination`; transient `artistDetail`, `showRightPanel` (default true), `showNowPlayingOverlay`, `sidebarVisibility`, and `floatsSidebar` / `floatsRightPanel` for panes opened over the list.
+- **Navigation state** ([`NavigationModel.swift`](Sources/NavigationModel.swift)): persisted `sidebar: SidebarDestination`; transient `showRightPanel` (default true), `rightPanelTab`, `showNowPlayingOverlay`, `sidebarVisibility`, and `floatsSidebar` / `floatsRightPanel` for panes opened over the list. Going somewhere is a call, not a set of flags: `openAlbum(_:)`, `pickAlbum(_:)`, `openArtist(_:)`, `closeNowPlaying()`, and for the search `openSearch()`, `closeSearch()`, `listFoundSongs()`, `endSearch()` ([`SearchState.swift`](Sources/Search/SearchState.swift)).
 - **Drag-and-drop import:** URL drop shows a gold-bordered overlay + "drop to import" hint (0.15 s easeInOut).
 
 ---
@@ -251,8 +251,8 @@ round buttons, which stand on the sidebar.
 
 A `.sidebar` List with the system's selection and background switched off
 (`BareListStyle`); the rows ([`Sidebar/SidebarRow.swift`](Sources/Sidebar/SidebarRow.swift))
-draw themselves. A **search field** ([`LibrarySearchField.swift`](Sources/LibrarySearchField.swift))
-sits above it, **Downloads** and **Settings** ([`SidebarFoot`](Sources/Sidebar/SidebarFoot.swift))
+draw themselves. **Search everything** ([`SearchOpener`](Sources/Search/SearchOpener.swift)), which
+looks like a field and opens the [search panel](#search-search), sits above it, **Downloads** and **Settings** ([`SidebarFoot`](Sources/Sidebar/SidebarFoot.swift))
 below it, and the list holds these sections in this order:
 
 1. **Library** — Songs (`music.note`), Albums (`square.stack`), Artists (`music.mic`), Favourites (`heart`), **Lyrics** (`text.quote`), **Stats** (`chart.bar`), **Queue** (`list.bullet`). Row order is explicit (`LibrarySection.libraryRowList`), not `allCases`, so an enum declaration change can never silently reorder the sidebar. **Downloads** (`SidebarDestination.fixed(.downloads)`) is a button in the foot: it opens the queue pane and carries the pending download count, absent until the composition root has built the queue.
@@ -270,8 +270,9 @@ Collapsible-section state is keyed by `SidebarSectionID` (`library`, `playlists`
 **Accessibility identifiers** (used by `macampMacUITests` XCUITest smoke suite):
 `sidebar.list` (the List), `sidebar.row.<section>` (each fixed section row; `downloads` is a button),
 `sidebar.rail.*` (the strip of icons), `songs.list`, `song.row`, `songs.sort.<key>`, `songs.selection`,
-`player.bar` (`PlayerBarView`), `albums.view` (`AlbumsGridView`),
-`library.searchField` (`LibrarySearchField`).
+`player.bar` (`PlayerBarView`), `albums.view` (`AlbumsView`), `artists.view`, `artist.page`,
+`playlists.view`, `playlist.page`, `sidebar.search` (opens the search panel),
+`library.searchField` (the field in it).
 
 ### Library browser ([`LibraryBrowserView.swift`](Sources/LibraryBrowserView.swift))
 
@@ -297,31 +298,61 @@ In-view search results arrive ranked and are sorted there. A folder keeps its ow
 **Playing.** A double-click, Play all and Shuffle act on the whole list, up to
 `SongListViewModel.queueLimit`, not on the loaded pages.
 
-Context menu ([`LibraryBrowserMenus.swift`](Sources/LibraryBrowserMenus.swift)): Play · Play
-Next · Add to Queue · Add to Playlist ▸ · Edit Tags · Delete. Favourites, albums and
-playlists still use [`TrackListRow`](Sources/TrackListRow.swift).
+**The song menu** ([`SongMenu`](Sources/Songs/SongMenu.swift)) is the same on every screen: Play ·
+Play Next · Add to Queue · Make karaoke version · Add to Playlist ▸ · More Like This · Show
+album / Show artist · Edit Tags · Analyze Loudness · Write ReplayGain Tags · Verify Files. A
+screen adds what only it can do (`extra`), and Delete is there where `canDelete` says so. The
+forms it opens belong to [`SongSheets`](Sources/Songs/SongSheets.swift), one per list.
 
-### Albums / Artists grids ([`Library/`](Sources/Library))
+**Shorter lists.** Favourites, Lyrics, Karaoke and the songs a search found are all in memory
+and use [`SongTable`](Sources/Songs/SongTable.swift): rows, picking, menu and the bar for
+picked songs in one view.
 
-`LazyVGrid` with `.adaptive(minimum: 150)` of `MediaGridTile`s, above a sort bar
-(search + name/year toggle). Both re-read their loaded tiles in place whenever
-`LibraryFolderCoordinator.contentMark` moves, so an import shows up while it runs.
-**Artist detail** drills in with a back bar, a 120×120
-circular hero, `displayMedium` name, an info button, an optional bio, and the
-artist's album grid.
+[`TrackListRow`](Sources/TrackListRow.swift) is the older row; only the assistant still uses it.
+
+### Albums and artists ([`Library/`](Sources/Library))
+
+**Albums** ([`AlbumsView`](Sources/Library/AlbumsView.swift)): covers in an adaptive grid. A
+click picks an album and shows its songs in the right panel, a double-click plays it. The
+order (`AlbumBrowseOrder`: date added, name, year, each both ways) is kept between launches in
+`AppSettings.albumOrder`; by date added, `ArrivalPeriod` puts headings such as "Added today"
+between the covers. While an import runs, [`ImportBanner`](Sources/Library/ImportBanner.swift)
+says how far it is.
+
+**Artists** ([`ArtistsView`](Sources/Library/ArtistsView.swift)): round pictures. A click opens
+the [`ArtistPage`](Sources/Library/ArtistPage.swift): their songs, the most played first, with
+the albums beside them, or above them in a narrow window (names only when it is low, too).
+
+Both read their loaded tiles again in place whenever `LibraryFolderCoordinator.contentMark`
+moves, so an import shows up while it runs.
 
 ### Playlists ([`Playlists/`](Sources/Playlists))
 
-List of playlists (icon + name + track count; context menu Rename/**Organize…**/Export/Delete;
-toolbar Create/Import). **Detail** ([`PlaylistDetailView.swift`](Sources/Playlists/PlaylistDetailView.swift),
-228 LOC, decomposed into region files): back bar → `GenreFilterChipBar` →
-`PlayShuffleBar` → local filter → drag-reorderable track list, with an Edit-Order
-toggle, Export, and an **Organize…** toolbar button. Supporting files: `PlaylistDetailRows.swift` (row rendering),
-`PlaylistDetailActions.swift` (toolbar/context actions), `PlaylistDetailLoading.swift`
-(empty/loading states), `PlaylistDetailContextMenu.swift` (context menu),
-`PlaylistFilePanels.swift` (import/export file panels), `PlaylistOrganizeActions.swift` (Organize actions — see below).
+**The shelf** ([`PlaylistsView`](Sources/Playlists/PlaylistsView.swift)): every playlist as the
+cassette it also is in the player (`CassetteView`), in the colours of its id. Click opens,
+double-click plays, songs can be dropped on it. Menu: Play, Shuffle, Rename, **Organize…**,
+Export, Delete. New Playlist and Import stand in the header.
 
-**Organize actions** (`PlaylistOrganizeActions.swift`, [`Playlists/`](Sources/Playlists)) — four AI-powered actions on a whole playlist: Suggest a Name, Reorder by Energy, Remove Duplicates, Split by Theme. Accessed from **two** surfaces: the sidebar playlist row context menu (between Rename... and Delete, gated by `AIFeatureBundle.organization`) and the playlist detail toolbar (beside Export). Track source is a `PlaylistOrganizeTrackSource` enum: `.loadedDetail` drains the shared `PlaylistViewModel` when called from the detail view; `.repositoryPages` reads directly from `PlaylistRepository` off-main when called from the sidebar row, so the action works without the playlist being open. Every Organize action produces a proposal reviewed through `ProposalPreviewSheet` before any write. These actions are **NOT** on the per-track context menu — they operate on the whole playlist.
+**A playlist** ([`PlaylistPage`](Sources/Playlists/PlaylistPage.swift)):
+
+| Part | What it does |
+|---|---|
+| [`PlaylistDeck`](Sources/Playlists/PlaylistDeck.swift) | The tape in its deck, the name (a click makes it a field), Play and Shuffle, and the length of the cassette. A column beside the songs, or one row above them below 800 pt. |
+| [`PlaylistSongList`](Sources/Playlists/PlaylistSongList.swift) | One system `List` with the headings "Side A", "Side B" and "Not on this tape" in it, so a song is dragged from one side to the other like anywhere else. |
+| [`PlaylistSongRow`](Sources/Playlists/PlaylistSongRow.swift) | One song. Draws only. |
+| [`PlaylistActions`](Sources/Playlists/PlaylistActions.swift) | Playing, from wherever a playlist is shown. |
+| [`PlaylistNameSheet`](Sources/Playlists/PlaylistNameSheet.swift), [`PlaylistTransferSheets`](Sources/Playlists/PlaylistTransferSheets.swift), [`PlaylistUnresolvedSheet`](Sources/Playlists/PlaylistUnresolvedSheet.swift) | Name, export, and the songs an import could not find. |
+
+**Cassette length.** `playlist.tapeMinutes` (migration v22) is NULL for a tape as long as the
+playlist, else 46, 60 or 90 minutes. `PlaylistTapeModel` (PlayerCore) puts the songs on the
+sides; none is cut in half. What does not fit stays in the playlist and is listed at the end,
+but Play, Shuffle and a double-click on the shelf only play the tape. A song from the end of the
+list plays the ones that did not fit. Changing the order or the length while the tape plays
+goes through `PlaylistActions.refit`, which does not interrupt the song.
+
+With a filter on, the sides and the dragging are gone: a filtered list has no order to change.
+
+**Organize actions** ([`PlaylistOrganizeActions.swift`](Sources/Playlists/PlaylistOrganizeActions.swift)) — four AI-powered actions on a whole playlist: Suggest a Name, Reorder by Energy, Remove Duplicates, Split by Theme. Gated by `AIFeatureBundle.organization` and offered wherever the whole playlist can be clicked: the sidebar row's menu, the cassette's menu on the shelf, and the playlist's own page. The songs are read from `PlaylistRepository` off-main, so the playlist does not have to be open. Every Organize action produces a proposal reviewed through `ProposalPreviewSheet` before any write. These actions are **NOT** in the song menu — they operate on the whole playlist.
 
 **Reorder by Energy — the gate and the reasons.** The item is the only one that can be present-but-disabled, because its precondition (an analyzed library) is something the listener can fix. The gate reads `AudioAnalysisViewModel.analyzedFraction` against `MixRanking.energyArcCoverage` (0.8), but **treats unmeasured coverage as permissive**: `analyzedFraction` is filled by an asynchronous read and is `0` until it lands, and a `.contextMenu` body evaluated in that window is not rebuilt by the later Observation change — so reading the placeholder as a measurement greys the item out permanently on a fully analyzed library. `hasMeasuredCoverage` is the discriminator, and the menu additionally refreshes coverage on appearance (`.task`, off-main, two `COUNT(*)`s — never synchronous DB I/O on the main thread). The 0.8 threshold itself is unchanged.
 
@@ -329,35 +360,72 @@ When a proposal cannot be produced, the reason is reported rather than collapsed
 
 ### Downloads ([`Downloads/`](Sources/Downloads))
 
-`DownloadsView` is the body of the `SidebarDestination.fixed(.downloads)` destination. It has two surfaces:
+[`DownloadsView`](Sources/Downloads/DownloadsView.swift) is one screen without tabs: the field for links on top, below it what is on its way, and what has arrived beside that (820 pt and wider) or under it.
 
-**Paste sheet** (`DownloadsPasteSheet`, `downloads.pasteSheet`) — opened by the toolbar `+` button or **File > Add Download**. A multi-line `TextEditor` accepts one URL per line. On **Add**, `DownloadPasteInput.parse(_:)` normalizes each URL via `YouTubeURLNormalizer`, deduplicates by video ID, and produces a `DownloadPasteReport` (links recognized, skipped, duplicates). A single playlist URL first fetches the real track count and shows a confirmation sheet with the exact count — capped at 500, with an "Add first 500" option on longer playlists. `DownloadPasteResult` is rendered in the sheet header as "N links, M duplicate(s) skipped".
+**The field for links** ([`DownloadLinkBar`](Sources/Downloads/DownloadLinkBar.swift)) grows with what is pasted, one link per line, up to six lines. **File ▸ Add YouTube Links…** leads to it from any screen (`NavigationModel.asksForDownloadLink`). `DownloadPasteInput.parse(_:)` normalizes each line via `YouTubeURLNormalizer` and drops links that are there twice; what became of the paste is said under the field: links added, duplicates and lines skipped, and which lines were no links. A playlist is only counted at first and asks before anything is queued; longer ones offer their first 500 videos. The menu beside the field sets the format and quality, the same setting as in **Preferences ▸ Downloads**.
 
-**Queue tab** (`DownloadsQueueView`) — the first of two tabs in `DownloadsView`. Shows all active and pending downloads: multiple rows can be in-progress simultaneously (up to the **Simultaneous downloads** limit; see Preferences below). Each active row shows its title, a progress bar, speed, and estimated size. When a conversion step follows the download, the bar is **determinate** while ffmpeg samples are available (real percentage from `ffprogress [<videoID>].txt` in the staging directory) and indeterminate when samples are absent; the caption within the `.postProcessing` phase is stamped to the format-specific string ("Converting to M4A…" / "Converting to MP3…" / "Converting to Opus…" / "Converting to FLAC…") once the format is known, falling back to the generic "Converting audio…" until then — the caption text does NOT change again within the phase regardless of the fraction. Pending rows below the active ones are drag-reorderable. Right-click any pending row for Remove. Each active row has an **inline cancel button** (`xmark.circle`) — there is no right-click cancel on active rows. A **Pause / Resume** button in the section header halts the entire queue (new downloads do not start; active ones finish). The queue is in-memory and resets on quit; quit teardown calls `cancelAll()` synchronously so no spawned child is reparented to launchd.
+Accessibility identifiers: `downloads.link.field`, `.add`, `.busy` (reading a playlist), `.report`, `.known`, `.skipped`, `.playlist`, `.playlistAdd`, `.playlistSkip`, `.dismiss`; `downloads.format`.
 
-Accessibility identifiers: `downloads.queue.activeRow.<n>` (active row title `Text`), `downloads.queue.activeRow.<n>.cancelButton` (inline cancel button), `downloads.queue.activeRow.<n>.progress` (active row progress bar), `downloads.queue.row.<n>` (pending row title `Text`; position 0 = the first pending row), `downloads.queue.pausedNotice` (paused-state notice), `downloads.queue.pauseButton` (pause/resume header button).
+**On its way** ([`DownloadsNow`](Sources/Downloads/DownloadsNow.swift), rows in [`DownloadsQueueRows.swift`](Sources/Downloads/DownloadsQueueRows.swift)): running downloads (as many at once as **Simultaneous downloads** allows), the ones waiting, and the ones that failed.
 
-**History tab** (`DownloadsHistoryView`) — the second tab. Lists every completed download in reverse-chronological order, read from the GRDB `downloadHistory` table (v17, append-only). Each row shows the title, uploader, a format badge (e.g. "M4A · Best"), and a relative timestamp; the exact capture-local time is available as a `.help()` tooltip on the timestamp. Right-click gives: **Reveal in Finder** (opens the file's containing folder), **Re-download** (re-enqueues the original URL — the file is not deleted first; if the destination already exists yt-dlp will attempt to overwrite it), **Delete row** (removes only the history record — the file on disk is NEVER touched). A **Clear All** button in the tab header wipes all history records; again, no files are deleted.
+- A running one shows its phase, the percentage, and a bar of segments. While the file is converted the bar follows ffmpeg (`ffprogress [<videoID>].txt` in the staging directory), and a light runs along it as long as nobody knows how far it is. The caption names the format being made ("Converting to M4A…") and says "Converting audio…" until that is known.
+- Waiting ones can be dragged into another order and taken out with their ✕.
+- Failed ones stay, with the reason, until **Try again** or their ✕. They are rows of `downloadHistory` with a `failureReason` (v21), so they are still there after a restart.
 
-Accessibility identifiers: `downloads.history.row.<n>` (row title `Text`), `downloads.history.clearButton` (clear-all header button).
+**Pause** in the header keeps new downloads from starting; running ones finish. The queue is in memory and gone on quit; quit teardown calls `cancelAll()` synchronously so no spawned child is reparented to launchd.
 
-**Queue-row decoration:** after `enqueue()` adds rows to the pending queue, `DownloadQueueService.decoratePendingRows` fires `YouTubeOEmbedClient` for each recognized video ID (≤4 requests at a time). Titles, uploaders, and thumbnails fill in asynchronously on the **queue rows** — not inside the paste sheet. The paste sheet itself contains no oEmbed rendering; its one `ProgressView()` is the yt-dlp busy indicator while a spawn is in flight. A lookup that fails or times out leaves the row showing the raw URL. Decoration is cosmetic — it never gates or delays the enqueue.
+Each running download has a model object of its own (`DownloadRowLeaf`), so progress redraws the small views that read it and no card. `DownloadsRowInvalidationTests` counts that.
 
-**Advisory hint:** after **Add** returns, the sheet queries `DownloadHistoryRepository` for how many of the pasted URLs were previously downloaded and, if any, shows a one-line notice ("You already downloaded N of these"). This hint never blocks or delays an enqueue — it runs as a follow-up read after the result is already on screen.
+Accessibility identifiers: `downloads.queue.activeRow.<n>` (title), `.cancelButton`, `.progress`; `downloads.queue.row.<n>` (title of a waiting one, 0 is the next to start), `.remove`; `downloads.failed.<n>` (title), `.reason`, `.retry`, `.forget`; `downloads.queue.pauseButton`, `downloads.queue.overflow`.
+
+**What has arrived** ([`FinishedDownloads`](Sources/Downloads/FinishedDownloads.swift)): the finished downloads, newest first, from the GRDB `downloadHistory` table (v17). One whose file is in the library shows its cover, plays with a double-click, and has the whole song menu. The folder button opens Finder and goes dim when the file is gone. The menu has Reveal in Finder, **Download Again** (queues the link once more; the file is not deleted first) and **Remove from this list**. **Clear** forgets the whole list after a question, the failed ones as well. None of this ever touches a downloaded file.
+
+Accessibility identifiers: `downloads.history.row.<n>` (title), `.revealButton`; `downloads.history.clearButton`, `.clearConfirm`, `.clearCancel`.
+
+**Titles and pictures:** after `enqueue()` adds rows, `DownloadQueueService.decoratePendingRows` asks `YouTubeOEmbedClient` for each video (≤4 requests at a time). They fill in on the rows as they come. A lookup that fails leaves the link as the title. None of it delays the queue.
+
+**Already downloaded:** once the paste is in the queue, the bar looks up in `DownloadHistoryRepository` how many of the links were downloaded before and says so ("You already downloaded N of these"). They are queued all the same.
 
 Downloaded files land in the configured destination folder (default `~/Music/MacAMP Downloads`). That folder is **never** a library root and is never watched. Whether a finished file also enters the library is one switch — **Add finished downloads to my library** in **Preferences ▸ Downloads** (`DownloadPreferences.autoImportEnabled`), which ships **OFF**. With it on, `DownloadLibraryImporter` runs a single `LibraryScanner.scan(.files([url]))` per finished item and ownerless-path visibility (`LibraryVisibility`) makes the result visible to every profile, since the destination belongs to no profile's roots. With it off **no scan runs at all** and the file stays a plain file in that folder until the listener adds the folder as a library root themselves.
 
-**Player-surface integration:** with auto-import on, a completed download appears in All Tracks (and any other view covering ownerless paths) as soon as its scan lands; with auto-import off it appears in no view until the folder is added to the library. Either way, once a downloaded file *is* in the library the track row, tag editor, artwork display, EQ, and all other player surfaces treat it identically to any other library file. The "Added to your library" toast is gated on the same decision: `DownloadImportAnnouncement.announces(_:)` reads the importer's `nil` (auto-import off, no scan) as "say nothing", so MacAMP never announces an import that did not happen.
-
-Accessibility identifiers (sheet + toolbar): `downloads.pasteSheet` (sheet title `Text`), `downloads.addButton` (toolbar `+` button).
+**Player-surface integration:** with auto-import on, a completed download appears in Songs (and any other view covering ownerless paths) as soon as its scan lands; with auto-import off it appears in no view until the folder is added to the library. Either way, once a downloaded file *is* in the library the song row, tag editor, artwork display, EQ, and all other player surfaces treat it identically to any other library file. The "Added to your library" toast is gated on the same decision: `DownloadImportAnnouncement.announces(_:)` reads the importer's `nil` (auto-import off, no scan) as "say nothing", so MacAMP never announces an import that did not happen.
 
 ### Favourites ([`FavouritesView.swift`](Sources/FavouritesView.swift))
 
-Genre filter + PlayShuffleBar + drag-reorderable favourites list.
+A `SongTable` in the order the listener drags it into, with a filter and Shuffle / Play all.
+All favourites are read at once: only a whole list can be put in another order.
 
-### Search results ([`SearchResultsView.swift`](Sources/SearchResultsView.swift))
+### Queue ([`QueueView.swift`](Sources/Player/QueueView.swift))
 
-Table: title · artist · album · duration, ranked by the FTS5 query.
+The songs the listener queued, to be dragged, removed or cleared, and under **After that** the
+next fifty the player goes on to. The rows are `UpNextRow`, shared with the full player and the
+foot of the right panel.
+
+### Lyrics library ([`LyricsBrowserView.swift`](Sources/Library/LyricsBrowserView.swift))
+
+Every song whose words are saved. Picking one shows them in the right panel without playing it.
+**Find a line** opens the search panel, which also looks through saved lyrics.
+
+### Search ([`Search/`](Sources/Search))
+
+⌘F, the field at the top of the sidebar or its magnifying glass in the strip of icons open one
+panel over the whole window ([`SearchPanel`](Sources/Search/SearchPanel.swift)). ↑ and ↓ move
+the picked row, Return does what it says, Esc puts the panel away.
+
+- **Songs** come from `SearchViewModel` (FTS5, ranked), five of them; **Show as a list** puts
+  all of them in place of the screen ([`SearchResultsView`](Sources/Search/SearchResultsView.swift)),
+  to pick, drag and play from. The list goes away when another screen is chosen.
+- **Artists, albums and playlists** and **lines of lyrics**
+  ([`SearchLookup`](Sources/Search/SearchLookup.swift)) are read at the same time, off the main
+  thread; names that begin with the words come first. A line of lyrics opens the song at that
+  line (`LyricsBrowseRepository.songs(singing:)`).
+- **Do something** ([`SearchCommand`](Sources/Search/SearchCommand.swift)): every screen, Night
+  drive, the sound, a new playlist and so on, found by any word of the name or the explanation.
+  Karaoke and the assistant are only offered where they are switched on.
+
+`SearchGroups.make` puts the panel's rows together and is plain, so it is tested without a
+window (`SearchPanelTests`). Identifiers: `search.panel`, `library.searchField`, `search.close`,
+`search.showList`, `search.nothing`, and `search.` plus the row's id.
 
 ### Now playing ([`NowPlaying/`](Sources/NowPlaying))
 
@@ -392,38 +460,34 @@ can see the window. The city is painted twice, dark and fully lit
 other (`StageLights` in PlayerCore). With Reduce Motion the lights stand still, and nothing
 turns or slides.
 
-### Stats dashboard ([`StatsView.swift`](Sources/StatsView.swift))
+### Your listening ([`StatsView.swift`](Sources/StatsView.swift), [`Stats/`](Sources/Stats))
 
-Full-width scrollable page, `canvas @25%` background. A segmented **period filter** (Last 7 Days / Last 30 Days / Last 12 Months / All Time) sits at the top of the page alongside a refresh button. Switching the filter costs no I/O — the view model loads all windows in one pass.
+One page in two parts, because mixing them is how a statistics screen starts lying.
 
-The page is split into two groups:
+**What follows the period** (7 days / 30 days / 12 months / All time, in the header). The view model loaded every period in one pass, so switching costs no I/O.
 
-**Group 1 — the selected period:**
+- [`ListeningPanel`](Sources/Stats/ListeningPanel.swift) — a metal front with a sentence ("You listen most in the evening"), four figures (plays, time listened, heard to the end, skipped), and the plays by hour and by weekday as columns of lit segments ([`ListeningBars`](Sources/Stats/ListeningBars.swift)). The week begins where the listener's calendar says. With **Insights** on, a few sentences about the period, written once and again only on request (`StatsInsightsModel`). For All time a note says from which month on single songs and hours are known, while artists and genres are counted from the start.
+- [`MostPlayedCards`](Sources/Stats/MostPlayedCards.swift) — the songs, with the curve of the parts that are replayed, and the most played artists and genres. An artist's name opens their page.
 
-- **Raw-horizon caption** (All Time only) — a `caption`-weight note explaining that per-track and time-of-day detail covers the most recent 24 months of raw events while artist/genre totals are permanent.
-- **Overview cards** (`StatsOverviewCards`) — four cards: Plays, Listening Time, Completion rate, Skip Rate.
-- **Listening Clock** (`StatsListeningClockView`) — hour-of-day and day-of-week bar charts (Swift Charts), with a "Most active: X" daypart caption.
-- **Top section** (`StatsTopListsView`) — Tracks / Artists / Genres sub-picker (segmented). Top Tracks rows are playable via double-click when the track is still in your library; Artists and Genres are display-only.
+**The history** ([`ListeningHistory`](Sources/Stats/ListeningHistory.swift)), which ignores the period — a switch between three lists; one with nothing in it is not offered:
 
-**Group 2 — All Time & History:**
+- **Recently played** — the last 50 plays, when, for how long, and whether they were skipped.
+- **Most replayed** — ranked by replay affinity. Requires three full listen passes **or** one 1% slice heard three times (`ReplayHeatAnalysis.hasTrustworthyShape`), so a single sitting spent rewinding to the same passage still ranks.
+- **Most played** — the library's own per-profile counters, which are older than the detailed history.
 
-- **Most Replayed** (`StatsMostReplayedView`) — replay-affinity ranked rows, each with title, artist, full-listen count, affinity percentage, and a `ReplayHeatCurve` mini curve. Requires three full listen passes **or** one 1% slice heard three times (`ReplayHeatAnalysis.hasTrustworthyShape`) — so a single sitting spent rewinding to the same passage still ranks. Rows are playable via double-click when the track is still in your library.
-- **Recent Plays** (`StatsRecentPlaysView`) — last 50 plays, newest first, with relative timestamp, listened duration, and a skip badge (`forward.end` glyph) for skipped plays. Rows are playable via double-click when the track is still in your library; deleted-track rows appear in `textTertiary` with no hand cursor.
-- **Lifetime Most Played** — pre-existing per-profile play-count ranking (unchanged from before the dashboard).
+A double-click on a song plays it and the song menu is on every row, while its file is still in the library. A row whose song is gone keeps its place and its figures, and does nothing.
 
-Playback from any row uses `StatsRowActions` (shared modifier): double-click queues the single track; a context menu adds Play and Add to Queue. The modifier adds nothing for rows whose track is no longer in the library.
+Accessibility identifiers: `stats.refresh`, `stats.hourChart`, `stats.weekdayChart`, `stats.insightsCard`, `stats.insights.refreshButton`, `stats.topSongs`, `stats.recentPlays`, `stats.history.recent` / `.replayed` / `.lifetime`, `stats.emptyState`.
 
-Accessibility identifiers: `stats.windowFilter` (period picker), `stats.topCategory` (sub-picker), `stats.hourChart`, `stats.weekdayChart`, `stats.recentPlays`.
+### Right panel ([`RightPanel/`](Sources/RightPanel))
 
-### Right panel ([`RightPanelView.swift`](Sources/Player/RightPanelView.swift))
+What the panel offers depends on where it stands (`NavigationModel.panelTabs`); `shownPanelTab` is the listener's last choice wherever that is offered, else the lyrics.
 
-The optional right panel (toggled via the toolbar, default visible) shows four tabs for the currently playing track: **Lyrics**, **Tags**, **Info**, **Stats**.
+- **Album** ([`AlbumPanel`](Sources/RightPanel/AlbumPanel.swift)), on Albums and an artist's page, once an album is picked: cover, artist, year and length, Play, Shuffle, and the songs, which behave as in every other list.
+- **Lyrics** ([`PanelLyrics`](Sources/RightPanel/PanelLyrics.swift)): the words of the playing song, or of the song picked in the lyrics library, which stand still.
+- **About this song** ([`SongAboutView`](Sources/RightPanel/SongAboutView.swift), data in `SongAboutModel`): one page with the names as links, **Your listening** (plays, full listens, skips, first and last time, time listened), **Parts you replay** (`ReplayHeatCurve`, once the song clears `ReplayHeatAnalysis.hasTrustworthyShape`), what was written about the song, its artist and its album, and the tags, the audio format and the file.
 
-The **Stats tab** (`StatsPanelView`) has three independently gated blocks:
-
-- **Now Playing** — lifetime play count and full-listen count from `profileTrackState`. Always shown when a track is playing.
-- **History** — shown only when `playEvent` rows exist for this track (requires at least one play since the v15 stats log). Rows: Last played (relative date), First played (calendar date), Time listened (abbreviated duration), Skips (inflected count).
-- **Replay Map** — a `ReplayHeatCurve` at 24 pt height, shown once the track clears `ReplayHeatAnalysis.hasTrustworthyShape`: three full listen passes **or** one 1% slice heard three times. Same curve shape as the scrubber overlay.
+At the foot, [`PanelUpNext`](Sources/RightPanel/PanelUpNext.swift) names the next three songs, or one in a low window, and leads to the Queue screen. It is left out beside an album and on the Queue screen itself.
 
 ### Assistant pane ([`Assistant/`](Sources/Assistant))
 
@@ -668,13 +732,17 @@ itself, so there is nothing to switch off under Reduce Motion.
 
 #### Karaoke ready list — Remove Karaoke Version
 
-The **Karaoke** sidebar section (`KaraokeReadyListView`) supports per-entry removal. Right-click a row (or a multi-row selection) and choose **Remove Karaoke Version** to delete the cached instrumental(s). The action is multi-select-aware: all selected rows are processed in one batch. A karaoke version currently in use (pinned by the coordinator or render service) is kept; the toast message reports the outcome explicitly:
+The **Karaoke** screen (`KaraokeReadyListView`) is a `SongTable` with a filter; whatever is played from it plays without the singer. It supports per-entry removal. Right-click a row (or a multi-row selection) and choose **Remove Karaoke Version** to delete the cached instrumental(s). The action is multi-select-aware: all selected rows are processed in one batch. A karaoke version currently in use (pinned by the coordinator or render service) is kept; the toast message reports the outcome explicitly:
 
 - All removed: "Removed N karaoke versions"
 - Some kept: "Removed N karaoke versions; the one in use was kept"
 - All kept: "Kept — this karaoke version is in use"
 
-Removal emits the cache change-seam exactly once per batch, so the ready list and sidebar badge update in a single pass. The inline mic icon on track rows (`trackRow.karaokeRender`, a11y id) schedules a render without playback; it is enabled only when karaoke is available, the track has no ready instrumental, and it is not already rendering.
+Removal emits the cache change-seam exactly once per batch, so the ready list and sidebar badge update in a single pass.
+
+The **Karaoke Queue** screen ([`KaraokeQueueView`](Sources/KaraokeQueueView.swift), cards in [`KaraokeQueueCards.swift`](Sources/KaraokeQueueCards.swift)) shows the version being made with its progress, and the ones waiting, which can be dragged, started at once or taken out. The button in the header says what it would do: **Pause** while the queue works, else **Resume**, also after it stopped because the disk was full.
+
+The inline mic icon on track rows (`trackRow.karaokeRender`, a11y id) schedules a render without playback; it is enabled only when karaoke is available, the track has no ready instrumental, and it is not already rendering.
 
 ---
 
@@ -719,8 +787,8 @@ message) shows when nothing is playing.
 
 ## 9. Visual language summary
 
-- **Neon / synthwave accents** power the spectrum, splash bar, and empty states — pink `rgb(1.0, 0.22, 0.56)`, cyan `rgb(0.39, 0.82, 1.0)`, purple `rgb(0.68, 0.35, 1.0)` (and the `macAMP` palette). Chrome otherwise stays neutral (`standard` palette) and lets album art supply the color via [theming](#2-album-theming).
-- **Gradients:** splash neon loading bar (pink→purple→cyan, dual glow); synthwave empty backdrop; visualizer accent bloom (radial `.plusLighter`).
+- **Neon / synthwave accents** power the spectrum and the splash bar — pink `rgb(1.0, 0.22, 0.56)`, cyan `rgb(0.39, 0.82, 1.0)`, purple `rgb(0.68, 0.35, 1.0)` (and the `macAMP` palette). Chrome otherwise stays neutral (`standard` palette) and lets album art supply the color via [theming](#2-album-theming).
+- **Gradients:** splash neon loading bar (pink→purple→cyan, dual glow); visualizer accent bloom (radial `.plusLighter`).
 - **Animation:** hover fills & toggles `quick (0.18)`; transitions `standard (0.30)`; theme changes `expressive (0.5)`; springs for toasts/overlays; spectrum bars use interpolating springs. All respect reduce-motion.
 - **SF Symbols** (never bundled art): transport `play.fill`/`pause.fill`/`shuffle`/`repeat`(`.1`)/`backward.fill`/`forward.fill`/`speaker.wave.2.fill`; nav `sidebar.leading`/`sidebar.trailing`/`chevron.*`; media `music.note`(`.list`)/`heart`(`.fill`)/`square.stack`/`person.2`; state `exclamationmark.triangle.fill`/`externaldrive.badge.xmark`; actions `plus`/`trash`/`pencil`/`square.and.arrow.up`/`.down`/`magnifyingglass`/`xmark.circle.fill`/`slider.vertical.3`/`waveform`/`gearshape`/`globe`/`macwindow`/`power`.
 
@@ -728,10 +796,10 @@ message) shows when nothing is playing.
 
 ## 10. Responsive behavior & interaction
 
-- **Constraints:** window `minWidth 880` / `minHeight 560`; sidebar fixed 240; grids adapt at 150 pt min tile.
-- **Adaptive hiding:** the genre bar hides with ≤1 genre; the player bar keeps every control at every width and gives up key names, cover size and the live spectrum instead ([`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift)).
+- **Constraints:** window `minWidth 880` / `minHeight 560`; sidebar 224, or a strip of 78 below 980 pt; right panel 324; grids fill the width with as many covers as fit.
+- **Adaptive hiding:** the genre menu hides with ≤1 genre; the player bar keeps every control at every width and gives up key names, cover size and the live spectrum instead ([`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift)).
 - **Dynamic Type:** all fonts scale; spacing tokens scale with them; fixed artwork sizes (56/120/280, and 54/80 in the player bar) hold.
-- **Interaction:** multi-select (⌘-click), right-click context menus with a double-click primary action, destructive actions in `danger`; drag-and-drop reordering (playlists/favourites) and file import; hover states (toolbar fills, tile borders, pointing-hand cursors); overlays transition from their originating edge.
+- **Interaction:** multi-select (⇧- and ⌘-click), right-click menus with a double-click primary action, destructive actions in `danger`; drag and drop to put playlists, favourites, the queue and waiting downloads in order, to drop songs on a playlist, and to import files; hover states (play buttons on covers, pointing-hand cursors); overlays transition from their originating edge.
 
 ---
 

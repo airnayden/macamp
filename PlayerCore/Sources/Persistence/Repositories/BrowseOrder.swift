@@ -6,6 +6,8 @@ public enum AlbumBrowseOrder: Sendable, Hashable {
     /// By release year, albums of one year always A–Z. An album without a year counts
     /// as the oldest.
     case year(SortDirection)
+    /// By when the album last got a song. Descending puts the newest arrivals first.
+    case added(SortDirection)
 }
 
 /// Keyset sorts that page in the order a listener reads: case and accents compared the
@@ -38,10 +40,19 @@ extension AlbumBrowseOrder {
             let year = "MIN(MAX(COALESCE(\"album\".\"year\", 0), 0), \(Self.latestYear))"
             let rank = direction == .ascending ? year : "\(Self.latestYear) - \(year)"
             return .localized("(printf('%04d', \(rank)) || \(title))", idColumnSQL: id, direction: .ascending)
+        case let .added(direction):
+            let second = "CAST(COALESCE(\(Self.addedSQL), 0) AS INTEGER)"
+            let rank = direction == .ascending ? second : "\(Self.latestSecond) - \(second)"
+            return .localized("(printf('%011d', \(rank)) || \(title))", idColumnSQL: id, direction: .ascending)
         }
     }
 
-    func cursor(after album: AlbumRecord) -> PageCursor<String> {
+    /// When the newest song of the album was added, in seconds since 1970.
+    static let addedSQL = "(SELECT MAX(newest.dateAdded) FROM track newest WHERE newest.albumId = \"album\".\"id\")"
+    private static let latestSecond = 99_999_999_999
+
+    func cursor(after entry: AlbumWithTrackCount) -> PageCursor<String> {
+        let album = entry.album
         let title = album.title ?? ""
         let id = album.id ?? 0
         switch self {
@@ -51,6 +62,10 @@ extension AlbumBrowseOrder {
             let year = min(max(album.year ?? 0, 0), Self.latestYear)
             let rank = String(direction == .ascending ? year : Self.latestYear - year)
             return PageCursor(key: String(repeating: "0", count: 4 - rank.count) + rank + title, id: id)
+        case let .added(direction):
+            let second = Int(entry.addedAt ?? 0)
+            let rank = String(direction == .ascending ? second : Self.latestSecond - second)
+            return PageCursor(key: String(repeating: "0", count: max(0, 11 - rank.count)) + rank + title, id: id)
         }
     }
 }

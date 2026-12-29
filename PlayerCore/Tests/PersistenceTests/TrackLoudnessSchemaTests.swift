@@ -176,7 +176,7 @@ struct TrackLoudnessSchemaTests {
 
         try queue.read { db in
             try #expect(db.tableExists("trackLoudness"))
-            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v21")
+            try #expect(AppDatabase.migrator.appliedMigrations(db).last == "v22")
             let rows = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM trackLoudness") ?? -1
             #expect(rows == 0)
         }
@@ -193,7 +193,7 @@ struct TrackLoudnessSchemaTests {
     @Test("v17→head leaves every pre-existing row byte-identical")
     func migratesV17ToHeadByteStably() throws {
         let queue = try TrackLoudnessFixtures.seededV17Queue()
-        let before = try queue.read { db in try DownloadHistoryFixtures.trackProjectedDigest(db) }
+        let before = try queue.read { db in try DownloadHistoryFixtures.projectedDigest(db) }
         #expect(before["track"]?.count == 1)
         #expect(before["downloadHistory"]?.count == 1)
         #expect(before["trackAudioFeature"]?.count == 1)
@@ -202,11 +202,12 @@ struct TrackLoudnessSchemaTests {
 
         try AppDatabase.migrator.migrate(queue)
 
-        let after = try queue.read { db in try DownloadHistoryFixtures.trackProjectedDigest(db) }
+        let after = try queue.read { db in try DownloadHistoryFixtures.projectedDigest(db) }
         #expect(after["trackLoudness"] == [], "v18 must add the table empty")
         #expect(after["parametricEQPreset"] == [], "v19 must add the table empty")
         try queue.read { db in
             try #expect(DownloadHistoryFixtures.nonCueTrackCount(db) == 1, "v20 must default the cue columns")
+            try #expect(DownloadHistoryFixtures.tapedPlaylistCount(db) == 0, "v22 must leave playlists as they were")
         }
         var carried = after
         carried["trackLoudness"] = nil

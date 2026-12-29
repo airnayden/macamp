@@ -81,13 +81,13 @@ extension ListeningStatsViewModel {
     /// tuple of its components would. Mirrors `ListeningDigestBuilder.fieldSeparator`.
     nonisolated static let replayFieldSeparator = "\u{1}"
 
-    /// Scans, filters, scores and ranks every one of the profile's heatmaps.
+    /// Scans, filters and scores every one of the profile's heatmaps, in no order.
     ///
     /// Paged to exhaustion through the EXISTING `allSegmentHeat` read — the very scan
     /// the digest's `mostReplayed` performs — so the two see the same rows. A row
     /// whose bucket blob will not decode is dropped rather than failing the load: one
     /// corrupt heatmap must not cost the user the whole statistics screen.
-    static func rankedReplayCandidates(
+    static func replayCandidates(
         heat: any PlaySegmentHeatRepositoryProviding,
         profileId: Int64
     ) async throws -> [RankedReplayCandidate] {
@@ -105,7 +105,35 @@ extension ListeningStatsViewModel {
             }
             cursor = page.nextCursor
         } while cursor != nil
-        return ranked(candidates)
+        return candidates
+    }
+
+    /// Affinity descending, then committed passes descending, then the total tie-break
+    /// ascending — whose first component is the identity key.
+    static func ranked(_ candidates: [RankedReplayCandidate]) -> [RankedReplayCandidate] {
+        let sorted = candidates.sorted { lhs, rhs in
+            if lhs.entry.replayAffinity != rhs.entry.replayAffinity {
+                return lhs.entry.replayAffinity > rhs.entry.replayAffinity
+            }
+            if lhs.entry.totalPasses != rhs.entry.totalPasses {
+                return lhs.entry.totalPasses > rhs.entry.totalPasses
+            }
+            return lhs.tieBreak < rhs.tieBreak
+        }
+        return Array(sorted.prefix(ListeningDigestBuilder.replayEntityLimit))
+    }
+
+    /// The curves of the songs that rank among the most played, whether or not they rank
+    /// among the most replayed.
+    static func replayCurves(
+        _ candidates: [RankedReplayCandidate],
+        of trackIds: Set<Int64>
+    ) -> [Int64: [Float]] {
+        var curves: [Int64: [Float]] = [:]
+        for candidate in candidates where trackIds.contains(candidate.trackId) {
+            curves[candidate.trackId] = candidate.intensities
+        }
+        return curves
     }
 
     /// Pairs each ranked candidate with its resolved library row.
@@ -181,20 +209,5 @@ private extension ListeningStatsViewModel {
             "\(entry.totalListens)",
             clusters,
         ].joined(separator: replayFieldSeparator)
-    }
-
-    /// Affinity descending, then committed passes descending, then the total tie-break
-    /// ascending — whose first component is the identity key.
-    static func ranked(_ candidates: [RankedReplayCandidate]) -> [RankedReplayCandidate] {
-        let sorted = candidates.sorted { lhs, rhs in
-            if lhs.entry.replayAffinity != rhs.entry.replayAffinity {
-                return lhs.entry.replayAffinity > rhs.entry.replayAffinity
-            }
-            if lhs.entry.totalPasses != rhs.entry.totalPasses {
-                return lhs.entry.totalPasses > rhs.entry.totalPasses
-            }
-            return lhs.tieBreak < rhs.tieBreak
-        }
-        return Array(sorted.prefix(ListeningDigestBuilder.replayEntityLimit))
     }
 }

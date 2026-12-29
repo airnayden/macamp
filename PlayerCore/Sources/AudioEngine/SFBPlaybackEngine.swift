@@ -46,8 +46,14 @@ public final class SFBPlaybackEngine: PlaybackEngine {
     public var onRenderingComplete: (() -> Void)?
 
     public var currentTime: TimeInterval {
-        player.currentTime ?? 0
+        guard let time = player.currentTime, time > 0 else { return openingTime }
+        openingTime = 0
+        return time
     }
+
+    /// Where the item starts that was handed over last, until the player says so itself: it
+    /// knows of no time before its own thread has opened the item.
+    private var openingTime: TimeInterval = 0
 
     public var duration: TimeInterval {
         player.totalTime ?? 0
@@ -138,12 +144,17 @@ public final class SFBPlaybackEngine: PlaybackEngine {
     }
 
     public func load(source: DecoderSource) throws {
-        try enqueueResolved(source, immediate: true)
+        try load(source: source, at: 0)
+    }
+
+    public func load(source: DecoderSource, at time: TimeInterval) throws {
+        try enqueueResolved(source, immediate: true, at: time)
+        openingTime = max(0, time)
         state = .stopped
     }
 
     public func enqueue(source: DecoderSource) throws {
-        try enqueueResolved(source, immediate: false)
+        try enqueueResolved(source, immediate: false, at: 0)
     }
 
     /// Resolves `source` to a decoder and hands THAT OBJECT to the player,
@@ -159,8 +170,20 @@ public final class SFBPlaybackEngine: PlaybackEngine {
     /// back to the URL path — its source was already proven whole-stream by
     /// ``DecoderProviding/makeDecoder(for:)``, which rejects a range it cannot
     /// honour.
-    private func enqueueResolved(_ source: DecoderSource, immediate: Bool) throws {
-        let decoder = try decoderProvider.makeDecoder(for: source)
+    ///
+    /// A decoder that is to start in the middle is set to its place before it is handed
+    /// over; the player takes it from wherever it stands. One that cannot be set starts at
+    /// its beginning. That takes a new one: a jump that failed may leave a decoder unusable.
+    private func enqueueResolved(_ source: DecoderSource, immediate: Bool, at time: TimeInterval) throws {
+        var decoder = try decoderProvider.makeDecoder(for: source)
+        if time > 0, decoder.supportsSeeking, decoder.frameLength > 0 {
+            let frame = AVAudioFramePosition(time * decoder.processingFormat.sampleRate)
+            do {
+                try decoder.seek(toFrame: min(frame, decoder.frameLength - 1))
+            } catch {
+                decoder = try decoderProvider.makeDecoder(for: source)
+            }
+        }
         do {
             if let backed = decoder as? any SFBBackedDecoding {
                 try player.enqueue(backed.sfbBackend, immediate: immediate)
@@ -196,10 +219,12 @@ public final class SFBPlaybackEngine: PlaybackEngine {
 
     public func stop() {
         player.stop()
+        openingTime = 0
         state = .stopped
     }
 
     public func seek(to time: TimeInterval) {
+        openingTime = 0
         _ = player.seek(time: time)
     }
 
@@ -220,8 +245,7 @@ public final class SFBPlaybackEngine: PlaybackEngine {
     }
 
     public func reload(source: DecoderSource, at time: TimeInterval, resumePlaying: Bool) throws {
-        try load(source: source)
-        seek(to: time)
+        try load(source: source, at: time)
         if resumePlaying {
             play()
         } else {

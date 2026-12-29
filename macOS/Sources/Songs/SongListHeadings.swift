@@ -26,9 +26,11 @@ struct SongListHeadings: View {
             )
             heading(.album, MacAMPStrings.columnAlbum)
                 .frame(width: columns.albumWidth, alignment: .leading)
-            if columns.showsDetails {
+            if columns.showsExtras {
                 label(SongListStrings.columnExtras)
                     .frame(width: columns.extrasWidth, alignment: .leading)
+            }
+            if columns.showsPlays {
                 heading(.plays, SongListStrings.columnPlays)
                     .frame(width: columns.playsWidth, alignment: .leading)
             }

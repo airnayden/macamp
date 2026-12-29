@@ -191,16 +191,29 @@ final class LibraryGridModel<Item: Identifiable & Sendable, Order: Hashable & Se
     }
 }
 
+/// What the Albums screen shows, and in which order.
+struct AlbumBrowse: Hashable {
+    var order: AlbumBrowseOrder
+    /// See ``AlbumRepository/albumsWithTrackCounts(profileId:titleFilter:genre:order:after:limit:)``.
+    var genre: String?
+}
+
 /// Albums with their track counts.
-typealias AlbumsBrowserModel = LibraryGridModel<AlbumWithTrackCount, AlbumBrowseOrder>
+typealias AlbumsBrowserModel = LibraryGridModel<AlbumWithTrackCount, AlbumBrowse>
 
 extension AlbumsBrowserModel {
-    convenience init(repository: AlbumRepository, profileId: Int64 = ProfileRecord.guestID, pageSize: Int = 80) {
-        self.init(order: .title(.ascending), pageSize: pageSize) { query, cursor, limit in
+    convenience init(
+        repository: AlbumRepository,
+        profileId: Int64 = ProfileRecord.guestID,
+        browse: AlbumBrowse,
+        pageSize: Int = 80
+    ) {
+        self.init(order: browse, pageSize: pageSize) { query, cursor, limit in
             try repository.albumsWithTrackCounts(
                 profileId: profileId,
                 titleFilter: query.filter,
-                order: query.order,
+                genre: query.order.genre,
+                order: query.order.order,
                 after: cursor,
                 limit: limit
             )
@@ -289,33 +302,5 @@ final class ArtistAlbumsModel {
     func loadMoreIfLast(_ album: AlbumRecord) {
         guard album.id == albums.last?.id else { return }
         Task { await loadMore() }
-    }
-}
-
-/// The tracks on one album, loaded off-main and ordered by `(trackNumber, title)`.
-/// A single album's track set is naturally bounded, so it is fetched in one read.
-@MainActor
-@Observable
-final class AlbumTracksModel {
-    private(set) var tracks: [TrackRecord] = []
-    private(set) var isLoading = true
-
-    private let writer: any DatabaseWriter
-    private let album: AlbumRecord
-
-    init(writer: any DatabaseWriter, album: AlbumRecord) {
-        self.writer = writer
-        self.album = album
-    }
-
-    func load() async {
-        isLoading = true
-        let writer = writer
-        let album = album
-        let loaded = await Task.detached {
-            (try? writer.read { db in try album.tracks.fetchAll(db) }) ?? []
-        }.value
-        tracks = loaded.sorted { ($0.trackNumber ?? 0, $0.title ?? "") < ($1.trackNumber ?? 0, $1.title ?? "") }
-        isLoading = false
     }
 }

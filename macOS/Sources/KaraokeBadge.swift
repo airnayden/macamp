@@ -168,6 +168,34 @@ struct KaraokeDequeueButton: View {
     }
 }
 
+/// What karaoke has to say about a song in a row of the hi-fi screens: the state of its
+/// version, or, under the pointer, the offer to make one.
+///
+/// It looks the state up by itself, so a version that is being made redraws this and not the
+/// row around it.
+struct KaraokeMark: View {
+    let filePath: String
+    let isRowHovered: Bool
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        let enabled = settings.karaokeEnabled
+        Group {
+            if let state = environment.karaokeRowState(filePath: filePath, enabled: enabled) {
+                KaraokeBadge(
+                    state: state,
+                    onDequeue: environment.karaokeDequeueAction(filePath: filePath, enabled: enabled)
+                )
+            } else if isRowHovered, let make = environment.karaokeRenderAction(filePath: filePath, enabled: enabled) {
+                KaraokeRenderButton(action: make)
+            }
+        }
+        .hiFiInk()
+    }
+}
+
 /// The "Create Karaoke Version" context-menu item, shared by every track-list
 /// surface. It self-hides unless at least one of `filePaths` is renderable (karaoke
 /// enabled, a model bundled, and the track neither ready nor already rendering), so a

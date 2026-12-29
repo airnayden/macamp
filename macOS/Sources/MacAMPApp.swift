@@ -79,9 +79,14 @@ struct MacAMPApp: App {
                 .disabled(!updater.canCheckForUpdates)
             }
             CommandGroup(after: .newItem) {
+                Button { navigationModel?.openSearch() } label: {
+                    Text(SearchStrings.menuItem)
+                }
+                .keyboardShortcut("f")
+                .disabled(navigationModel == nil)
                 Button {
                     navigationModel?.sidebar = .fixed(.downloads)
-                    navigationModel?.showDownloadsPasteSheet = true
+                    navigationModel?.asksForDownloadLink = true
                 } label: {
                     Text(MacAMPStrings.downloadsPasteMenuItem)
                 }

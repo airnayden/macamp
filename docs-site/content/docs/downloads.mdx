@@ -17,87 +17,76 @@ them to your MacAMP library is a separate, opt-in step — see
 
 ## Pasting links
 
-Click the **+** button in the Downloads toolbar (or choose **File > Add Download**
-from the menu bar) to open the paste sheet.
+Open **Downloads**, at the foot of the sidebar. The field at the top is where every link
+goes in. **File > Add YouTube Links…** takes you there from any other screen.
 
-![Add YouTube Links sheet with a playlist link and a video link pasted in](/assets/mac-downloads-paste.png)
+![Downloads screen with links pasted into the field at the top](/assets/mac-downloads-paste.png)
 
-1. Paste one or more YouTube URLs into the text area — one per line.
-2. MacAMP checks each link and shows a summary: how many it recognized, how many
-   it skipped (duplicates, unrecognized format, or already in the queue).
-3. Press **Add** to confirm.
+1. Paste one or more YouTube links, one per line. The field grows with them.
+2. Press **Return** or **Download**.
+3. A line under the field says what became of them: how many were added, how many were
+   there twice, and which lines were not YouTube links.
 
-**Playlist links.** If you paste a playlist URL, MacAMP fetches the real track
-count before adding anything. A confirmation sheet shows the exact number of
-tracks so you can decide before they enter the queue. Playlists are capped at 500
-tracks; if a playlist is longer, MacAMP offers to add the first 500 and tells you
-so — it never silently truncates.
+The menu beside the field sets the [format and quality](#output-format-and-quality) to save in.
 
-![Sheet saying the pasted link is a playlist of 195 videos, with Skip Playlist and Add 195 Videos](/assets/mac-downloads-playlist.png)
+**Playlist links.** MacAMP first counts the videos in a playlist and asks before it adds
+any. A playlist can bring in at most 500 videos at a time; for a longer one MacAMP offers
+the first 500 and says so.
 
-**Mixed pastes.** You can paste individual video links and playlist links in the
-same batch. MacAMP expands them all and deduplicates by video ID, so the same
-video appearing in two playlists only downloads once.
+![Question under the field saying that the link is a playlist, with a button to add its videos](/assets/mac-downloads-playlist.png)
 
-**Titles and thumbnails.** After you press **Add**, MacAMP fetches each video's
-title, uploader, and thumbnail from YouTube in the background via a keyless oEmbed
-lookup. They appear as queue-row decoration in the Queue tab — not inside the
-paste sheet itself. Links appear in the queue immediately by canonical video ID;
-the title and thumbnail fill in asynchronously as the lookups complete. A lookup
-that fails or times out leaves the raw URL as the row title. This decoration is
-cosmetic — it never gates or delays the queue entry.
+**Links of both kinds.** You can paste single videos and playlists together. The same
+video in two of them downloads once.
 
-**Previously downloaded.** After you press **Add**, MacAMP checks your download
-history and shows a notice if any of the pasted links match a previous download
-(for example, "You already downloaded 2 of these"). This is advisory only — those
-links are still added to the queue normally.
+**Titles and pictures.** Each video's title, channel and picture come from YouTube a
+moment after it is added. If they cannot be read, the link stands in for the title and the
+download works all the same.
+
+**Downloaded before.** If you had some of the links already, MacAMP says so (for example,
+"You already downloaded 2 of these"). They are downloaded again anyway.
 
 ---
 
 ## The download queue
 
-Open **Downloads**, at the foot of the sidebar, to
-see two tabs: **Queue** and **History**.
+Everything is on one screen: what is on its way, and what has arrived. In a wide window the
+two stand side by side.
 
-### Queue tab
+![Downloads screen with running, waiting and finished downloads](/assets/mac-downloads-queue.png)
 
-The Queue tab shows everything in progress and waiting.
+### Now
 
-![Download queue with three tracks converting in parallel and more waiting below](/assets/mac-downloads-queue.png)
+- **Running.** Several downloads can run at the same time (see
+  [Simultaneous downloads](#simultaneous-downloads) below). Each shows its title, what is
+  happening ("Downloading", "Converting to M4A…"), how far it is, and a bar of light. A
+  light running along the bar means that MacAMP does not know yet how long it will take.
+  Click **✕** to stop one; the others go on and nothing is saved of the stopped one.
+- **Waiting.** The first one starts next. **Drag** them into another order, or click **✕**
+  to take one out.
+- **Pause.** The button at the top keeps new downloads from starting. The ones that are
+  running finish. Press **Resume** to go on. The queue is not kept when you quit MacAMP.
 
-- **In progress.** Multiple downloads can run at the same time (see
-  [Simultaneous downloads](#simultaneous-downloads) below). Each active row shows
-  its title, progress bar, speed, and estimated size. When a conversion step
-  follows the download (for example, converting from webm to M4A), the progress
-  bar shows a real percentage once MacAMP has enough data — before that it shows a
-  short label like "Converting…" so you always know what stage the download is in.
-- **Pending tracks.** Tracks waiting their turn appear below the active rows.
-  **Drag** to reorder them. **Right-click** a pending row for options including
-  Remove.
-- **Pause / resume.** Press **Pause** in the queue header to hold the queue. New
-  downloads will not start; active ones finish what they are doing. Press
-  **Resume** to continue. The queue is in-memory — it resets when you quit
-  MacAMP.
-- **Cancel active.** Each in-progress row has its own **✕ cancel button** on the
-  right. Press it to stop that download immediately — the others keep going. The
-  partial download is discarded; nothing is saved. (Right-click is for *pending*
-  rows only.)
+### Did not work
 
-### History tab
+A download that failed stays here with the reason. Click **Try again**, or **✕** to forget
+it.
 
-The History tab lists every completed download, newest first. For each row you
-can:
+### Finished
 
-![Download history listing finished downloads with format and quality](/assets/mac-downloads-history.png)
+What has arrived, the newest first.
 
-- **Reveal in Finder** — opens the folder containing the downloaded file.
-- **Re-download** — re-enqueues the original URL. The existing file is not
-  deleted first; yt-dlp decides what to do if a file already exists at the
-  destination.
-- **Delete row** — removes the history record. The file on disk is not touched.
-- **Clear All** — wipes all history records. Files on disk are not touched.
+![List of finished downloads](/assets/mac-downloads-history.png)
 
-History is stored locally and is never synced.
+- **Play** — if the file is in your library, point at its picture and click the play
+  button, or double-click the row. Right-click it for the same menu as in every song list.
+- **Folder button** — shows the file in Finder. It is dimmed when the file was moved,
+  renamed or deleted.
+- **Right-click > Download Again** — puts the same link back in the queue. The file you
+  have is not deleted first.
+- **Right-click > Remove from this list** — forgets the download. The file stays.
+- **Clear** — forgets all of them, the failed ones too. Your files stay where they are.
+
+The list is stored on your Mac and is never synced.
 
 ### Simultaneous downloads
 
@@ -133,7 +122,8 @@ own the moment it is saved, and shows up under Songs just like any other
 file. MacAMP imports each file individually rather than watching the folder.
 
 With the switch off, downloads are still saved to the destination folder — they
-simply do not appear anywhere inside MacAMP. There are two ways to reach them:
+appear only in the list on the Downloads screen, where the folder button leads to
+them. There are two ways to play them in MacAMP:
 
 - **Turn the switch on.** It applies to downloads that finish from then on, not
   to ones already on disk.
@@ -149,7 +139,8 @@ decides whether MacAMP scans it.
 
 ## Output format and quality
 
-Open **Preferences > Downloads** to choose how MacAMP encodes downloads.
+Choose how MacAMP saves downloads in the menu beside the field for links, or in
+**Preferences > Downloads**. It is the same setting.
 
 ![Settings › Downloads with save folder, add-to-library switch, format, quality and simultaneous downloads](/assets/mac-prefs-downloads.png)
 

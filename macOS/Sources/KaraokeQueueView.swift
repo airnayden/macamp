@@ -1,14 +1,9 @@
-// KaraokeQueueView — the sidebar `.karaokeQueue` detail: the live karaoke render
-// queue. Shows the in-flight render (title/artist + a determinate progress bar) and
-// the pending items (drag-reorderable, removable via context menu), plus a
-// pause/resume control in the pane header.
+// KaraokeQueueView — the karaoke versions that are being made: the one in progress, and the
+// ones waiting, which can be dragged into another order.
 //
-// Backed by the wire-agnostic `KaraokeQueueStore` (membership + progress, projected
-// from the render service's `onQueueChanged`/`onProgress` seams by the composition
-// root) and `KaraokeQueueViewModel` (resolves display rows for the active profile).
-// Rows re-resolve on membership (`store.version`) and profile changes via
-// `.task(id:)`. Every queue mutation goes through `environment.karaokeRender`
-// (`@MainActor`) — pause/resume, reorder, remove.
+// `KaraokeQueueStore` knows what is in the queue and how far the first one is;
+// `KaraokeQueueViewModel` finds the songs. Every change goes through
+// `environment.karaokeRender`, and the list follows what it answers.
 import DesignSystem
 import Persistence
 import Separation
@@ -17,298 +12,147 @@ import ViewModels
 
 struct KaraokeQueueView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
 
     @State private var model: KaraokeQueueViewModel?
 
+    private static let gap: CGFloat = 10
+
     var body: some View {
-        content
-            .task(id: loadKey) { await load() }
+        VStack(spacing: 0) {
+            header
+            if isEmpty {
+                EmptyScreen(
+                    icon: LibrarySection.karaokeQueue.systemImage,
+                    title: MacAMPStrings.karaokeQueueEmptyTitle,
+                    message: MacAMPStrings.karaokeQueueEmptyMessage
+                )
+            } else {
+                list
+            }
+        }
+        .task(id: loadKey) { await load() }
     }
 
     private var store: KaraokeQueueStore {
         environment.karaokeQueueStore
     }
 
-    /// No in-flight item and nothing pending — gates both the empty placeholder and
-    /// the disabled state of the header control.
-    private var isQueueEmpty: Bool {
+    private var isEmpty: Bool {
         store.currentPath == nil && store.pendingPaths.isEmpty
     }
 
-    private var activeProfileId: Int64 {
-        environment.profileService.activeProfile.id ?? ProfileRecord.guestID
+    /// `version` only changes with what is in the queue, never with the progress.
+    private struct LoadKey: Equatable {
+        let profileId: Int64
+        let version: Int
     }
 
-    /// Re-keys `.task` on a profile switch AND on a membership change (`version`
-    /// bumps only when the current/pending/paused set changes, never on progress
-    /// ticks), so rows re-resolve exactly when they can differ.
-    private var loadKey: KaraokeQueueLoadKey {
-        KaraokeQueueLoadKey(profileId: activeProfileId, version: store.version)
-    }
-}
-
-private struct KaraokeQueueLoadKey: Equatable {
-    let profileId: Int64
-    let version: Int
-}
-
-// MARK: - Content
-
-private extension KaraokeQueueView {
-    var content: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            queueBody
-        }
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-    }
-
-    var header: some View {
-        HStack(spacing: 0) {
-            Spacer()
-            pauseResumeButton
-        }
-        .padding(.horizontal, tokens.spacing.large)
-        .padding(.vertical, tokens.spacing.small)
-    }
-
-    /// The queue's header transport control. All three states derive purely from the
-    /// store, so the icon always reflects reality (no manual refresh needed):
-    /// - `store.isWorking` (an item in flight AND not paused) → `pause.circle` + `pause()`.
-    /// - has work but not working — idle-with-pending OR paused-with-current →
-    ///   `play.circle` + `resume()`.
-    /// - `isQueueEmpty` (nothing in flight, nothing pending) → disabled + greyed.
-    ///
-    /// Disk-full is surfaced via a TOAST only. When a render hits disk-full the service
-    /// latches internally and requeues the failed track, but ``KaraokeQueueSnapshot``
-    /// carries no explicit `stopped` flag — so a disk-full-stopped queue still reads here
-    /// as an ordinary paused/idle queue and this button simply shows `play.circle` (a tap
-    /// `resume()`s — the retry). That is intentional: the toast is the sole disk-full
-    /// signal, and the button deliberately has no distinct "stopped" appearance.
-    @ViewBuilder
-    var pauseResumeButton: some View {
-        let working = store.isWorking
-        let label = working ? MacAMPStrings.karaokeQueuePause : MacAMPStrings.karaokeQueueResume
-        let button = Button {
-            if working {
-                environment.karaokeRender?.pause()
-            } else {
-                environment.karaokeRender?.resume()
-            }
-        } label: {
-            Image(systemName: working ? "pause.circle" : "play.circle")
-                .font(tokens.typography.titleMedium.font)
-                .foregroundStyle(
-                    isQueueEmpty
-                        ? tokens.colors.textDisabled.resolve(scheme)
-                        : tokens.colors.accent.resolve(scheme)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(isQueueEmpty)
-        .help(label)
-        .accessibilityLabel(Text(label))
-        .accessibilityIdentifier("karaokeQueue.pauseButton")
-
-        if isQueueEmpty {
-            button
-        } else {
-            button.pointingHandCursor()
-        }
-    }
-
-    @ViewBuilder
-    var queueBody: some View {
-        if isQueueEmpty {
-            emptyState
-        } else {
-            queueList
-        }
-    }
-
-    var emptyState: some View {
-        StateView(
-            systemImage: "list.bullet.clipboard",
-            title: MacAMPStrings.karaokeQueueEmptyTitle,
-            message: MacAMPStrings.karaokeQueueEmptyMessage
+    private var loadKey: LoadKey {
+        LoadKey(
+            profileId: TrackRowActions(environment: environment).activeProfileId,
+            version: store.version
         )
-        .synthwaveEmptyBackground()
     }
 
-    var queueList: some View {
-        List {
-            if let currentRow = model?.currentRow {
-                Section {
-                    currentItemRow(currentRow)
-                } header: {
-                    Text(MacAMPStrings.karaokeQueueNowRenderingHeader)
-                }
-            }
-            if let pendingRows = model?.pendingRows, !pendingRows.isEmpty {
-                Section {
-                    ForEach(pendingRows, id: \.track.id) { pendingRow($0) }
-                        .onMove { source, destination in
-                            movePending(from: source, to: destination)
-                        }
-                } header: {
-                    Text(MacAMPStrings.karaokeQueuePendingHeader)
-                }
-            }
-        }
-        .scrollContentBackground(.hidden)
-    }
-}
+    // MARK: Header
 
-// MARK: - Rows
-
-private extension KaraokeQueueView {
-    func currentItemRow(_ row: ProfileScopedTrack) -> some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-            HStack(spacing: tokens.spacing.small) {
-                trackLabel(row)
-                Spacer(minLength: 0)
-                KaraokeQueueRowButton(
-                    systemImage: "stop.fill",
-                    label: MacAMPStrings.karaokeQueueStop,
-                    accessibilityID: "karaokeQueue.row.stop"
-                ) {
-                    environment.karaokeRender?.stopCurrent()
-                }
-            }
-            KaraokeQueueProgressBar()
-            Text(MacAMPStrings.karaokeQueueRenderingCaption)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-        }
-        .padding(.vertical, tokens.spacing.xxSmall)
-    }
-
-    func pendingRow(_ row: ProfileScopedTrack) -> some View {
-        HStack(spacing: tokens.spacing.small) {
-            trackLabel(row)
-            Spacer(minLength: 0)
-            KaraokeQueueRowButton(
-                systemImage: "play.fill",
-                label: MacAMPStrings.karaokeQueueStartNow,
-                accessibilityID: "karaokeQueue.row.startNow"
+    /// The button says what it would do: hold a queue that is working, start any other. A
+    /// queue that stopped because the disk is full looks like any that waits, and "Resume"
+    /// tries again; a toast has said why it stopped.
+    private var header: some View {
+        let isWorking = store.isWorking
+        return ScreenHeader(
+            title: String(localized: LibrarySection.karaokeQueue.label),
+            detail: store.isPaused && !isEmpty ? String(localized: MacAMPStrings.karaokeQueuePausedNotice) : nil
+        ) {
+            EmptyView()
+        } buttons: {
+            HeaderButton(
+                icon: isWorking ? "pause.fill" : "play.fill",
+                title: isWorking ? MacAMPStrings.karaokeQueuePause : MacAMPStrings.karaokeQueueResume
             ) {
-                environment.karaokeRender?.startNow(URL(fileURLWithPath: row.track.filePath))
-            }
-        }
-        .padding(.vertical, tokens.spacing.xxSmall)
-        .contextMenu {
-            Button(role: .destructive) {
-                removePending(row)
-            } label: {
-                Label {
-                    Text(MacAMPStrings.karaokeQueueRemove)
-                } icon: {
-                    Image(systemName: "trash")
+                if isWorking {
+                    environment.karaokeRender?.pause()
+                } else {
+                    environment.karaokeRender?.resume()
                 }
             }
+            .disabled(isEmpty)
+            .accessibilityIdentifier("karaokeQueue.pauseButton")
+            RightPanelButton()
         }
     }
 
-    func trackLabel(_ row: ProfileScopedTrack) -> some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.hairline * 2) {
-            Text(verbatim: row.track.title ?? row.track.filePath)
-                .font(tokens.typography.body.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .lineLimit(1)
-            if let artist = row.track.artistName {
-                Text(verbatim: artist)
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                    .lineLimit(1)
+    // MARK: List
+
+    private var list: some View {
+        List {
+            Group {
+                if let path = store.currentPath {
+                    heading(MacAMPStrings.karaokeQueueNowRenderingHeader)
+                    KaraokeNowCard(path: path, song: model?.currentRow?.track) {
+                        environment.karaokeRender?.stopCurrent()
+                    }
+                    .padding(.bottom, Self.gap * 2)
+                }
+                let waiting = waiting
+                if !waiting.isEmpty {
+                    heading(MacAMPStrings.karaokeQueuePendingHeader)
+                    ForEach(waiting) { item in
+                        let file = URL(fileURLWithPath: item.path)
+                        KaraokeWaitingCard(
+                            item: item,
+                            canMove: waiting.count > 1,
+                            onStart: { environment.karaokeRender?.startNow(file) },
+                            onRemove: { environment.karaokeRender?.removePending(file) }
+                        )
+                        .padding(.bottom, Self.gap)
+                    }
+                    .onMove { move(waiting, from: $0, to: $1) }
+                }
             }
+            .padding(.horizontal, ScreenMetrics.inset + 10)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
         }
-    }
-}
-
-// MARK: - Loading + mutations
-
-private extension KaraokeQueueView {
-    func load() async {
-        if model == nil {
-            model = KaraokeQueueViewModel(
-                repository: TrackRepository(environment.database),
-                activeProfileId: activeProfileId
-            )
-        }
-        model?.activeProfileId = activeProfileId
-        try? await model?.resolve(currentPath: store.currentPath, pendingPaths: store.pendingPaths)
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 10)
+        .scrollContentBackground(.hidden)
+        .background { BareListStyle() }
+        .accessibilityIdentifier("karaokeQueue.list")
     }
 
-    /// Maps SwiftUI's insert-before `.onMove` offset to the render service's
-    /// final-position index and forwards the moved pending item's source URL. The
-    /// service reorders its own pending array and re-emits the queue snapshot, so the
-    /// list settles to the new order through the store.
-    func movePending(from source: IndexSet, to destination: Int) {
-        guard let rows = model?.pendingRows, let sourceIndex = source.first,
-              sourceIndex < rows.count
-        else { return }
-        let finalIndex = destination > sourceIndex ? destination - 1 : destination
-        let url = URL(fileURLWithPath: rows[sourceIndex].track.filePath)
-        environment.karaokeRender?.movePending(url, to: finalIndex)
+    private func heading(_ words: LocalizedStringResource) -> some View {
+        SectionHeading(words)
+            .frame(height: SectionHeading.rowHeight, alignment: .top)
     }
 
-    func removePending(_ row: ProfileScopedTrack) {
-        environment.karaokeRender?.removePending(URL(fileURLWithPath: row.track.filePath))
+    /// One card for each file, in the queue's order. A file with a cue sheet beside it holds
+    /// several songs, and they get their karaoke version together.
+    private var waiting: [WaitingFile] {
+        let songs = Dictionary(grouping: model?.pendingRows.map(\.track) ?? [], by: \.filePath)
+        return store.pendingPaths.map { WaitingFile(path: $0, song: songs[$0]?.first) }
     }
-}
 
-// MARK: - Row control
-
-/// A borderless inline row control for the karaoke queue (start-now on a pending
-/// row, stop on the in-flight row). Mirrors `KaraokeRenderButton`'s restrained
-/// idiom: `.plain` style, tertiary by default and accent on hover, with a
-/// `Rectangle` hit shape so a click fires the action without selecting the row.
-private struct KaraokeQueueRowButton: View {
-    let systemImage: String
-    let label: LocalizedStringResource
-    let accessibilityID: String
-    let action: () -> Void
-
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(
-                    isHovered
-                        ? tokens.colors.accent.resolve(scheme)
-                        : tokens.colors.textTertiary.resolve(scheme)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .help(Text(label))
-        .accessibilityLabel(Text(label))
-        .accessibilityIdentifier(accessibilityID)
-        .pointingHandCursor()
+    /// SwiftUI names the row to insert before, the queue wants the row's place afterwards.
+    private func move(_ waiting: [WaitingFile], from source: IndexSet, to destination: Int) {
+        guard let from = source.first, from < waiting.count else { return }
+        environment.karaokeRender?.movePending(
+            URL(fileURLWithPath: waiting[from].path),
+            to: destination > from ? destination - 1 : destination
+        )
     }
-}
 
-// MARK: - Progress leaf
-
-/// A leaf that reads only `KaraokeQueueStore.currentProgress`, so the in-flight
-/// item's progress bar re-renders on progress ticks without churning the queue
-/// layout (SKILL macOS UI perf rule 3 — scope high-frequency reads into a leaf).
-private struct KaraokeQueueProgressBar: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        ProgressView(value: environment.karaokeQueueStore.currentProgress)
-            .tint(tokens.colors.accent.resolve(scheme))
+    private func load() async {
+        let profileId = loadKey.profileId
+        let model = model ?? KaraokeQueueViewModel(
+            repository: TrackRepository(environment.database),
+            activeProfileId: profileId
+        )
+        self.model = model
+        model.activeProfileId = profileId
+        try? await model.resolve(currentPath: store.currentPath, pendingPaths: store.pendingPaths)
     }
 }
 
@@ -363,6 +207,8 @@ private struct KaraokeQueueProgressBar: View {
     #Preview("Empty") {
         KaraokeQueueView()
             .environment(AppEnvironment.preview())
+            .environment(AppSettings.preview)
+            .environment(NavigationModel())
             .designTokens(.standard)
             .frame(width: 720, height: 480)
     }
@@ -378,6 +224,8 @@ private struct KaraokeQueueProgressBar: View {
                 paused: false,
                 progress: 0.45
             ))
+            .environment(AppSettings.preview)
+            .environment(NavigationModel())
             .designTokens(.standard)
             .frame(width: 720, height: 480)
     }
@@ -392,6 +240,8 @@ private struct KaraokeQueueProgressBar: View {
                 paused: true,
                 progress: 0.2
             ))
+            .environment(AppSettings.preview)
+            .environment(NavigationModel())
             .designTokens(.standard)
             .frame(width: 720, height: 480)
     }

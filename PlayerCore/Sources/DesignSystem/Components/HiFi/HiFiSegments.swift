@@ -25,15 +25,24 @@ public struct HiFiSegments<Value: Hashable>: View {
 
     private let label: LocalizedStringResource
     private let choices: [Choice]
+    private let inset: CGFloat
     @Binding private var selection: Value
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
 
-    /// - Parameter label: names the group for VoiceOver; not shown.
-    public init(_ label: LocalizedStringResource, selection: Binding<Value>, choices: [Choice]) {
+    /// - Parameters:
+    ///   - label: names the group for VoiceOver; not shown.
+    ///   - inset: the room beside each choice's words.
+    public init(
+        _ label: LocalizedStringResource,
+        selection: Binding<Value>,
+        choices: [Choice],
+        inset: CGFloat = 13
+    ) {
         self.label = label
         self.choices = choices
+        self.inset = inset
         _selection = selection
     }
 
@@ -41,7 +50,7 @@ public struct HiFiSegments<Value: Hashable>: View {
         let groove = RoundedRectangle(cornerRadius: 9, style: .continuous)
         HStack(spacing: 2) {
             ForEach(choices) { choice in
-                Segment(choice: choice, isOn: choice.value == selection) { selection = choice.value }
+                Segment(choice: choice, isOn: choice.value == selection, inset: inset) { selection = choice.value }
             }
         }
         .padding(3)
@@ -56,6 +65,7 @@ public struct HiFiSegments<Value: Hashable>: View {
 private struct Segment<Value: Hashable>: View {
     let choice: HiFiSegments<Value>.Choice
     let isOn: Bool
+    let inset: CGFloat
     let action: () -> Void
 
     @Environment(\.designTokens) private var tokens
@@ -70,7 +80,7 @@ private struct Segment<Value: Hashable>: View {
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
                 .foregroundStyle(ink)
-                .padding(.horizontal, 13)
+                .padding(.horizontal, inset)
                 .frame(height: HiFiControlMetrics.height - 6)
                 .background { if isOn { raised } }
                 .contentShape(shape)

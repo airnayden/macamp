@@ -77,7 +77,7 @@ public protocol LyricsBrowsing: Sendable {
 
 /// The GRDB-backed ``LyricsBrowsing`` over the `track` ⋈ `lyricsCache` join.
 public struct LyricsBrowseRepository: LyricsBrowsing {
-    private let writer: any DatabaseWriter
+    let writer: any DatabaseWriter
 
     public init(_ writer: any DatabaseWriter) {
         self.writer = writer

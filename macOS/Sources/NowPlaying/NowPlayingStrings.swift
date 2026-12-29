@@ -111,6 +111,12 @@ enum NowPlayingStrings {
         defaultValue: "Play the other side",
         comment: "Tooltip of the key that turns the cassette over"
     )
+    static let blankTape = LocalizedStringResource(
+        "app.nowPlaying.blankTape",
+        defaultValue: "Blank tape",
+        comment: "Under the cassette of a playlist that has no songs yet. A cassette nothing has been recorded on."
+    )
+
     static let noTape = LocalizedStringResource(
         "app.nowPlaying.noTape",
         defaultValue: "No tape in the deck",
@@ -168,6 +174,11 @@ enum NowPlayingStrings {
         "app.nowPlaying.nothingNext",
         defaultValue: "Nothing comes after this song",
         comment: "Shown in the Up next tab when no song follows"
+    )
+    static let nothingAfterQueue = LocalizedStringResource(
+        "app.nowPlaying.nothingAfterQueue",
+        defaultValue: "The music stops there.",
+        comment: "On the Queue screen under the heading 'After that', when no song follows the queue"
     )
     static let repeatsSong = LocalizedStringResource(
         "app.nowPlaying.repeatsSong",

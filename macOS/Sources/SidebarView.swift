@@ -254,7 +254,7 @@ struct SidebarView: View {
                 renameText = playlist.name
                 renameTarget = playlist
             }
-            PlaylistOrganizeMenu(playlist: playlist, trackSource: .repositoryPages)
+            PlaylistOrganizeMenu(playlist: playlist)
             Divider()
             Button(MacAMPStrings.sidebarDeletePlaylist, role: .destructive) {
                 deleteTarget = playlist

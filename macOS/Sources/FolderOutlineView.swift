@@ -72,7 +72,15 @@ extension LibraryBrowserView {
             onSort: { self.order = self.order.clicking($0) },
             onOpen: onOpen,
             menu: { ids in
-                if !ids.isEmpty { menuItems(for: ids) }
+                if !ids.isEmpty {
+                    SongMenu(
+                        songs: records(for: ids),
+                        sheets: sheets,
+                        canDelete: true,
+                        onPlay: { play(ids) },
+                        extra: {}
+                    )
+                }
             },
             bar: { selectionBar },
             rows: rows
@@ -128,16 +136,16 @@ extension LibraryBrowserView {
     }
 
     var selectionBar: some View {
-        let ids = selection
-        let paths = records(for: ids).map(\.filePath)
+        let picked = records(for: selection)
+        let paths = picked.map(\.filePath)
             .filter { environment.canRequestKaraokeRender(filePath: $0, enabled: settings.karaokeEnabled) }
         return SongSelectionBar(
-            count: ids.count,
-            onPlayNext: { playNext(ids) },
-            onEditTags: { editTags(ids) },
+            count: selection.count,
+            onPlayNext: { rowActions.playNext(picked.map { TrackRef(record: $0) }) },
+            onEditTags: { sheets.editTags(picked) },
             onMakeKaraoke: paths.isEmpty ? nil : { paths.forEach(environment.requestKaraokeRender) },
             onClear: { selection.removeAll() },
-            playlistItems: { playlistChoices(ids) }
+            playlistItems: { SongPlaylistChoices(songs: picked, sheets: sheets) }
         )
     }
 

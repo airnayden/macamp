@@ -14,6 +14,10 @@ public struct AlbumWithTracks: Decodable, FetchableRecord, Sendable {
 public struct AlbumWithTrackCount: Decodable, FetchableRecord, Identifiable, Sendable {
     public var album: AlbumRecord
     public var trackCount: Int
+    /// Who the album is by, and when its newest song was added (seconds since 1970).
+    /// Only the profile-scoped query reads these two.
+    public var artistName: String?
+    public var addedAt: Double?
 
     public var id: Int64? {
         album.id
@@ -190,9 +194,13 @@ public extension AlbumRepository {
     /// One keyset page of albums with track counts, scoped to albums that own at
     /// least one track visible to `profileId` and, when `titleFilter` is given, to
     /// those whose title contains it. `cursor` must come from a page in the same `order`.
+    ///
+    /// - Parameter genre: `nil` for every album, `""` for the ones with a song that has no
+    ///   genre, and otherwise the ones with a song of that genre.
     func albumsWithTrackCounts(
         profileId: Int64,
         titleFilter: String? = nil,
+        genre: String? = nil,
         order: AlbumBrowseOrder = .title(.ascending),
         after cursor: PageCursor<String>? = nil,
         limit: Int = 50
@@ -200,20 +208,35 @@ public extension AlbumRepository {
         let pageLimit = max(1, limit)
         return try dbWriter.read { db in
             let visibility = try LibraryVisibility.predicate(db, profileId: profileId, column: "vt.filePath")
+            let genreFilter = GenreSQL.filter(genre, column: "vt.genre")
             let anchor = cursor.map { (key: $0.key as any DatabaseValueConvertible, id: $0.id) }
             let rows = try AlbumRecord.all()
                 .filter(
-                    sql: "EXISTS (SELECT 1 FROM track vt WHERE vt.albumId = album.id AND \(visibility.sql))",
-                    arguments: StatementArguments(visibility.arguments)
+                    sql: "EXISTS (SELECT 1 FROM track vt "
+                        + "WHERE vt.albumId = album.id AND \(visibility.sql)\(genreFilter.sql))",
+                    arguments: StatementArguments(visibility.arguments + genreFilter.arguments)
                 )
                 .containing(titleFilter, in: AlbumRecord.Columns.title)
                 .keyset(order.keysetSort, after: anchor, limit: pageLimit + 1)
                 .annotated(with: AlbumRecord.tracks.count.forKey("trackCount"))
+                .annotated(with: [
+                    SQL(sql: Self.artistNameSQL).sqlExpression.forKey("artistName"),
+                    SQL(sql: AlbumBrowseOrder.addedSQL).sqlExpression.forKey("addedAt"),
+                ])
                 .asRequest(of: AlbumWithTrackCount.self)
                 .fetchAll(db)
-            return makePage(from: rows, limit: pageLimit) { order.cursor(after: $0.album) }
+            return makePage(from: rows, limit: pageLimit) { order.cursor(after: $0) }
         }
     }
+
+    /// The album's own artist, or failing that whoever its first song names.
+    private static let artistNameSQL = """
+    COALESCE(
+      (SELECT owner.name FROM artist owner WHERE owner.id = "album"."artistId"),
+      (SELECT COALESCE(NULLIF(credit.albumArtist, ''), credit.artistName) FROM track credit
+       WHERE credit.albumId = "album"."id" ORDER BY credit.id LIMIT 1)
+    )
+    """
 
     /// One keyset page of an artist's albums, scoped to those owning a track
     /// visible to `profileId`.

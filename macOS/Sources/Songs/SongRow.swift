@@ -19,6 +19,8 @@ struct SongRowState: Equatable {
     var isFavourite = false
     var plays: Int?
     var hasLyrics = false
+    /// The lyrics follow the music. Only the lyrics screen knows.
+    var isSynced = false
     var karaoke: TrackRowKaraokeState?
 }
 
@@ -66,9 +68,11 @@ struct SongRow: View {
             }
             album
                 .frame(width: columns.albumWidth, alignment: .leading)
-            if columns.showsDetails {
+            if columns.showsExtras {
                 extras
                     .frame(width: columns.extrasWidth, alignment: .leading)
+            }
+            if columns.showsPlays {
                 number(state.plays.map { $0.formatted() } ?? "", isQuiet: state.plays == 0)
                     .frame(width: columns.playsWidth, alignment: .leading)
             }
@@ -102,7 +106,7 @@ struct SongRow: View {
                     )
                     .lineLimit(1)
                     .help(Text(verbatim: track.displayTitle))
-                availability
+                SongAvailabilityMark(availability: track.availability)
             }
             if let artist = track.artistName, !artist.isEmpty {
                 ArtistLink(name: artist, artistId: track.artistId)
@@ -112,24 +116,6 @@ struct SongRow: View {
             }
         }
         .rowShade(!isHighlighted, minWidth: columns.titleWidth * 0.45, fade: fade)
-    }
-
-    @ViewBuilder
-    private var availability: some View {
-        switch track.availability {
-        case .present:
-            EmptyView()
-        case .missing:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tokens.colors.warning.resolve(scheme))
-                .help(Text(MacAMPStrings.badgeMissing))
-                .accessibilityLabel(Text(MacAMPStrings.badgeMissing))
-        case .externalOffline:
-            Image(systemName: "externaldrive.badge.xmark")
-                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
-                .help(Text(MacAMPStrings.badgeOffline))
-                .accessibilityLabel(Text(MacAMPStrings.badgeOffline))
-        }
     }
 
     @ViewBuilder
@@ -167,7 +153,12 @@ struct SongRow: View {
                 KaraokeRenderButton(action: makeKaraoke)
                     .opacity(isHovered ? 1 : 0.5)
             }
-            if state.hasLyrics {
+            if state.isSynced {
+                Image(systemName: "waveform")
+                    .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                    .help(Text(MacAMPStrings.lyricsBrowserSyncedBadge))
+                    .accessibilityLabel(Text(MacAMPStrings.lyricsBrowserSyncedBadge))
+            } else if state.hasLyrics {
                 Image(systemName: "text.alignleft")
                     .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                     .help(Text(SongListStrings.hasLyrics))
@@ -180,7 +171,7 @@ struct SongRow: View {
     }
 
     private var hasExtras: Bool {
-        state.hasLyrics || state.karaoke != nil || actions.makeKaraoke != nil
+        state.hasLyrics || state.isSynced || state.karaoke != nil || actions.makeKaraoke != nil
     }
 
     @ViewBuilder

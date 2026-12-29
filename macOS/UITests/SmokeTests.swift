@@ -69,18 +69,17 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(queueView.waitForExistence(timeout: 15))
     }
 
-    func testRightPanelShowsFourTabsWithoutQueue() {
+    /// The album's tab is only there while an album is picked, and the queue has a screen of
+    /// its own.
+    func testRightPanelShowsLyricsAndTheSong() {
         let picker = app.descendants(matching: .any)
             .matching(identifier: "rightPanel.tabPicker").firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 30))
-        for tab in ["lyrics", "tags", "info", "stats"] {
+        for (tab, isThere) in ["lyrics": true, "about": true, "album": false, "queue": false] {
             let element = app.descendants(matching: .any)
                 .matching(identifier: "rightPanel.tab.\(tab)").firstMatch
-            XCTAssertTrue(element.waitForExistence(timeout: 15), "missing right-panel tab \(tab)")
+            XCTAssertEqual(element.waitForExistence(timeout: isThere ? 15 : 1), isThere, "right-panel tab \(tab)")
         }
-        let queueTab = app.descendants(matching: .any)
-            .matching(identifier: "rightPanel.tab.queue").firstMatch
-        XCTAssertFalse(queueTab.exists)
     }
 
     func testPlayerBarExists() {
@@ -90,10 +89,12 @@ final class SmokeTests: XCTestCase {
     }
 
     func testSearchFieldAcceptsInput() {
+        let opener = app.buttons["sidebar.search"]
+        XCTAssertTrue(opener.waitForExistence(timeout: 30))
+        opener.click()
         let field = app.textFields["library.searchField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        field.click()
-        field.typeText("smoke")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        app.typeText("smoke")
         XCTAssertEqual(field.value as? String, "smoke")
     }
 }
