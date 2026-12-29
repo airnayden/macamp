@@ -73,7 +73,7 @@ struct ScreenHeader<Field: View, Buttons: View>: View {
 /// The header moves the window, as a title bar would: its words let the pointer through to
 /// this, its buttons do not. The system does that by itself only for the narrow strip its
 /// three buttons sit in.
-private struct WindowHandle: View {
+struct WindowHandle: View {
     var body: some View {
         if #available(macOS 15.0, *) {
             Color.clear

@@ -1,9 +1,7 @@
 // KaraokeButtonSpec — what each karaoke state says and does.
 //
-// The app has two karaoke buttons of different shapes: the round one in the full player
-// and the square key in the player bar. This is the ONLY exhaustive switch over
-// ``KaraokeButtonState``, so the two can never disagree about an icon, a tooltip or what
-// a press does.
+// The key in the player bar gets its icon, its lamp, its tooltip and what a press does from
+// here, in one exhaustive switch over ``KaraokeButtonState``.
 import Foundation
 import SwiftUI
 import ViewModels

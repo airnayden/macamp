@@ -83,6 +83,13 @@ public final class LyricsViewModel {
     @ObservationIgnored private let provider: any LyricsProviding
     @ObservationIgnored private var highlighter: SyncedHighlighter?
     @ObservationIgnored private var resolveTask: Task<Void, Never>?
+    /// What ``lyrics`` answers, so a second view of the same song asks nobody again.
+    @ObservationIgnored private var answered: Question?
+
+    private struct Question: Equatable {
+        let request: LyricsRequest
+        let options: LyricsOptions
+    }
 
     /// Creates a lyrics view model over an injected resolver.
     public init(provider: any LyricsProviding) {
@@ -104,6 +111,7 @@ public final class LyricsViewModel {
         explicit: Bool = false
     ) {
         resolveTask?.cancel()
+        answered = Question(request: request, options: options)
         isLoading = true
         fetchFailure = nil
         let reportsOutcome = explicit || options.allowOnlineFetch
@@ -126,11 +134,26 @@ public final class LyricsViewModel {
         }
     }
 
+    /// Resolves lyrics unless this model already holds, or is already fetching, exactly
+    /// these. For views that come and go while one song plays. A lookup that failed is
+    /// tried again.
+    public func follow(request: LyricsRequest, options: LyricsOptions = .default) {
+        if answered == Question(request: request, options: options), fetchOutcome != .failed { return }
+        resolve(request: request, options: options)
+    }
+
+    /// The words of lyrics that carry no times, which ``lines`` leaves out. Empty when
+    /// there are timed lines to follow.
+    public var untimedText: String {
+        lines.isEmpty ? (lyrics?.plainText ?? "") : ""
+    }
+
     /// Cancels any in-flight resolution and returns the model to its as-constructed
     /// empty state, so a long-lived instance can be reused without being replaced.
     public func clear() {
         resolveTask?.cancel()
         resolveTask = nil
+        answered = nil
         apply(nil, outcome: .idle)
     }
 

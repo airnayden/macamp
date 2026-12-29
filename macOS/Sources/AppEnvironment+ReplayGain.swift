@@ -30,10 +30,10 @@
 //
 // ── WHY NO `.onChange` IN THE PREFERENCES PANE ────────────────────────────────
 //
-// Every ReplayGain picker in this shell — the Preferences pane, the full player, and
+// Every ReplayGain picker in this shell — the Preferences pane and
 // the launch push in `StateRestorationController.applyStartupDefaults()` — writes
 // `EQViewModel.replayGainMode` and nothing else. Observing that one property covers
-// all three; a pane-local `.onChange` would cover one and leave the other two dead,
+// both; a pane-local `.onChange` would cover one and leave the other dead,
 // which is the state this file exists to end. Same reasoning
 // `IntelligencePreferencesPane` records for the Intelligence master toggle.
 import AudioEngine

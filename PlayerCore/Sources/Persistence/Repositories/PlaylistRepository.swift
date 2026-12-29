@@ -99,7 +99,7 @@ public protocol PlaylistRepositoryProviding: Sendable {
 }
 
 public struct PlaylistRepository: PlaylistRepositoryProviding {
-    private let dbWriter: any DatabaseWriter
+    let dbWriter: any DatabaseWriter
 
     public init(_ appDatabase: AppDatabase) {
         dbWriter = appDatabase.writer

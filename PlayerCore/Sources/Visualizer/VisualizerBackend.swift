@@ -1,4 +1,5 @@
 import CoreGraphics
+import DSP
 import Foundation
 
 // MARK: - VisualizerMode
@@ -60,6 +61,11 @@ public protocol SpectrumSource: AnyObject, Sendable {
     ///
     /// Returns an empty array when no audio has been analyzed.
     func latestWaveform() -> [Float]
+
+    /// How loud each channel is right now.
+    ///
+    /// - Parameter channelCount: how many channels the live stream has.
+    func latestLevel(channelCount: Int) -> StereoLevel
 }
 
 public extension SpectrumSource {
@@ -69,6 +75,10 @@ public extension SpectrumSource {
 
     func latestWaveform() -> [Float] {
         []
+    }
+
+    func latestLevel(channelCount _: Int) -> StereoLevel {
+        .silence
     }
 }
 

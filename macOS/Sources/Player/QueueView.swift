@@ -99,7 +99,8 @@ private extension QueueView {
             }
             .onMove { source, destination in
                 guard let from = source.first else { return }
-                environment.queue.moveManual(from: from, to: destination)
+                // The list counts places before the row is taken out, the queue after.
+                environment.queue.moveManual(from: from, to: from < destination ? destination - 1 : destination)
             }
         }
         .scrollContentBackground(.hidden)

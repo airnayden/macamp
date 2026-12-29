@@ -20,15 +20,14 @@ struct ArtistsGridView: View {
         Group {
             if let selectedAlbum {
                 AlbumDetailView(album: selectedAlbum, onBack: { self.selectedAlbum = nil })
+                    .id(selectedAlbum.id)
             } else if let selectedArtist {
                 ArtistDetailView(
                     artist: selectedArtist,
-                    onBack: {
-                        self.selectedArtist = nil
-                        nav.artistDetail = nil
-                    },
+                    onBack: { self.selectedArtist = nil },
                     onAlbumSelected: { selectedAlbum = $0 }
                 )
+                .id(selectedArtist.id) // each page loads its own albums, once
             } else {
                 mainContent
             }
@@ -37,13 +36,20 @@ struct ArtistsGridView: View {
         .onChange(of: environment.libraryFolders.contentMark) { _, _ in
             Task { await model?.refresh() }
         }
-        .task(id: nav.artistDetail) {
-            guard let artistId = nav.artistDetail else { return }
-            let record = try? await environment.database.writer.read { db in
-                try ArtistRecord.fetchOne(db, key: artistId)
-            }
-            if let record { selectedArtist = record }
+        .task(id: nav.artistDetail) { await openAskedFor() }
+    }
+
+    /// An artist asked for from elsewhere comes up over whatever this screen was showing,
+    /// one of the same artist's albums included.
+    private func openAskedFor() async {
+        guard let artistId = nav.artistDetail else { return }
+        let record = try? await environment.database.writer.read { try ArtistRecord.fetchOne($0, key: artistId) }
+        guard !Task.isCancelled else { return }
+        if let record {
+            selectedAlbum = nil
+            selectedArtist = record
         }
+        nav.artistDetail = nil
     }
 
     @ViewBuilder
@@ -257,6 +263,7 @@ struct ArtistDetailView: View {
                 .font(tokens.typography.displayMedium.font)
                 .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
                 .lineLimit(2)
+                .accessibilityIdentifier("artist.name")
             Spacer(minLength: 0)
         }
         .padding(.horizontal, tokens.spacing.large)

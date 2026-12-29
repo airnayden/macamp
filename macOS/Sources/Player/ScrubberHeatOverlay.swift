@@ -1,19 +1,9 @@
 // ScrubberHeatOverlay — the shell's binding of `ReplayHeatCurve` to the live player.
 //
-// One reusable backing for every scrubber that carries the replay heatmap: the full
-// player's `PlayerView`, the expanded now-playing overlay's `OverlayScrubber`, and the
-// menu-bar mini's `MenuBarView`. The player bar shows the same history as a gold bar
-// under its wave (`PlayerBarDisplay`).
-// iOS is now the ONLY exclusion, and it is a structural one rather than a policy:
-// the reveal is driven by hover, and iOS has no hover to drive it with. Porting it
-// there needs a new trigger, not this file.
-//
-// The exclusion list shrank twice, both times by owner decision, and the trail is
-// kept because the header used to argue the opposite. It shipped as a two-surface
-// feature (bar + full player); the expanded overlay was added when a full-size
-// now-playing surface behaving differently from the bar it was expanded from read
-// as a bug rather than a policy; the menu-bar mini followed for the same reason —
-// it is a scrubber, and the curve is now what a MacAMP scrubber does.
+// The backing for a scrubber that carries the replay heatmap: today that is the menu-bar
+// mini player's (`MenuBarView`). The player bar shows the same history as a gold bar under
+// its wave (`PlayerBarDisplay`). iOS has none, because the reveal is driven by hover, and
+// there is no hover there to drive it with.
 //
 // It is meant to be layered as a `.background { }` of the `PlayerSlider`, which is
 // what makes "no heat row ⇒ no layout shift" structural rather than careful: a
@@ -33,9 +23,9 @@ struct ScrubberHeatOverlay: View {
     var isRevealed: Bool
 
     /// Reports whether a curve is actually being drawn, so the host can name it
-    /// (a caption or a tooltip) without duplicating the load. Fires on appearance
+    /// (a tooltip) without duplicating the load. Fires on appearance
     /// and on every change, so a host that starts `false` is corrected once the
-    /// row lands. `nil` for hosts that don't caption the curve.
+    /// row lands. `nil` for hosts that don't name the curve.
     var onHeatChanged: ((Bool) -> Void)?
 
     @Environment(AppEnvironment.self) private var environment
@@ -82,8 +72,7 @@ struct ScrubberHeatLoadKey: Equatable {
 /// The label is a claim ABOUT the curve, so it is gated on the curve's OWN content
 /// rule (`ReplayHeatGeometry.hasContent`) rather than on a second, parallel one:
 /// captioning a scrubber the curve decided to leave blank would name a shape that
-/// is not there. Reveal alone is never enough — hovering a track with no history
-/// must caption nothing.
+/// is not there.
 ///
 /// A caseless enum of pure statics, off the view, so the rule is assertable from a
 /// nonisolated test (`SwiftUI.View` is `@MainActor`, and a static on a conforming
@@ -94,21 +83,10 @@ enum ScrubberHeatLabel {
         guard let intensities else { return false }
         return ReplayHeatGeometry.hasContent(intensities)
     }
-
-    /// `true` when the label should be shown: revealed AND backed by a real curve.
-    static func isVisible(isRevealed: Bool, hasHeat: Bool) -> Bool {
-        isRevealed && hasHeat
-    }
-
-    /// The same rule for a host that holds the intensities rather than the verdict.
-    static func isVisible(isRevealed: Bool, intensities: [Float]?) -> Bool {
-        isVisible(isRevealed: isRevealed, hasHeat: hasHeat(intensities))
-    }
 }
 
 extension View {
-    /// Names the replay curve with a tooltip — the label form for scrubbers too
-    /// compact to spend a row on ``ScrubberHeatCaption``.
+    /// Names the replay curve with a tooltip.
     ///
     /// The modifier is applied unconditionally and only its `Text` changes, to an
     /// empty one when there is no curve (which pops no tooltip). Branching instead
@@ -117,34 +95,5 @@ extension View {
     /// had only just loaded.
     func scrubberHeatTooltip(hasHeat: Bool) -> some View {
         help(hasHeat ? Text(MacAMPStrings.playerMostReplayed) : Text(verbatim: ""))
-    }
-}
-
-/// The "Most Replayed" caption that names the curve `ScrubberHeatOverlay` draws.
-///
-/// Always present in the view tree and revealed by a plain opacity toggle — the
-/// same discipline `ReplayHeatCurve` uses. Two things follow by construction: the
-/// scrubber block measures identically whether the caption shows or not (no
-/// hover-time layout jump), and there is no animation to suppress under
-/// reduce-motion.
-///
-/// Deliberately hidden from accessibility: `ReplayHeatCurve` already carries
-/// `DesignSystemStrings.replayHeatLabel` on the very shape this names, so exposing
-/// the caption too would make VoiceOver announce one curve twice.
-struct ScrubberHeatCaption: View {
-    var isVisible: Bool
-
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Text(MacAMPStrings.playerMostReplayed)
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            .lineLimit(1)
-            .fixedSize()
-            .opacity(isVisible ? 1 : 0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }

@@ -31,14 +31,15 @@ struct MainWindowView: View {
     var body: some View {
         @Bindable var nav = nav
         ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                mainSplit
-                PlayerBarView(onIdentityTap: {
-                    withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay.toggle() }
-                }, onProfileTap: {
-                    withAnimation(.easeInOut(duration: 0.3)) { nav.showProfileOverlay.toggle() }
-                })
+            mainSplit
+                .padding(.bottom, PlayerBarLayout.height)
+                .allowsHitTesting(!nav.showNowPlayingOverlay)
+                .hiddenFromAssistants(while: nav.showNowPlayingOverlay)
+            if nav.showNowPlayingOverlay {
+                NowPlayingScreen(onClose: nav.closeNowPlaying)
+                    .transition(.opacity)
             }
+            playerBar
             enrichmentProgressBar
                 .animation(.easeInOut(duration: tokens.motion.quick), value: environment.enrichmentViewModel.isRunning)
             ToastOverlay()
@@ -57,21 +58,6 @@ struct MainWindowView: View {
                         MacAMPBackdrop()
                     }
                 }
-            }
-        }
-        .overlay {
-            if nav.showNowPlayingOverlay {
-                // The backdrop is attached to this stationary wrapper — NOT to the
-                // sliding content — so insertion fades it in place while only the
-                // content rides `.move`. Attached to the moving view it slides
-                // along and re-rasterizes the full-window image every frame.
-                ZStack {
-                    NowPlayingExpandedView(isPresented: $nav.showNowPlayingOverlay)
-                        .padding(.top, SidebarMetrics.titleBarHeight)
-                        .transition(.move(edge: .bottom))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { overlayBackdrop }
             }
         }
         .overlay {
@@ -108,6 +94,7 @@ struct MainWindowView: View {
         // search" — clearing the query lets the selected destination render
         // instead of forcing the user to empty the field first.
         .onChange(of: nav.sidebar) { _, _ in
+            nav.closeNowPlaying()
             nav.floatsSidebar = false
             guard isSearchActive else { return }
             searchText = ""
@@ -193,6 +180,20 @@ struct MainWindowView: View {
         } message: {
             if let importError { Text(verbatim: importError) }
         }
+    }
+
+    /// In front of the full player too, where everything on it keeps working. There it is
+    /// always black, and in Night drive it slides out of the picture with the controls.
+    private var playerBar: some View {
+        PlayerBarView(onIdentityTap: {
+            withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay.toggle() }
+        }, onProfileTap: {
+            withAnimation(.easeInOut(duration: 0.3)) { nav.showProfileOverlay.toggle() }
+        })
+        .environment(\.colorScheme, nav.showNowPlayingOverlay ? .dark : scheme)
+        .offset(y: nav.nowPlayingShowsControls ? 0 : PlayerBarLayout.height + 24)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: nav.nowPlayingShowsControls)
+        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     private func newItemNameSheet(

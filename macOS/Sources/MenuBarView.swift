@@ -14,9 +14,8 @@
 //
 // The scrubber carries the replay-heat curve (`ScrubberHeatOverlay`), revealed on
 // hover or drag like every other MacAMP scrubber. It names the curve with the
-// TOOLTIP form (`scrubberHeatTooltip`) rather than the visible `ScrubberHeatCaption`
-// the full player and expanded overlay use — not because a row would not fit, but
-// because this popover carries no text labels at all today (card → slider →
+// TOOLTIP form (`scrubberHeatTooltip`) rather than a visible caption — not because a
+// row would not fit, but because this popover carries no text labels at all today (card → slider →
 // buttons → slider → footer). The only prose above the scrubber would read as a
 // heading for the popover rather than a name for a decoration, and the caption is
 // permanently in the layout by design, so a ~24 pt row would grow a ~320 pt

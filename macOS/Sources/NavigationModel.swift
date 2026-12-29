@@ -88,10 +88,11 @@ public final class NavigationModel {
         }
     }
 
-    /// The artist whose detail is being drilled into, or `nil` when none. Supersedes
-    /// the two-hop `NotificationCenter` artist relay (wired up in a later task);
-    /// transient, never persisted.
+    /// The artist the Artists screen should open on, taken up and cleared by that screen.
     public var artistDetail: Int64?
+
+    /// The album the Albums screen should open on, taken up and cleared by that screen.
+    var albumDetail: Int64?
 
     /// Whether the right (now-playing / queue) panel is shown. Transient chrome.
     public var showRightPanel: Bool
@@ -100,8 +101,11 @@ public final class NavigationModel {
     /// `RightPanelView`'s local state so any surface can open the panel on a tab.
     var rightPanelTab: RightPanelTab
 
-    /// Whether the expanded now-playing overlay is presented. Transient chrome.
+    /// Whether the full player is presented. Transient chrome.
     public var showNowPlayingOverlay: Bool
+
+    /// How the listener has set the full player up.
+    @ObservationIgnored let nowPlaying: NowPlayingState
 
     /// Whether the Netflix-style profile-switch overlay is presented. Transient
     /// chrome — never persisted, mirroring ``showNowPlayingOverlay``.
@@ -145,7 +149,8 @@ public final class NavigationModel {
     /// Restores the last sidebar selection (falling back to `.fixed(.allTracks)`) and
     /// section expansion, then defaults all transient chrome. `init` assignments do
     /// not fire `didSet`, so restoration never writes straight back.
-    init(store: SidebarSelectionStore) {
+    init(store: SidebarSelectionStore, nowPlaying: NowPlayingState = NowPlayingState()) {
+        self.nowPlaying = nowPlaying
         self.store = store
         sidebar = store.load() ?? .fixed(.allTracks)
         sidebarSectionExpanded = store.loadSectionExpansion()
@@ -163,6 +168,28 @@ public final class NavigationModel {
     /// any source-derived destination before this initializer reads the store.
     public convenience init(profileId: Int64 = ProfileRecord.guestID) {
         self.init(store: SidebarSelectionStore(profileId: profileId))
+    }
+}
+
+// MARK: - Going somewhere
+
+extension NavigationModel {
+    /// Opens an artist's page, wherever the listener is.
+    func openArtist(_ id: Int64) {
+        artistDetail = id
+        sidebar = .fixed(.artists)
+        closeNowPlaying()
+    }
+
+    func openAlbum(_ id: Int64) {
+        albumDetail = id
+        sidebar = .fixed(.albums)
+        closeNowPlaying()
+    }
+
+    func closeNowPlaying() {
+        guard showNowPlayingOverlay else { return }
+        withAnimation(.easeInOut(duration: 0.3)) { showNowPlayingOverlay = false }
     }
 }
 
@@ -242,6 +269,7 @@ extension NavigationModel {
     /// Strict: a restored `.folder` must be POSITIVELY owned by the incoming profile.
     func resetForProfileSwitch(profileId: Int64, folderOwnership: FolderSelectionOwnership) {
         artistDetail = nil
+        albumDetail = nil
         store = store.scoped(to: profileId)
         applyStoredSectionExpansion()
         let restored = store.load() ?? .fixed(.allTracks)

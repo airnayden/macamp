@@ -50,6 +50,42 @@ public final class QueueViewModel {
     }
 }
 
+// MARK: - What comes next
+
+public extension QueueViewModel {
+    /// The songs the player will go on to by itself, in the order it will play them, after
+    /// everything in ``manualEntries``. Follows shuffle and repeat, and leaves out songs
+    /// whose files are missing.
+    ///
+    /// Read when asked rather than on every ``refresh()``: the queue may hold the whole
+    /// library, and only one screen shows this.
+    func upcoming(limit: Int) -> [TrackRef] {
+        let state = coordinator.snapshot()
+        guard limit > 0, !state.order.isEmpty, state.repeatMode != .one else { return [] }
+        let start = state.currentID.flatMap { state.order.firstIndex(of: $0) } ?? -1
+        var following = Array(state.order[(start + 1)...])
+        if state.repeatMode == .all { following += state.order[..<max(0, start)] }
+        return Array(Self.songs(following, of: state).lazy.filter(\.isPlayable).prefix(limit))
+    }
+
+    /// The whole list that is playing, first song first, in the order it is played.
+    func playOrder() -> [TrackRef] {
+        let state = coordinator.snapshot()
+        return Self.songs(state.order, of: state)
+    }
+
+    private static func songs(_ order: [UUID], of state: CoordinatorSnapshot) -> [TrackRef] {
+        let songs = Dictionary(state.entries.map { ($0.id, $0) }) { first, _ in first }
+        return order.compactMap { songs[$0] }
+    }
+
+    /// Goes straight to a song of the list that is playing.
+    func play(_ track: TrackRef) {
+        guard let index = coordinator.queue.firstIndex(where: { $0.id == track.id }) else { return }
+        play(at: index)
+    }
+}
+
 // MARK: - Manual queue editing
 
 public extension QueueViewModel {

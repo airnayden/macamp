@@ -27,6 +27,13 @@ struct TapeLabel: Equatable {
         self.shell = ColorValue(hex: shell)
     }
 
+    /// A label printed in the colours of a cover, for an album or a single song.
+    init(glow: CoverGlow) {
+        band = glow.high
+        stripe = glow.low
+        shell = glow.high.mixed(with: ColorValue(hex: 0x0B0710), amount: 0.64)
+    }
+
     static func label(forPlaylist id: Int64?) -> TapeLabel {
         all[Int((id ?? 0).magnitude % UInt64(all.count))]
     }

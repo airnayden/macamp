@@ -192,28 +192,7 @@ import Visualizer
                     directory: folder,
                     lifetimePlayCounts: options.lifetimePlayCounts
                 )
-                if options.folderTree {
-                    try FolderTreeUITestFixture.seed(into: database, directory: folder)
-                }
-                if options.albumGrid {
-                    try AlbumGridUITestFixture.seed(into: database, directory: folder)
-                }
-                if options.contextualActions {
-                    try AIContextualFixture.seed(into: database)
-                }
-                if options.hygiene {
-                    try HygieneFixture.seed(into: database)
-                }
-                if let audioDirectory = options.realAudioDirectory {
-                    try RealAudioLibraryFixture.seed(
-                        into: database,
-                        directoryPath: audioDirectory,
-                        genre: options.realAudioGenre
-                    )
-                }
-                if let shape = options.audioFeatures {
-                    try AudioFeatureFixture.seed(into: database, shape: shape)
-                }
+                try options.seedExtras(into: database, directory: folder)
             }
             return database
         }

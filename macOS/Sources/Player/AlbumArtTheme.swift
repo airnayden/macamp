@@ -9,8 +9,8 @@
 //
 // This file also holds the cross-platform `CGImage` decode (ImageIO, never
 // `NSImage`), a token-shadow helper (DesignSystem's own `shadow(for:)` is
-// internal), and the transport time formatter — all reused by `PlayerView` and
-// `PlayerBarView`.
+// internal), and the transport time formatter — reused by `PlayerBarView`
+// and the full player.
 import CoreGraphics
 import DesignSystem
 import Foundation

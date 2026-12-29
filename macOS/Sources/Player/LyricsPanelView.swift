@@ -69,7 +69,7 @@ struct LyricsPanelView: View {
     private var nowPlayingPane: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: environment.player.currentTrack?.id) { resolveLyrics() }
+            .task(id: environment.player.currentTrack?.id) { lookUp() }
             .onActiveTick(isActive: environment.player.isPlaying && isEnabled, every: 0.5) {
                 environment.player.refreshProgress()
             }
@@ -91,7 +91,7 @@ struct LyricsPanelView: View {
                 )
                 if environment.player.currentTrack != nil {
                     if settings.onlineLyricsEnabled {
-                        fetchControls(for: environment.lyrics) { resolveLyrics(explicit: true) }
+                        fetchControls(for: environment.lyrics) { lookUp(explicit: true) }
                     } else {
                         Text(PreferencesStrings.onlineLyricsDisabledHint)
                             .font(tokens.typography.caption.font)
@@ -136,31 +136,11 @@ struct LyricsPanelView: View {
 
     @ViewBuilder
     private func fetchStatus(for model: LyricsViewModel) -> some View {
-        switch model.fetchOutcome {
-        case .loading:
+        if model.fetchOutcome == .loading {
             fetchProgress
-        case .noMatch:
-            fetchStatusText(MacAMPStrings.lyricsFetchNoMatch)
-        case .failed:
-            fetchStatusText(failureText(model.fetchFailure))
-                .accessibilityIdentifier("lyrics.fetch.failure")
-        case .idle, .found:
-            EmptyView()
-        }
-    }
-
-    private func failureText(_ failure: LyricsFetchFailure?) -> LocalizedStringResource {
-        switch failure {
-        case let .serviceStatus(status):
-            MacAMPStrings.lyricsFetchHTTPFailure(
-                status,
-                reason: HTTPURLResponse.localizedString(forStatusCode: status)
-            )
-        case .invalidRequest: MacAMPStrings.lyricsFetchInvalidRequest
-        case .invalidResponse: MacAMPStrings.lyricsFetchInvalidResponse
-        case let .network(code, message): MacAMPStrings.lyricsFetchNetworkFailure(code, reason: message)
-        case let .other(message): MacAMPStrings.lyricsFetchFailureDetail(message)
-        case nil: MacAMPStrings.lyricsFetchFailed
+        } else if let message = model.lookupMessage {
+            fetchStatusText(message)
+                .accessibilityIdentifier(model.fetchOutcome == .failed ? "lyrics.fetch.failure" : "")
         }
     }
 
@@ -315,34 +295,17 @@ private struct LyricsScrollContent: View {
 // MARK: - Behavior
 
 private extension LyricsPanelView {
-    /// `album` stays `nil` because ``TrackRef`` carries no album title — the queue
-    /// element is deliberately minimal. LRCLIB's exact-signature lookup can miss
-    /// without it, which is precisely what the client's `/api/search` duration-
-    /// matched fallback covers.
-    func resolveLyrics(explicit: Bool = false) {
-        guard let track = environment.player.currentTrack else {
-            environment.lyrics.clear()
-            return
-        }
-        let request = LyricsRequest(
-            trackURL: track.url,
-            title: track.title,
-            artist: track.artist,
-            album: nil,
-            duration: track.duration
-        )
-        environment.lyrics.resolve(
-            request: request,
-            options: settings.onlineLyricsEnabled ? .online : .offline,
-            explicit: explicit
-        )
+    func lookUp(explicit: Bool = false) {
+        environment.lookUpLyrics(online: settings.onlineLyricsEnabled, explicit: explicit)
     }
 
     func syncHighlight() {
         // The active line tracks `elapsed` reactively (via `onChange`), NOT the
         // ticker — so a seek while paused still resyncs the highlight, and it
         // also resyncs when the line set finishes loading. The ticker only
-        // advances `elapsed` (`refreshProgress`) while playing.
+        // advances `elapsed` (`refreshProgress`) while playing. The full player keeps
+        // its own, finer time while it covers this panel.
+        guard !nav.showNowPlayingOverlay else { return }
         environment.lyrics.updateHighlight(at: environment.player.elapsed)
     }
 }

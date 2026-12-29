@@ -23,11 +23,7 @@ struct PlayerBarView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
-    @State private var albumTheme: AlbumTheme?
     @State private var trackRecord: TrackRecord?
 
     var body: some View {
@@ -39,10 +35,7 @@ struct PlayerBarView: View {
         .background { MetalSurface() }
         .background(alignment: .top) { castShadow }
         .designTokens(settings.designTokens)
-        .coverGlow(albumTheme?.glow ?? .macAMP)
-        .themePresentation(presentation)
-        .animation(themeAnimation, value: albumTheme)
-        .task(id: themeKey) { albumTheme = await loadTheme() }
+        .followsCoverColours()
         .task(id: environment.player.currentTrack?.trackID) { loadTrackRecord() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.bar")
@@ -77,27 +70,11 @@ struct PlayerBarView: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-
-    private var presentation: ThemePresentationOptions {
-        ThemePresentationOptions(
-            reduceTransparency: reduceTransparency,
-            reduceMotion: reduceMotion,
-            increaseContrast: contrast == .increased
-        )
-    }
 }
 
-// MARK: - Cover colours + track record
+// MARK: - Track record
 
 private extension PlayerBarView {
-    var themeAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: settings.designTokens.motion.expressive)
-    }
-
-    var themeKey: AlbumThemeKey {
-        AlbumThemeKey(contentHash: environment.player.artwork?.contentHash, options: presentation)
-    }
-
     func loadTrackRecord() {
         guard let trackID = environment.player.currentTrack?.trackID else {
             trackRecord = nil
@@ -106,10 +83,6 @@ private extension PlayerBarView {
         trackRecord = try? environment.database.writer.read { db in
             try TrackRecord.fetchOne(db, key: trackID)
         }
-    }
-
-    func loadTheme() async -> AlbumTheme? {
-        await AlbumArtTheming.theme(forArtwork: environment.player.artwork?.data, options: presentation)
     }
 }
 

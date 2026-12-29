@@ -14,6 +14,7 @@
 // appeared. Every key is now read in ONE function, every fixture takes an explicit
 // argument, and `makeUITestDatabase` is back to two parameters permanently.
 import Foundation
+import Persistence
 
 #if DEBUG
     /// Which optional fixtures the UI-test database is seeded with.
@@ -32,6 +33,8 @@ import Foundation
         /// A registered library root with a nested subfolder, so the sidebar's Folders
         /// section has a tree to expand (``FolderTreeUITestFixture``).
         var folderTree = false
+        /// A playlist with every seeded song in it (``TapeUITestFixture``).
+        var tape = false
         /// More albums and artists than one grid page (``AlbumGridUITestFixture``).
         var albumGrid = false
         /// Current `trackAudioFeature` rows for every present track, in the shape
@@ -54,12 +57,42 @@ import Foundation
                 contextualActions: environment[AIContextualFixture.environmentKey] == "1",
                 hygiene: environment[HygieneFixture.environmentKey] == "1",
                 folderTree: environment[FolderTreeUITestFixture.environmentKey] == "1",
+                tape: environment[TapeUITestFixture.environmentKey] == "1",
                 albumGrid: environment[AlbumGridUITestFixture.environmentKey] == "1",
                 audioFeatures: environment[AudioFeatureFixture.environmentKey]
                     .flatMap(AudioFeatureFixture.Shape.init(rawValue:)),
                 realAudioDirectory: environment[RealAudioLibraryFixture.environmentKey],
                 realAudioGenre: environment[RealAudioLibraryFixture.genreEnvironmentKey]
             )
+        }
+
+        /// Adds what was asked for to a database that holds the two base songs.
+        func seedExtras(into database: AppDatabase, directory: URL) throws {
+            if folderTree {
+                try FolderTreeUITestFixture.seed(into: database, directory: directory)
+            }
+            if albumGrid {
+                try AlbumGridUITestFixture.seed(into: database, directory: directory)
+            }
+            if contextualActions {
+                try AIContextualFixture.seed(into: database)
+            }
+            if hygiene {
+                try HygieneFixture.seed(into: database)
+            }
+            if let realAudioDirectory {
+                try RealAudioLibraryFixture.seed(
+                    into: database,
+                    directoryPath: realAudioDirectory,
+                    genre: realAudioGenre
+                )
+            }
+            if let audioFeatures {
+                try AudioFeatureFixture.seed(into: database, shape: audioFeatures)
+            }
+            if tape {
+                try TapeUITestFixture.seed(into: database)
+            }
         }
     }
 #endif

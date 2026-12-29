@@ -45,8 +45,7 @@
 // 1. It is attached ABOVE the bubble's `.accessibilityElement(children: .combine)`.
 //    Combined children are gone, so a button added underneath that modifier would be
 //    folded into the bubble's label instead of staying its own element.
-// 2. It is revealed by a plain opacity toggle, never by insertion — the
-//    `ScrubberHeatCaption` shape — so the bubble cannot reflow under the pointer and
+// 2. It is revealed by a plain opacity toggle, never by insertion, so the bubble cannot reflow under the pointer and
 //    there is no motion to suppress. Hit-testing follows the same flag, because an
 //    invisible-but-live button would swallow the text selection at that corner.
 //

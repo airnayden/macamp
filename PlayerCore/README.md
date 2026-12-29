@@ -301,7 +301,9 @@ DSP layer (visualizers add their own attack/decay).
 
 The seam between audio thread and UI: `ingest(ptr, count)` (producer) →
 `latestSpectrum() -> [Float]` (consumer peeks 4096 samples → 128 bands, reusing
-scratch buffers). This is the **only** data path out of the render callback.
+scratch buffers) and `latestLevel(channelCount:) -> StereoLevel` (loudness of the left and
+the right channel, for the level meters). This is the **only** data path out of the render
+callback.
 
 ---
 
@@ -317,6 +319,12 @@ scratch buffers). This is the **only** data path out of the render callback.
 
 - **`HeadlessVisualizerBackend`** — CPU-only; exposes `lastFrame` for golden tests.
 - **`MetalVisualizerBackend`** — `MTKViewDelegate`; pulls spectrum each `draw(in:)` and renders (pixel format `rgba8Unorm`). Both share a `VisualizerCore` value type that owns mode/seed/time and builds `VisualizerFrameState` (bars via band-averaging, particles, waveform).
+
+### Stage lights ([`Visualizer/StageLights.swift`](Sources/Visualizer/StageLights.swift))
+
+What the spectrum does to the city picture of the Mac app: one strength for the whole
+street, one for the beat, and a height for every tower. They rise at once and fall slowly;
+`isOut` says that all is dark, so a caller can stop asking.
 
 ### Determinism & power
 
@@ -927,7 +935,8 @@ talk to Services/Persistence through **windowed** reads and run DB/IO **off-main
 | `SongListViewModel` | Keyset window over all songs in a `SongOrder`; `everySong()` for playback, `totals` for the header |
 | `SongFactsModel` | Plays and lyrics marks for the songs on screen, per profile |
 | `SearchViewModel` | Debounced (250 ms) FTS5 search with growing window |
-| `QueueViewModel` | Context + manual queue editor (refreshes from coordinator snapshot) |
+| `QueueViewModel` | Context + manual queue editor (refreshes from coordinator snapshot); `upcoming(limit:)` and `playOrder()` give the songs in the order they will really play |
+| `Tape` (a value, no view model) | A list of songs as the two sides of a cassette: where it turns, how much of a side is played and left |
 | `EQViewModel` | 10-band gains, presets, preamp, ReplayGain mode |
 | `VisualizerViewModel` | Pull-based spectrum/waveform + mode; visibility gates power |
 | `LyricsViewModel` | Resolve + active line/word highlight |
@@ -1028,7 +1037,9 @@ logic** worth calling out here:
   the artwork, and `.wordShade(height:)`, which darkens it only behind words. Colours come from `HiFiColors`
   (`designTokens.hifi`), lettering from `HiFiFont`. `SongWaveGeometry` is a caseless
   enum, so the bar levels, ruler steps, clock text and most-played stretch are tested
-  without a view.
+  without a view. `HiFiSegments` is the switch between a few choices; `VUScale` (where a
+  loudness stands on a level meter) and `VUNeedle` (how a needle gets there) are plain
+  numbers too.
 
 **Album theme extraction** ([`DesignSystem/Theming/ThemeExtractor.swift`](Sources/DesignSystem/Theming/ThemeExtractor.swift),
 [`ThemeExtractor+Pixels.swift`](Sources/DesignSystem/Theming/ThemeExtractor+Pixels.swift))

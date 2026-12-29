@@ -26,7 +26,7 @@ struct EQOverlayView: View {
                 .shadow(color: .black.opacity(0.3), radius: 24, y: 10)
         )
         .padding(tokens.spacing.xLarge)
-        // See `NowPlayingExpandedView`: Esc only reaches the FOCUSED view, and
+        // Esc only reaches the FOCUSED view, and
         // `focusEffectDisabled` suppresses AppKit's animated focus ring.
         .focusable()
         .focusEffectDisabled()

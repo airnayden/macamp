@@ -65,6 +65,12 @@ public struct HiFiColors: Sendable, Equatable {
     public var primary: AdaptiveColor
     public var primaryHover: AdaptiveColor
     public var onPrimary: AdaptiveColor
+    /// The groove a row of choices sits in, and the raised one that is switched on.
+    public var groove: AdaptiveColor
+    public var choiceTop: AdaptiveColor
+    public var choiceBottom: AdaptiveColor
+    /// Lyrics that are not being sung right now.
+    public var quietWords: AdaptiveColor
 }
 
 public extension HiFiColors {
@@ -109,6 +115,10 @@ public extension HiFiColors {
         pick: AdaptiveColor(light: ColorValue(hex: 0x74500F), dark: ColorValue(hex: 0xE9CFA3)),
         primary: AdaptiveColor(light: ColorValue(hex: 0x1D1422), dark: ColorValue(hex: 0xE9CFA3)),
         primaryHover: AdaptiveColor(light: ColorValue(hex: 0x3A2C42), dark: ColorValue(hex: 0xF6E2BF)),
-        onPrimary: AdaptiveColor(light: ColorValue(hex: 0xF8EBD3), dark: ColorValue(hex: 0x1C1206))
+        onPrimary: AdaptiveColor(light: ColorValue(hex: 0xF8EBD3), dark: ColorValue(hex: 0x1C1206)),
+        groove: AdaptiveColor(light: ColorValue(hex: 0xD9D2CB), dark: ColorValue(hex: 0x08040E)),
+        choiceTop: AdaptiveColor(light: ColorValue(hex: 0xFFFFFF), dark: ColorValue(hex: 0x423C47)),
+        choiceBottom: AdaptiveColor(light: ColorValue(hex: 0xEDE8E2), dark: ColorValue(hex: 0x242028)),
+        quietWords: AdaptiveColor(light: ColorValue(hex: 0x6B5A77), dark: ColorValue(hex: 0xA999BC))
     )
 }

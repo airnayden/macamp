@@ -11,20 +11,10 @@ import Services
 extension MacAMPStrings {
     // MARK: Player panes
 
-    static let playerNowPlaying = LocalizedStringResource(
-        "app.player.nowPlaying",
-        defaultValue: "Now Playing",
-        comment: "Title of the now-playing pane in the full player"
-    )
     static let playerEqualizer = LocalizedStringResource(
         "app.player.equalizer",
         defaultValue: "Equalizer",
-        comment: "Title of the equalizer pane in the full player"
-    )
-    static let playerLyrics = LocalizedStringResource(
-        "app.player.lyrics",
-        defaultValue: "Lyrics",
-        comment: "Title of the lyrics pane in the full player"
+        comment: "Title of the equalizer panel"
     )
     static let playerClose = LocalizedStringResource(
         "app.player.close",
@@ -39,46 +29,13 @@ extension MacAMPStrings {
 
     // MARK: Replay heat
 
-    /// Names the replay-heat curve drawn behind a seek scrubber. One key serves
-    /// every surface: a visible caption where there is room (full player, expanded
-    /// overlay) and a tooltip where there is not (the 18 pt player-bar row).
+    /// Names the part of a song that is played most, in the tooltip of the player bar's gold
+    /// bar and of the mini player's scrubber.
     static let playerMostReplayed = LocalizedStringResource(
         "app.player.mostReplayed",
         defaultValue: "Most Replayed",
         comment: "Caption and tooltip naming the replay-heat curve drawn behind the seek scrubber"
     )
-
-    // MARK: ReplayGain
-
-    static let playerReplayGain = LocalizedStringResource(
-        "app.player.replayGain",
-        defaultValue: "ReplayGain",
-        comment: "Label for the ReplayGain normalization-mode control"
-    )
-    static let playerReplayGainOff = LocalizedStringResource(
-        "app.player.replayGain.off",
-        defaultValue: "Off",
-        comment: "ReplayGain mode: normalization disabled"
-    )
-    static let playerReplayGainTrack = LocalizedStringResource(
-        "app.player.replayGain.track",
-        defaultValue: "Track",
-        comment: "ReplayGain mode: normalize each track to a consistent loudness"
-    )
-    static let playerReplayGainAlbum = LocalizedStringResource(
-        "app.player.replayGain.album",
-        defaultValue: "Album",
-        comment: "ReplayGain mode: normalize per album, preserving album dynamics"
-    )
-
-    /// The localized display name for a ReplayGain mode.
-    static func playerReplayGainName(_ mode: ReplayGainMode) -> LocalizedStringResource {
-        switch mode {
-        case .off: playerReplayGainOff
-        case .track: playerReplayGainTrack
-        case .album: playerReplayGainAlbum
-        }
-    }
 
     // MARK: Equalizer
 

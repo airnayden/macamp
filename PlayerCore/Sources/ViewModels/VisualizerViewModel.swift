@@ -67,6 +67,13 @@ public final class VisualizerViewModel {
         source.latestSpectrum()
     }
 
+    /// How loud each channel is right now, read straight from the source like ``sample()``.
+    ///
+    /// - Parameter channelCount: how many channels the live stream has.
+    public func sampleLevel(channelCount: Int) -> StereoLevel {
+        source.latestLevel(channelCount: channelCount)
+    }
+
     /// Switches the visual mode.
     public func setMode(_ newMode: VisualizerMode) {
         mode = newMode

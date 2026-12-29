@@ -55,6 +55,67 @@ struct LyricsViewModelTests {
         model.updateHighlight(at: 10)
         #expect(model.activeLineIndex == nil)
     }
+
+    @Test func followingTheSameSongAsksOnce() async {
+        let provider = CountingLyricsProvider(syncedLyrics())
+        let model = LyricsViewModel(provider: provider)
+        model.follow(request: LyricsRequest(title: "Song"))
+        await pollUntil { model.lyrics != nil }
+        model.updateHighlight(at: 12)
+        model.follow(request: LyricsRequest(title: "Song"))
+        #expect(!model.isLoading)
+        #expect(model.activeLineIndex == 1)
+        #expect(await provider.count == 1)
+
+        model.follow(request: LyricsRequest(title: "Song"), options: .online)
+        await pollUntil { !model.isLoading }
+        model.follow(request: LyricsRequest(title: "Another"))
+        await pollUntil { !model.isLoading }
+        #expect(await provider.count == 3)
+
+        model.clear()
+        model.follow(request: LyricsRequest(title: "Another"))
+        await pollUntil { !model.isLoading }
+        #expect(await provider.count == 4)
+    }
+
+    @Test func followingTriesAgainAfterAFailure() async {
+        let model = LyricsViewModel(provider: FailingLyricsProvider())
+        model.follow(request: LyricsRequest(title: "Song"), options: .online)
+        await pollUntil { !model.isLoading }
+        #expect(model.fetchOutcome == .failed)
+        model.follow(request: LyricsRequest(title: "Song"), options: .online)
+        #expect(model.isLoading)
+    }
+
+    @Test func wordsWithoutTimesAreStillThere() async {
+        let plain = Lyrics(lines: [LyricLine(text: "One"), LyricLine(text: "Two")], source: .embeddedUnsynced)
+        let model = LyricsViewModel(provider: FakeLyricsProvider(returning: plain))
+        model.resolve(request: LyricsRequest(title: "Song"))
+        await pollUntil { !model.isLoading }
+        #expect(model.lines.isEmpty)
+        #expect(model.untimedText == "One\nTwo")
+
+        let timed = LyricsViewModel(provider: FakeLyricsProvider(returning: syncedLyrics()))
+        #expect(timed.untimedText.isEmpty)
+        timed.resolve(request: LyricsRequest(title: "Song"))
+        await pollUntil { !timed.isLoading }
+        #expect(timed.untimedText.isEmpty)
+    }
+}
+
+private actor CountingLyricsProvider: LyricsProviding {
+    private let lyrics: Lyrics
+    private(set) var count = 0
+
+    init(_ lyrics: Lyrics) {
+        self.lyrics = lyrics
+    }
+
+    func resolveLyrics(for _: LyricsRequest, options _: LyricsOptions) async throws -> Lyrics? {
+        count += 1
+        return lyrics
+    }
 }
 
 /// A ``LyricsProviding`` that always throws — the "service unreachable" arm of the

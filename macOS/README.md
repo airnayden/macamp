@@ -359,21 +359,38 @@ Genre filter + PlayShuffleBar + drag-reorderable favourites list.
 
 Table: title · artist · album · duration, ranked by the FTS5 query.
 
-### Now Playing (expanded) ([`NowPlayingExpandedView.swift`](Sources/NowPlayingExpandedView.swift))
+### Now playing ([`NowPlaying/`](Sources/NowPlaying))
 
-Bottom-slide overlay on `canvas @97%`: close chevron → **280×280** artwork
-(`radii.large`, shadow 0.3/20/8) → centered title (titleLarge) + artist → optional
-200×48 visualizer → scrubber → transport (previous · **large prominent** play/pause
-· next) → volume row (max 280).
+Opened with the cover or the title in the player bar, over the list and under the bar, so
+everything on the bar keeps working. Always dark. Esc, **Close**, the cover again or any
+sidebar row closes it. [`NowPlayingScreen`](Sources/NowPlaying/NowPlayingScreen.swift) puts
+one of three faces on the same moving city
+([`NightStageView`](Sources/NowPlaying/NightStageView.swift)); the choice, the tab and the
+time of night are kept in [`NowPlayingState`](Sources/NowPlaying/NowPlayingState.swift).
 
-The overlay's scrubber (`OverlayScrubber`) carries the same **replay heat overlay**
-(`ScrubberHeatOverlay`) as the player bar and the full player, revealed on hover or
-drag, with a leading-aligned **"Most Replayed"** caption
-(`ScrubberHeatCaption`) above the 320 pt slider. The caption is always in the view
-tree and revealed by a plain opacity toggle, so there is no hover-time layout jump
-and nothing to suppress under reduce-motion; it appears only when a curve is
-actually being drawn (`ScrubberHeatLabel.isVisible`). Hover reveal is independent
-of the overlay's `paused` flag, which gates only the 0.5 s progress ticker.
+- **Cassette** ([`NowPlayingDeck`](Sources/NowPlaying/NowPlayingDeck.swift) beside
+  [`NowPlayingPanel`](Sources/NowPlaying/NowPlayingPanel.swift)). A playing playlist or album
+  is a tape with two sides (`Tape` in PlayerCore: the split between two songs nearest to half
+  of the playing time); a single song shows itself on the label. The reels carry as much tape
+  as is left. **Turn over** plays the other side from its start. Two level meters follow the
+  two channels (`VUScale`, `VUNeedle`, fed by `StereoLevel`) and obey the visualizer
+  setting; a low window drops them first (`NowPlayingLayout`). The panel has **Lyrics**
+  (click a line to play from it), **Up next** (the queue can be reordered and cleared, then
+  what the list plays) and **Tapes** (the playlists; a click puts one in the deck).
+- **Night drive**: the picture alone with the line being sung. Its controls and the player
+  bar slide away after 3.5 s without the pointer and come back when it moves, never while a
+  menu is open or VoiceOver runs. Dawn, Sunset, Night, or Follow the clock.
+- **Karaoke** ([`KaraokeStage`](Sources/NowPlaying/KaraokeStage.swift)), only while karaoke is
+  switched on: the line being sung between the one before and the one after, filling word by
+  word where the lyrics have word times. **Singer's voice** is the player bar's Karaoke key
+  said the other way round; without a karaoke version the stage offers to make one.
+
+Everything that moves is a plain AppKit view of layers that changes nothing but opacity,
+position or angle, thirty times a second at most, and stops while nothing plays or nobody
+can see the window. The city is painted twice, dark and fully lit
+([`NightPicture`](Sources/NowPlaying/NightPicture.swift)); the music only fades one into the
+other (`StageLights` in PlayerCore). With Reduce Motion the lights stand still, and nothing
+turns or slides.
 
 ### Stats dashboard ([`StatsView.swift`](Sources/StatsView.swift))
 
@@ -594,7 +611,7 @@ to right ([`Player/`](Sources/Player)):
 | Zone | Contents |
 |---|---|
 | **Profile** | `ProfileAvatarButton`, only while profiles are switched on. |
-| **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | Cover (80 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the expanded overlay · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
+| **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | Cover (80 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the full player ([Now playing](#now-playing-nowplaying)) · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
 | **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | previous · **play/pause**, lit in the cover's colour · next. |
 | **Display** ([`PlayerBarDisplay.swift`](Sources/Player/PlayerBarDisplay.swift)) | Black glass in both appearances: elapsed clock · the song's own loudness as a wave to click and drag in, over a ruler in minutes · remaining time · live spectrum ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift), 90×36, when enabled and there is room). |
 | **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the equalizer. The lamp on Sound is lit while the equalizer or the balance is changing the sound. |
@@ -626,13 +643,12 @@ redraws the wave and its two clocks and nothing else.
 **Lettering.** Clocks, ruler and format line use Play (`HiFiFont`), bundled in
 [`Resources/Fonts`](Resources/Fonts) under the SIL Open Font License.
 
-#### Karaoke buttons ([`Player/KaraokeButtonSpec.swift`](Sources/Player/KaraokeButtonSpec.swift))
+#### Karaoke key ([`Player/KaraokeButtonSpec.swift`](Sources/Player/KaraokeButtonSpec.swift))
 
-There are two: the key in the player bar (`KaraokeKey`) and the round button in the
-full player ([`KaraokeButton`](Sources/Player/KaraokeButton.swift)). Both exist only
-while the karaoke setting is on, and both take their icon, tooltip, action and
-identifier from `KaraokeButtonSpec`, the one exhaustive switch over
-`PlayerViewModel.karaokeButtonState`:
+The key in the player bar (`KaraokeKey`) exists only while the karaoke setting is on. It
+takes its icon, tooltip, action and identifier from `KaraokeButtonSpec`, the one
+exhaustive switch over `PlayerViewModel.karaokeButtonState`. The karaoke stage of
+[Now playing](#now-playing-nowplaying) reads the same state for its own words.
 
 | State | Glyph | Lamp on the key | Behavior |
 |---|---|---|---|
@@ -646,10 +662,9 @@ identifier from `KaraokeButtonSpec`, the one exhaustive switch over
 In a wide window the bar's key shows its name and lamp instead of the glyph. The
 identifiers are `player.karaokeButton.` plus the state's name.
 
-Render progress is read by a leaf view of its own in each button
-(`KaraokeKeyProgress`, `KaraokeProgressRing`), so an update redraws the line or the
-ring and nothing around it. Neither takes clicks, and neither animates by itself, so
-there is nothing to switch off under Reduce Motion.
+Render progress is read by a leaf view of its own (`KaraokeKeyProgress`), so an update
+redraws the line and nothing around it. It takes no clicks and does not animate by
+itself, so there is nothing to switch off under Reduce Motion.
 
 #### Karaoke ready list — Remove Karaoke Version
 

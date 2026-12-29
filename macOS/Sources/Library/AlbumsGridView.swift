@@ -11,6 +11,7 @@ enum LibraryGridMetrics {
 
 struct AlbumsGridView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(NavigationModel.self) private var nav
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
     @State private var model: AlbumsBrowserModel?
@@ -23,6 +24,7 @@ struct AlbumsGridView: View {
         Group {
             if let selectedAlbum {
                 AlbumDetailView(album: selectedAlbum, onBack: { self.selectedAlbum = nil })
+                    .id(selectedAlbum.id) // each page loads its own songs, once
             } else {
                 mainContent
             }
@@ -31,8 +33,17 @@ struct AlbumsGridView: View {
         .onChange(of: environment.libraryFolders.contentMark) { _, _ in
             Task { await model?.refresh() }
         }
+        .task(id: nav.albumDetail) { await openAskedFor() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("albums.view")
+    }
+
+    private func openAskedFor() async {
+        guard let albumId = nav.albumDetail else { return }
+        let record = try? await environment.database.writer.read { try AlbumRecord.fetchOne($0, key: albumId) }
+        guard !Task.isCancelled else { return }
+        if let record { selectedAlbum = record }
+        nav.albumDetail = nil
     }
 
     @ViewBuilder

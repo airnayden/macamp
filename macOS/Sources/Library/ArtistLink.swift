@@ -25,8 +25,7 @@ struct ArtistLink: View {
                 .pointingHandCursor()
                 .onTapGesture {
                     guard let artistId else { return }
-                    nav.artistDetail = artistId
-                    nav.sidebar = .fixed(.artists)
+                    nav.openArtist(artistId)
                 }
                 .help(name.isEmpty ? Text(verbatim: "") : Text(verbatim: name))
         }

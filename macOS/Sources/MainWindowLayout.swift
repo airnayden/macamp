@@ -49,12 +49,12 @@ extension MainWindowView {
                 .frame(width: WindowPanes.sidebarWidth)
                 .opacity(isFull ? 1 : 0)
                 .allowsHitTesting(isFull && paneTransitionCount == 0)
-                .accessibilityHidden(!isFull)
+                .hiddenFromAssistants(while: !isFull)
                 .disabled(!isFull)
             SidebarRail(onSearch: searchFromRail, onToggle: toggleSidebar)
                 .opacity(isFull ? 0 : 1)
                 .allowsHitTesting(!isFull)
-                .accessibilityHidden(isFull)
+                .hiddenFromAssistants(while: isFull)
                 .disabled(isFull)
         }
         .frame(width: isFull ? WindowPanes.sidebarWidth : WindowPanes.railWidth, alignment: .leading)
@@ -101,7 +101,7 @@ extension MainWindowView {
             .frame(width: visible ? WindowPanes.panelWidth : 0, alignment: .leading)
             .clipped()
             .allowsHitTesting(visible && paneTransitionCount == 0)
-            .accessibilityHidden(!visible)
+            .hiddenFromAssistants(while: !visible)
             .disabled(!visible)
     }
 
@@ -165,6 +165,17 @@ private struct UnpaintedScreenShade: View {
             .padding(.horizontal, ScreenMetrics.inset)
             .padding(.bottom, -12)
             .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Out of reach for VoiceOver and the like while something else is in front.
+    ///
+    /// `accessibilityHidden(false)` around a pane is not the same as leaving it alone: it
+    /// brings back everything that was hidden further in. Adding no trait changes nothing,
+    /// and as both are of one type the pane is not built anew when this turns.
+    func hiddenFromAssistants(while isHidden: Bool) -> some View {
+        isHidden ? accessibilityHidden(true) : accessibilityAddTraits([])
     }
 }
 

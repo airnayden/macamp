@@ -53,4 +53,61 @@ struct QueueViewModelTests {
         model.removeAll()
         #expect(model.entries.isEmpty)
     }
+
+    @Test func upcomingFollowsTheListAndSkipsMissingFiles() {
+        let model = QueueViewModel(coordinator: PlaybackCoordinator.fake())
+        var refs = makeRefs(6)
+        refs[3] = TrackRef(filePath: "/music/gone.flac", title: "Gone", availability: .missing)
+        model.setQueue(refs, startingAt: 1)
+        #expect(model.upcoming(limit: 10).map(\.id) == [refs[2], refs[4], refs[5]].map(\.id))
+        #expect(model.upcoming(limit: 1).map(\.id) == [refs[2].id])
+        #expect(model.upcoming(limit: 0).isEmpty)
+    }
+
+    @Test func upcomingKnowsRepeat() {
+        let model = QueueViewModel(coordinator: PlaybackCoordinator.fake())
+        let refs = makeRefs(3)
+        model.setQueue(refs, startingAt: 1)
+        model.setRepeatMode(.all)
+        #expect(model.upcoming(limit: 10).map(\.id) == [refs[2].id, refs[0].id])
+        model.setRepeatMode(.one)
+        #expect(model.upcoming(limit: 10).isEmpty)
+    }
+
+    @Test func upcomingIsWhatThePlayerReallyPlaysWhenShuffled() {
+        let coordinator = PlaybackCoordinator.fake()
+        let model = QueueViewModel(coordinator: coordinator)
+        model.setQueue(makeRefs(12), startingAt: 4)
+        model.setShuffle(true)
+        let promised = model.upcoming(limit: 5).map(\.id)
+        #expect(promised.count == 5)
+        let played = (0 ..< 5).compactMap { _ in
+            coordinator.next()
+            return coordinator.current?.id
+        }
+        #expect(played == promised)
+    }
+
+    @Test func playOrderIsTheListUntilItIsShuffled() {
+        let model = QueueViewModel(coordinator: PlaybackCoordinator.fake())
+        let refs = makeRefs(12)
+        model.setQueue(refs, startingAt: 4)
+        #expect(model.playOrder().map(\.id) == refs.map(\.id))
+        model.setShuffle(true)
+        let shuffled = model.playOrder().map(\.id)
+        #expect(Set(shuffled) == Set(refs.map(\.id)))
+        #expect(shuffled.first == refs[4].id)
+        #expect(Array(shuffled.dropFirst().prefix(5)) == model.upcoming(limit: 5).map(\.id))
+    }
+
+    @Test func playingAnUpcomingSongGoesToIt() {
+        let coordinator = PlaybackCoordinator.fake()
+        let model = QueueViewModel(coordinator: coordinator)
+        let refs = makeRefs(4)
+        model.setQueue(refs, startingAt: 0)
+        model.play(refs[2])
+        #expect(model.current?.id == refs[2].id)
+        model.play(TrackRef(filePath: "/music/elsewhere.flac"))
+        #expect(model.current?.id == refs[2].id)
+    }
 }
