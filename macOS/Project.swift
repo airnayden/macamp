@@ -103,6 +103,12 @@ private let appInfoPlist: [String: Plist.Value] = [
     "SUEnableAutomaticChecks": true,
     // The folder in `Contents/Resources` whose fonts macOS registers at launch.
     "ATSApplicationFontsPath": "Fonts",
+    // Songs dragged inside the window; see `SongDrag`.
+    "UTExportedTypeDeclarations": [[
+        "UTTypeIdentifier": "com.example.macamp.song",
+        "UTTypeDescription": "MacAMP song",
+        "UTTypeConformsTo": ["public.data"],
+    ]],
 ]
 
 /// Reproduces Tuist's former literals exactly, so an un-parameterized build

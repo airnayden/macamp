@@ -4,112 +4,116 @@ import Services
 import SwiftUI
 import ViewModels
 
+/// What the search field at the top of the sidebar found, best match first.
 struct SearchResultsView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(PlayIntent.self) private var playIntent
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Group {
-            if environment.search.isSearching {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if environment.search.results.isEmpty {
-                NoMatchesView()
-            } else {
-                resultsList
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
-    }
-
-    private var rows: [LibraryTrackRow] {
-        environment.search.results.map { LibraryTrackRow(track: $0) }
-    }
 
     @State private var selection = Set<Int64>()
+    @State private var isChecking = false
+    @State private var marks = SongMarks()
+    @State private var tagEditRequest: TagEditorRequest?
 
-    private var resultsList: some View {
-        Table(rows, selection: $selection) {
-            TableColumn("") { row in
-                nowPlayingCell(row)
+    var body: some View {
+        let results = environment.search.results
+        VStack(spacing: 0) {
+            ScreenHeader(
+                title: String(localized: MacAMPStrings.searchResultsTitle),
+                detail: results.isEmpty ? nil : SongListStrings.count(results.count)
+            ) {
+                EmptyView()
+            } buttons: {
+                if !results.isEmpty {
+                    HeaderButton(icon: "play.fill", title: SongListStrings.playAll, tone: .primary) {
+                        play(results)
+                    }
+                }
+                RightPanelButton()
             }
-            .width(24)
-            TableColumn(String(localized: MacAMPStrings.columnTitle)) { row in
-                titleCell(row)
-            }
-            TableColumn(String(localized: MacAMPStrings.columnArtist)) { row in
-                Text(verbatim: row.artistText)
-                    .lineLimit(1)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            }
-            TableColumn(String(localized: MacAMPStrings.columnAlbum)) { row in
-                Text(verbatim: row.albumText)
-                    .lineLimit(1)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            }
-            TableColumn(String(localized: MacAMPStrings.columnDuration)) { row in
-                Text(verbatim: row.durationText)
-                    .monospacedDigit()
-                    .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            }
-            .width(60)
-            TableColumn("") { row in
-                if let state = environment.karaokeRowState(
-                    filePath: row.track.filePath,
-                    enabled: settings.karaokeEnabled
-                ) {
-                    KaraokeBadge(
-                        state: state,
-                        onDequeue: environment.karaokeDequeueAction(
-                            filePath: row.track.filePath,
-                            enabled: settings.karaokeEnabled
-                        )
-                    )
-                } else if let render = environment.karaokeRenderAction(
-                    filePath: row.track.filePath,
-                    enabled: settings.karaokeEnabled
-                ) {
-                    KaraokeRenderButton(action: render)
+            Group {
+                if environment.search.isSearching {
+                    ProgressView()
+                } else if results.isEmpty {
+                    NoMatchesView()
+                } else {
+                    list(results)
                 }
             }
-            .width(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        .contextMenu(forSelectionType: Int64.self) { ids in
-            menuItems(for: ids)
-        } primaryAction: { ids in
-            play(ids)
+        .task { await marks.load(environment) }
+        .task(id: results.map(\.id)) { await marks.facts.load(results.compactMap(\.id)) }
+        .onChange(of: results.map(\.id)) { _, _ in selection.removeAll() }
+        .onChange(of: selection) { _, ids in
+            if ids.isEmpty { isChecking = false }
         }
-    }
-
-    @ViewBuilder
-    private func nowPlayingCell(_ row: LibraryTrackRow) -> some View {
-        if isPlaying(row) {
-            Image(systemName: "speaker.wave.2.fill")
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-                .accessibilityLabel(Text(MacAMPStrings.nowPlayingIndicator))
-                .accessibilityIdentifier("searchResults.nowPlaying.\(row.id)")
+        .onFavouriteChange(in: environment) { change in
+            marks.apply(change.trackIds, isFavourite: change.isFavourite)
+        }
+        .onChange(of: playIntent.idlePlayToken) { _, _ in playSelectionOrFirst() }
+        .sheet(item: $tagEditRequest) { request in
+            TagEditorSheet(records: request.records)
         }
     }
 
-    private func titleCell(_ row: LibraryTrackRow) -> some View {
-        Text(verbatim: row.titleText)
-            .lineLimit(1)
-            .foregroundStyle(isPlaying(row)
-                ? tokens.colors.accent.resolve(scheme)
-                : tokens.colors.textPrimary.resolve(scheme))
+    private func list(_ results: [TrackRecord]) -> some View {
+        SongListPane(
+            selection: $selection,
+            showsSelectionBar: isChecking || selection.count > 1,
+            order: nil,
+            albumsAreRare: albumsAreRare(among: results),
+            onOpen: { play(records(for: $0)) },
+            menu: { ids in
+                if !ids.isEmpty { menuItems(for: ids) }
+            },
+            bar: { selectionBar },
+            rows: { columns in
+                ForEach(results, id: \.id) { track in
+                    row(track, columns: columns)
+                        .tag(track.id ?? 0)
+                        .itemProvider { SongDrag.provider(for: track) }
+                }
+            }
+        )
     }
 
-    private func isPlaying(_ row: LibraryTrackRow) -> Bool {
-        Self.isPlaying(
-            rowTrackId: row.track.id,
+    private func row(_ track: TrackRecord, columns: SongColumns) -> some View {
+        let id = track.id ?? 0
+        let isCurrent = Self.isPlaying(
+            rowTrackId: track.id,
             currentTrackId: environment.player.currentTrack?.trackID
         )
+        let facts = marks.facts.facts[id]
+        return SongRow(
+            track: track,
+            state: SongRowState(
+                isCurrent: isCurrent,
+                isPlaying: isCurrent && environment.player.isPlaying,
+                isSelected: selection.contains(id),
+                isChecking: isChecking || selection.count > 1,
+                isFavourite: marks.isFavourite(track),
+                plays: facts?.plays,
+                hasLyrics: facts?.hasLyrics ?? false,
+                karaoke: environment.karaokeRowState(filePath: track.filePath, enabled: settings.karaokeEnabled)
+            ),
+            columns: columns,
+            actions: SongRowActions(
+                play: { isCurrent ? environment.player.togglePlayPause() : play([track]) },
+                toggleSelection: { toggleSelection(id) },
+                toggleFavourite: { marks.toggleFavourite(track, in: environment) },
+                makeKaraoke: environment.karaokeRenderAction(
+                    filePath: track.filePath,
+                    enabled: settings.karaokeEnabled
+                ),
+                dequeueKaraoke: environment.karaokeDequeueAction(
+                    filePath: track.filePath,
+                    enabled: settings.karaokeEnabled
+                )
+            ),
+            fade: id == environment.search.results.last?.id ? .below : .never
+        )
+        .accessibilityIdentifier(isCurrent ? "searchResults.nowPlaying.\(id)" : "searchResults.row.\(id)")
     }
 
     /// Internal (not private) so `macampMacTests` can drive it without a live
@@ -119,56 +123,81 @@ struct SearchResultsView: View {
         return rowTrackId == currentTrackId
     }
 
+    // MARK: Actions
+
+    private var rowActions: TrackRowActions {
+        TrackRowActions(environment: environment)
+    }
+
+    private func records(for ids: Set<Int64>) -> [TrackRecord] {
+        environment.search.results.filter { $0.id.map(ids.contains) ?? false }
+    }
+
+    /// In the order on screen, which a `Set` does not have.
+    private func addTracks(_ ids: Set<Int64>, toPlaylist playlist: PlaylistRecord) {
+        rowActions.addTracks(records(for: ids).compactMap(\.id), toPlaylist: playlist)
+    }
+
+    private func refs(for ids: Set<Int64>) -> [TrackRef] {
+        records(for: ids).map { TrackRef(record: $0) }
+    }
+
+    private func toggleSelection(_ id: Int64) {
+        isChecking = true
+        if selection.remove(id) == nil { selection.insert(id) }
+    }
+
+    private func playSelectionOrFirst() {
+        if !selection.isEmpty {
+            play(records(for: selection))
+        } else if let first = environment.search.results.first {
+            play([first])
+        }
+    }
+
+    private func play(_ tracks: [TrackRecord]) {
+        rowActions.play(tracks.map { TrackRef(record: $0) }, startingAt: nil, source: .search)
+    }
+
+    // MARK: Menu and selection bar
+
     @ViewBuilder
     private func menuItems(for ids: Set<Int64>) -> some View {
-        Button { play(ids) } label: {
+        Button { play(records(for: ids)) } label: {
             Label { Text(MacAMPStrings.menuPlay) } icon: { Image(systemName: "play.fill") }
         }
-        Button { enqueue(ids) } label: {
+        Button { rowActions.playNext(refs(for: ids)) } label: {
+            Label { Text(MacAMPStrings.menuPlayNext) } icon: { Image(systemName: "text.insert") }
+        }
+        Button { rowActions.enqueue(refs(for: ids)) } label: {
             Label { Text(MacAMPStrings.menuAddToQueue) } icon: { Image(systemName: "text.append") }
         }
         Divider()
-        addToPlaylistMenu(ids)
-    }
-
-    private func addToPlaylistMenu(_ ids: Set<Int64>) -> some View {
         Menu {
-            ForEach(environment.playlists.playlists, id: \.playlist.id) { item in
-                Button(item.playlist.name) {
-                    guard let playlistId = item.playlist.id else { return }
-                    Task {
-                        for trackId in ids {
-                            try? await environment.playlists.addTrack(trackId, toPlaylist: playlistId)
-                        }
-                    }
-                }
-            }
+            playlistChoices(ids)
         } label: {
             Label { Text(MacAMPStrings.menuAddToPlaylist) } icon: { Image(systemName: "music.note.list") }
         }
     }
 
-    private func refs(for ids: Set<Int64>) -> [TrackRef] {
-        rows.filter { ids.contains($0.id) }.map { TrackRef(record: $0.track) }
+    private func playlistChoices(_ ids: Set<Int64>) -> some View {
+        ForEach(environment.playlists.playlists, id: \.playlist.id) { item in
+            Button(item.playlist.name) { addTracks(ids, toPlaylist: item.playlist) }
+        }
     }
 
-    private func playSelectionOrFirst() {
-        if !selection.isEmpty { play(selection) }
-        else if let first = rows.first?.id { play([first]) }
-    }
-
-    private func play(_ ids: Set<Int64>) {
-        let selected = refs(for: ids)
-        guard !selected.isEmpty else { return }
-        environment.coordinator.setQueue(selected, startingAt: 0, source: .search)
-        environment.queue.refresh()
-    }
-
-    private func enqueue(_ ids: Set<Int64>) {
-        let selected = refs(for: ids)
-        guard !selected.isEmpty else { return }
-        environment.coordinator.enqueueManual(contentsOf: selected)
-        environment.queue.refresh()
+    private var selectionBar: some View {
+        let ids = selection
+        let paths = records(for: ids).map(\.filePath)
+            .filter { environment.canRequestKaraokeRender(filePath: $0, enabled: settings.karaokeEnabled) }
+        return SongSelectionBar(
+            count: ids.count,
+            onPlayNext: { rowActions.playNext(refs(for: ids)) },
+            onEditTags: { tagEditRequest = TrackRowActions.tagEditRequest(for: records(for: ids)) },
+            onMakeKaraoke: paths.isEmpty ? nil : { paths.forEach(environment.requestKaraokeRender) },
+            onClear: { selection.removeAll() },
+            playlistItems: { playlistChoices(ids) }
+        )
     }
 }
 
@@ -176,6 +205,7 @@ struct SearchResultsView: View {
     SearchResultsView()
         .environment(AppEnvironment.preview())
         .environment(AppSettings.preview)
+        .environment(NavigationModel())
         .environment(PlayIntent())
         .designTokens(.standard)
         .frame(width: 640, height: 400)

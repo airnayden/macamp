@@ -1,6 +1,6 @@
 import XCTest
 
-/// The in-view "Filter tracks" field, driven the way a listener drives it: one
+/// The in-view "Filter songs" field, driven the way a listener drives it: one
 /// keystroke at a time.
 ///
 /// The field used to live inside the list's non-empty branch, so the first

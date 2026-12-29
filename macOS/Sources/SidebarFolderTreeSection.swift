@@ -141,25 +141,18 @@ struct SidebarFolderRow: View {
     let node: FolderSidebarNode
     var onRemoveFolder: ((Int64) -> Void)?
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
+    @Environment(NavigationModel.self) private var nav
 
     var body: some View {
-        Label {
-            HStack(spacing: tokens.spacing.xSmall) {
-                Text(verbatim: node.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if node.isMissing {
-                    Spacer(minLength: 0)
-                    Text(FolderSidebarStrings.missingBadge)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.warning.resolve(scheme))
-                }
-            }
-        } icon: {
-            Image(systemName: node.destination.systemImage)
-        }
+        SidebarRow(
+            icon: .symbol(node.isMissing ? "folder.badge.questionmark" : node.destination.systemImage),
+            title: Text(verbatim: node.name),
+            note: node.isMissing ? FolderSidebarStrings.missingBadge : nil,
+            isSelected: nav.sidebar == node.destination,
+            place: .tree
+        )
+        .help(Text(verbatim: node.name))
+        .bareSidebarRow()
         .tag(node.destination)
         .accessibilityIdentifier("sidebar.folder.\(node.rootId)")
         .modifier(FolderRootContextMenu(node: node, isRoot: node.depth == 0, onRemoveFolder: onRemoveFolder))
@@ -201,18 +194,24 @@ struct SidebarFolderFilterField: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        let soft = tokens.hifi.textSoft.resolve(scheme)
+        HStack(spacing: 7) {
             Image(systemName: "line.3.horizontal.decrease")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            TextField(String(localized: FolderSidebarStrings.filterPrompt), text: $model.filterText)
-                .textFieldStyle(.plain)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .accessibilityIdentifier("sidebar.folderFilter")
-                .accessibilityLabel(Text(FolderSidebarStrings.filterAccessibilityLabel))
+                .foregroundStyle(soft)
+            TextField(
+                text: $model.filterText,
+                prompt: Text(FolderSidebarStrings.filterPrompt).foregroundStyle(soft)
+            ) {
+                Text(FolderSidebarStrings.filterPrompt)
+            }
+            .textFieldStyle(.plain)
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
+            .accessibilityIdentifier("sidebar.folderFilter")
+            .accessibilityLabel(Text(FolderSidebarStrings.filterAccessibilityLabel))
             if !model.filterText.isEmpty {
                 Button { model.filterText = "" } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                        .foregroundStyle(soft)
                 }
                 .buttonStyle(.plain)
                 .pointingHandCursor()
@@ -220,13 +219,16 @@ struct SidebarFolderFilterField: View {
                 .accessibilityLabel(Text(MacAMPStrings.searchClear))
             }
         }
-        .font(tokens.typography.caption.font)
-        .padding(.horizontal, tokens.spacing.xSmall)
-        .padding(.vertical, tokens.spacing.xxSmall)
+        .font(.system(size: 12, weight: .medium))
+        .padding(.horizontal, 9)
+        .frame(height: 26)
         .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
+            tokens.hifi.veil.resolve(scheme).opacity(0.07),
+            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
         )
+        .padding(.vertical, 3)
+        .sidebarOutset()
+        .bareSidebarRow()
     }
 }
 

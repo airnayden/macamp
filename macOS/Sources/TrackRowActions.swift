@@ -19,7 +19,7 @@
 //
 // The browser's own methods are id-set-shaped because a `Table` selection is a
 // `Set<Int64>` — but turning ids into `TrackRef`s means consulting THAT screen's
-// rendered order (`derivedRows`, `displayedTracks`), which is exactly the knowledge
+// rendered order (`shownTracks`), which is exactly the knowledge
 // this helper must not have. So the caller resolves and this helper acts:
 // `[TrackRef]` for the transport, `TrackRecord` for the favourite toggle (the shape
 // `LibraryBrowserActions.toggleFavourite(_:)` already had — a favourite needs a name
@@ -107,6 +107,38 @@ struct TrackRowActions {
                 : "\(String(localized: FavouritesStrings.addedToast)) \"\(name)\"",
             icon: wasFavourite ? "heart.slash" : "heart.fill"
         )
+    }
+
+    /// Marks songs as favourites. Unlike the heart this never takes one away: songs
+    /// dropped on Favourites are meant to end up there.
+    func addFavourites(_ ids: [Int64]) {
+        guard !ids.isEmpty else { return }
+        let profileId = activeProfileId
+        let repository = TrackRepository(environment.database)
+        Task {
+            for id in ids {
+                try? await repository.setFavourite(profileId: profileId, trackId: id, isFavourite: true)
+            }
+            environment.announceFavourites(
+                FavouriteChange(profileId: profileId, trackIds: Set(ids), isFavourite: true)
+            )
+            environment.toast.show(text: String(localized: FavouritesStrings.addedToast), icon: "heart.fill")
+        }
+    }
+
+    /// Appends songs known only by id to the manual queue, in the order given.
+    func enqueue(ids: [Int64]) async {
+        let repository = TrackRepository(environment.database)
+        var refs: [TrackRef] = []
+        // `resolvedTracks` answers for 500 songs at a time.
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            let chunk = Array(ids[start ..< min(start + 500, ids.count)])
+            let found = await (try? repository.resolvedTracks(profileId: activeProfileId, trackIds: chunk)) ?? [:]
+            refs += chunk.compactMap { found[$0] }.map { TrackRef(record: $0.track) }
+        }
+        guard !refs.isEmpty else { return }
+        enqueue(refs)
+        environment.toast.show(text: String(localized: SongListStrings.queuedToast), icon: "text.append")
     }
 
     /// The tag-editor sheet request for `records`, or `nil` when there is nothing to

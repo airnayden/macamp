@@ -5,25 +5,46 @@ description: Playing music, managing the queue, gapless playback, and the transp
 
 ## macOS — the main window
 
-The main window uses a three-column Spotify-style layout:
+The MacAMP artwork fills the window behind everything: neon night in Dark appearance, the same coast by day in Light. In front of it stand three panes:
 
-- **Left sidebar** — library sections (All Tracks, Albums, Artists) and your playlists, expandable inline.
-- **Center content pane** — the track list, album grid, artist grid, search results, or playlist view for whatever is selected in the sidebar.
-- **Right panel** — a collapsible inspector with Lyrics, Tags, Info, and Stats for the current track.
+- **Sidebar** — your library (Songs, Albums, Artists and more), your playlists, each drawn as its own cassette, and your folders. **Downloads** and **Settings** stay at the foot, however far you scroll.
+- **The list or grid** in the middle — whatever you selected in the sidebar, or the search results.
+- **Right panel** — Lyrics, Tags, Info and Stats for the current song.
 
-The persistent **player bar** runs across the bottom of the window.
+The **player bar** runs across the bottom of the window.
 
-![macOS main window: All Tracks with genre chips, synced lyrics in the right panel and the player bar](/assets/mac-library-main.png)
+![macOS main window with the song list, synced lyrics in the right panel and the player bar](/assets/mac-library-main.png)
 
-### Playing tracks
+In a narrow window the sidebar shrinks to a strip of icons, and the right panel opens over the list instead of beside it. Click the sidebar button to open the full sidebar for a moment; it closes again when you choose something.
 
-- **Double-click** a row to play that track and set the queue to the visible list.
-- **Right-click** one or more rows for the context menu:
+### Songs
+
+**Songs** lists every song in your library with its cover, artist, album, play count and length. The line beside the title says how many songs there are and how long they play together.
+
+- **Sort** — click **Title**, **Artist**, **Album**, **Plays** or **Time** above the list. Click again to turn the order round. The whole library is sorted, not only the part you have scrolled to.
+- **Filter songs** — type to narrow the list you are looking at.
+- **All genres** — show one genre.
+- **Shuffle** and **Play all** — play the whole list, mixed or in order.
+- **Extras** — a microphone marks a song you can sing or make a [karaoke](./karaoke) version of, and lines of text mark a song whose [lyrics](./lyrics) are saved.
+
+In a folder you can also open subfolders in the list, and drag songs into an order of your own.
+
+### Playing songs
+
+- **Double-click** a song to play it, and the rest of the list after it.
+- **Point at a cover** and click the play button on it to play or pause that song.
+- **Right-click** one or more songs for the menu:
   - **Play** — replace the queue and start immediately.
-  - **Play Next** — insert after the current track.
+  - **Play Next** — insert after the current song.
   - **Add to Queue** — append to the end of the queue.
-  - **Add to Playlist** — submenu listing your playlists; select one to add the track(s).
-  - **Edit Tags** — open the tag editor for the selected track(s).
+  - **Add to Playlist** — submenu listing your playlists; select one to add the songs.
+  - **Edit Tags** — open the tag editor for the selected songs.
+
+### Several songs at once
+
+Point at a song and click the box in front of it. Every song then shows its box, and a bar under the list offers **Play next**, **Add to playlist**, **Edit tags** and, with karaoke mode on, **Make karaoke** for all the songs you picked. Shift-click and Command-click work too.
+
+You can also **drag** songs onto a playlist, **Favourites** or **Queue** in the sidebar.
 
 ### The player bar
 
@@ -45,7 +66,7 @@ In a narrow window the Karaoke and Sound buttons show icons instead of names, an
 
 ### The right panel
 
-Use **Toggle Right Panel** in the toolbar to show or hide the inspector. See [Now-Playing Surfaces](./now-playing-surfaces#macos--right-panel) for the four tabs.
+Use **Toggle Right Panel**, the last button above the list, to show or hide the right panel. See [Now-Playing Surfaces](./now-playing-surfaces#macos--right-panel) for the four tabs.
 
 ### Expanded player
 
@@ -178,7 +199,7 @@ The bottom of the panel shows either a **Direct path** badge or a **Processed** 
 
 ## Search
 
-**macOS:** **Search your library** in the toolbar searches across your library. Clear it to return to the previous view. **Filter tracks**, **Filter albums**, and **Filter artists** narrow the list or grid you are viewing.
+**macOS:** **Search your library** at the top of the sidebar searches across your library. Clear it to return to the previous view. **Filter songs**, **Filter albums**, and **Filter artists** narrow the list or grid you are viewing.
 
 ![iOS search results for “ice”](/assets/ios-search.png)
 

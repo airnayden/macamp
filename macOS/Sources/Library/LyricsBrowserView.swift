@@ -114,8 +114,7 @@ private extension LyricsBrowserView {
     func preview(_ ids: Set<Int64>) {
         guard let id = ids.first, let row = model.tracks.first(where: { $0.trackId == id }) else { return }
         model.select(row.trackRef, options: settings.onlineLyricsEnabled ? .online : .offline)
-        nav.rightPanelTab = .lyrics
-        nav.showRightPanel = true
+        nav.revealRightPanel(.lyrics)
     }
 
     func play(_ ids: Set<Int64>) {

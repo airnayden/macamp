@@ -24,8 +24,11 @@ extension MainWindowView {
         let destination = nav.sidebar
         switch destination {
         case .folder:
-            LibraryBrowserView(filterRootPath: folderPath(for: destination))
-                .id(destination)
+            LibraryBrowserView(
+                filterRootPath: folderPath(for: destination),
+                onSurpriseMe: showsSurpriseMe ? { surpriseMe() } : nil
+            )
+            .id(destination)
         case let .playlist(playlistId):
             playlistContent(playlistId, destination: destination)
         case let .fixed(section):
@@ -71,8 +74,11 @@ extension MainWindowView {
     func libraryContent(_ section: LibrarySection, destination: SidebarDestination) -> some View {
         switch section {
         case .allTracks:
-            LibraryBrowserView(filterRootPath: folderPath(for: destination))
-                .id(destination)
+            LibraryBrowserView(
+                filterRootPath: folderPath(for: destination),
+                onSurpriseMe: showsSurpriseMe ? { surpriseMe() } : nil
+            )
+            .id(destination)
         case .albums:
             AlbumsGridView()
         case .artists:

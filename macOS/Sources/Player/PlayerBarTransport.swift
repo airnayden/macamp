@@ -50,6 +50,7 @@ struct PlayerBarTransport: View {
         .pointingHandCursor()
         .help(Text(isPlaying ? MacAMPStrings.helpPause : MacAMPStrings.helpPlay))
         .accessibilityLabel(Text(isPlaying ? DesignSystemStrings.transportPause : DesignSystemStrings.transportPlay))
+        .accessibilityIdentifier("player.playPause")
     }
 
     private func key(

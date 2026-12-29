@@ -52,56 +52,28 @@ extension LibraryBrowserView {
         }
     }
 
-    var navigationTitle: Text {
-        if let filterRootPath {
-            Text(verbatim: (filterRootPath as NSString).lastPathComponent)
-        } else {
-            Text(MacAMPStrings.libraryTitle)
-        }
-    }
-
     func syncSourceTracks() {
-        let raw: [TrackRecord] = if filterRootPath != nil {
-            folderModel?.tracks ?? []
-        } else if let genreModel {
-            genreModel.tracks
+        sourceTracks = if filterRootPath != nil {
+            applyingGenreFilter(folderModel?.tracks ?? [])
         } else {
-            environment.library.tracks
+            songs?.tracks ?? []
         }
-        sourceTracks = applyingGenreFilter(raw)
         rebuildDerivedRows()
     }
 
     var isLoadingTracks: Bool {
         if filterRootPath != nil {
             folderModel?.isLoading ?? false
-        } else if let genreModel {
-            genreModel.isLoading
         } else {
-            environment.library.isLoadingTracks
+            songs?.isLoading ?? true
         }
     }
 
-    var rows: [LibraryTrackRow] {
-        displayedTracks.map { LibraryTrackRow(track: $0) }
-    }
-
-    var sortedRows: [LibraryTrackRow] {
-        guard FolderReorderPolicy.appliesTableSort(filterRootPath: filterRootPath) else { return rows }
-        return rows.sorted(using: sortOrder)
-    }
-
-    var canReorderFolder: Bool {
-        FolderReorderPolicy.allowsReorder(filterRootPath: filterRootPath, isGenreFilterAll: selectedGenre.isAll)
-    }
-
-    /// ``canReorderFolder`` narrowed by the browser's own Sort menu.
+    /// Whether a drag may change the folder's own order.
     ///
-    /// Separate from that property rather than replacing it: ``canReorderFolder``
-    /// also answers for surfaces with no sort control, where manual order is the
-    /// only order there is. Under Name or Date added the row order is the QUERY's,
-    /// so a drag would persist positions the next page load discards — the gate
-    /// must close before the drag, not after.
+    /// Under Name or Date added the row order is the QUERY's, so a drag would persist
+    /// positions the next page load discards — the gate must close before the drag, not
+    /// after.
     var canReorderOutline: Bool {
         FolderReorderPolicy.allowsReorder(
             filterRootPath: filterRootPath,
@@ -111,19 +83,10 @@ extension LibraryBrowserView {
     }
 
     func load() async {
-        // Drop any optimistic favourite toggles from the previous load/profile so
-        // rows fall back to the freshly fetched `favouriteIds` (DB truth).
-        favouriteOverrides.removeAll()
         configureLocalSearch()
+        await marks.load(environment)
         await loadGenreOptions()
-        await loadFavourites()
         await reloadTracks()
-    }
-
-    func loadFavourites() async {
-        let repository = TrackRepository(environment.database)
-        let profileId = activeProfileId
-        favouriteIds = await (try? Task.detached { try repository.favouriteTrackIDs(profileId: profileId) }.value) ?? []
     }
 
     func loadGenreOptions() async {
@@ -140,77 +103,97 @@ extension LibraryBrowserView {
         }
     }
 
-    /// Rebuilds the active track window, then tops it up to a viewport-filling
-    /// row count (bounded — see ``fillViewportIfNeeded()``) so a tall window does
-    /// not paint one page and stall.
+    /// Reads the active window again, from its first song.
     func reloadTracks() async {
         if let filterRootPath {
-            genreModel = nil
-            let model = FolderBrowserViewModel(
-                repository: TrackRepository(environment.database),
-                rootPath: filterRootPath,
-                activeProfileId: activeProfileId
-            )
-            folderModel = model
-            try? await model.loadInitial()
+            await reloadFolder(filterRootPath)
         } else {
-            folderModel = nil
-            if selectedGenre.isAll {
-                genreModel = nil
-                try? await environment.library.loadInitialTracks()
-            } else {
-                let model = GenreBrowserViewModel(
-                    repository: TrackRepository(environment.database),
-                    genre: selectedGenre.queryArgument,
-                    activeProfileId: activeProfileId
-                )
-                genreModel = model
-                try? await model.loadInitial()
-            }
+            await reloadSongs()
         }
+    }
+
+    /// The folder's window is topped up to a viewport-filling row count (bounded — see
+    /// ``fillViewportIfNeeded()``) so a tall window does not paint one page and stall.
+    private func reloadFolder(_ rootPath: String) async {
+        let repository = TrackRepository(environment.database)
+        let model = FolderBrowserViewModel(
+            repository: repository,
+            rootPath: rootPath,
+            activeProfileId: activeProfileId
+        )
+        folderModel = model
+        try? await model.loadInitial()
         syncSourceTracks()
+        folderTotals = try? await repository.songTotals(rootPath: rootPath)
         await fillViewportIfNeeded()
     }
 
-    func moveFolderTracks(from source: IndexSet, to destination: Int) {
-        guard let folderModel,
-              let reordered = folderModel.moveTracks(from: source, to: destination, isEnabled: canReorderFolder)
+    /// The same list is read again in place and keeps its depth. Another genre, order or
+    /// profile is another list; the old one stays on screen until the new one has its
+    /// first songs, so a click on a heading never blinks.
+    private func reloadSongs() async {
+        let genre = selectedGenre
+        let wanted = order
+        let profileId = activeProfileId
+        let model = if let songs, songs.genre == genre, songs.order == wanted, songs.profileId == profileId {
+            songs
+        } else {
+            SongListViewModel(
+                repository: TrackRepository(environment.database),
+                profileId: profileId,
+                genre: genre,
+                order: wanted
+            )
+        }
+        if songs == nil { songs = model }
+        guard await (try? model.load(minimum: LibraryPagination.viewportFillTarget)) != nil,
+              genre == selectedGenre, wanted == order, profileId == activeProfileId
         else { return }
+        songs = model
         syncSourceTracks()
-        environment.coordinator.reorderQueue(reordered.map { TrackRef(record: $0) })
-        environment.queue.refresh()
+    }
+
+    /// A heading was clicked. Search results are already here and only change places.
+    func orderChanged() {
+        rebuildDerivedRows()
+        guard filterRootPath == nil else { return }
+        Task { await reloadTracks() }
+    }
+
+    /// The plays of the song that just ended have gone up, and the one that just started
+    /// may have had its lyrics found.
+    func refreshFacts(finished: Int64?, started: Int64?) {
+        let ids = [finished, started].compactMap(\.self).filter { marks.facts.facts[$0] != nil }
+        guard !ids.isEmpty else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            await marks.facts.refresh(ids)
+        }
     }
 }
 
 // MARK: - Selection helpers + playback / playlist / favourite actions
 
 extension LibraryBrowserView {
-    @ViewBuilder
-    func availabilityBadge(_ row: LibraryTrackRow) -> some View {
-        switch environment.library.badge(for: row.track) {
-        case .available:
-            EmptyView()
-        case .missing:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tokens.colors.warning.resolve(scheme))
-                .accessibilityLabel(Text(MacAMPStrings.badgeMissing))
-        case .offline:
-            Image(systemName: "externaldrive.badge.xmark")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .accessibilityLabel(Text(MacAMPStrings.badgeOffline))
+    /// The songs on screen, in the order they are drawn. An open folder shows levels the
+    /// flat window behind it may not have reached yet, so it answers for itself.
+    var shownTracks: [TrackRecord] {
+        guard filterRootPath != nil, !localSearch.showsResults, let outline else {
+            return derivedRows.map(\.track)
         }
+        let nested = outline.subtreeRows.compactMap { row -> TrackRecord? in
+            guard case let .file(file) = row else { return nil }
+            return file.track
+        }
+        return nested + outline.rootFileRows.map(\.track)
     }
 
     func refs(for ids: Set<Int64>) -> [TrackRef] {
-        derivedRows
-            .filter { ids.contains($0.id) }
-            .map { TrackRef(record: $0.track) }
+        records(for: ids).map { TrackRef(record: $0) }
     }
 
     func records(for ids: Set<Int64>) -> [TrackRecord] {
-        derivedRows
-            .filter { ids.contains($0.id) }
-            .map(\.track)
+        shownTracks.filter { $0.id.map(ids.contains) ?? false }
     }
 
     /// The shared row-action bodies. This screen resolves ids against its own
@@ -225,15 +208,61 @@ extension LibraryBrowserView {
 
     func editTags(_ ids: Set<Int64>) {
         guard let request = TrackRowActions.tagEditRequest(for: records(for: ids)) else { return }
+        editedTracks = request.records
         tagEditRequest = request
     }
 
+    /// Plays the list from the clicked song on — all of it, not only the rows that
+    /// happen to be loaded.
     func play(_ ids: Set<Int64>) {
-        rowActions.play(
-            displayedTracks.map { TrackRef(record: $0) },
-            startingAt: ids.first,
-            source: playbackSource
-        )
+        let clicked = derivedRows.first { ids.contains($0.id) }?.id ?? ids.first
+        Task {
+            let refs = await wholeList().map { TrackRef(record: $0) }
+            rowActions.play(refs, startingAt: clicked, source: playbackSource)
+        }
+    }
+
+    func playAll(shuffled: Bool) {
+        Task {
+            let refs = await wholeList().map { TrackRef(record: $0) }
+            guard !refs.isEmpty else { return }
+            rowActions.play(shuffled ? refs.shuffled() : refs, startingAt: nil, source: playbackSource)
+            environment.player.setShuffle(shuffled)
+        }
+    }
+
+    /// The play button on a cover: pauses the song that is playing, starts any other.
+    func playOrPause(_ track: TrackRecord) {
+        if isCurrent(track) {
+            environment.player.togglePlayPause()
+        } else if let id = track.id {
+            play([id])
+        }
+    }
+
+    /// Every song the list stands for, in the order it shows them.
+    ///
+    /// A search is what is loaded: its best matches come first, and the rest are matches
+    /// nobody has scrolled to.
+    private func wholeList() async -> [TrackRecord] {
+        if localSearch.showsResults { return derivedRows.map(\.track) }
+        guard hasMoreTracks else { return derivedRows.map(\.track) }
+        if let filterRootPath {
+            let model = FolderBrowserViewModel(
+                repository: TrackRepository(environment.database),
+                rootPath: filterRootPath,
+                pageSize: SongListViewModel.queueLimit,
+                activeProfileId: activeProfileId
+            )
+            try? await model.loadInitial()
+            return applyingGenreFilter(model.tracks)
+        }
+        return await (try? songs?.everySong()) ?? derivedRows.map(\.track)
+    }
+
+    func toggleSelection(_ id: Int64) {
+        isChecking = true
+        if selection.remove(id) == nil { selection.insert(id) }
     }
 
     func enqueue(_ ids: Set<Int64>) {
@@ -244,16 +273,19 @@ extension LibraryBrowserView {
         rowActions.playNext(refs(for: ids))
     }
 
+    /// In the order on screen: a `Set` has none, and songs picked from an album should
+    /// not arrive in the playlist shuffled.
     func addTracks(_ ids: Set<Int64>, toPlaylist playlist: PlaylistRecord) {
-        rowActions.addTracks(ids, toPlaylist: playlist)
+        rowActions.addTracks(records(for: ids).compactMap(\.id), toPlaylist: playlist)
     }
 
     func createPlaylistAndAdd(named name: String, trackIds: Set<Int64>) {
+        let ordered = records(for: trackIds).compactMap(\.id)
         Task {
             guard let playlist = try? await environment.playlists.createPlaylist(named: name),
                   let playlistId = playlist.id
             else { return }
-            for trackId in trackIds {
+            for trackId in ordered {
                 try? await environment.playlists.addTrack(trackId, toPlaylist: playlistId)
             }
             try? await environment.playlists.loadInitialPlaylists()
@@ -287,7 +319,7 @@ extension LibraryBrowserView {
     /// so seeding from it would build a different mix each time the same rows were
     /// right-clicked.
     func seedTrack(for ids: Set<Int64>) -> TrackRecord? {
-        derivedRows.first { ids.contains($0.id) }?.track
+        records(for: ids).first
     }
 
     /// The menu item's label, naming the seed whenever there is one to name.
@@ -349,17 +381,5 @@ extension LibraryBrowserView {
     func isCurrent(_ track: TrackRecord) -> Bool {
         guard let trackId = track.id else { return false }
         return trackId == environment.player.currentTrack?.trackID
-    }
-
-    func isFavourite(_ track: TrackRecord) -> Bool {
-        guard let trackId = track.id else { return false }
-        return favouriteOverrides[trackId] ?? favouriteIds.contains(trackId)
-    }
-
-    func toggleFavourite(_ track: TrackRecord) {
-        guard let trackId = track.id else { return }
-        let wasF = isFavourite(track)
-        favouriteOverrides[trackId] = !wasF
-        rowActions.toggleFavourite(track, wasFavourite: wasF)
     }
 }

@@ -6,6 +6,7 @@ import ViewModels
 struct SidebarView: View {
     var folders: [FolderSidebarNode] = []
     var onRemoveFolder: ((Int64) -> Void)?
+    var onNewPlaylist: () -> Void = {}
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
@@ -56,13 +57,6 @@ struct SidebarView: View {
         return (store.currentPath != nil ? 1 : 0) + store.pendingPaths.count
     }
 
-    /// Reads through the `@ObservationIgnored` model to the `@Observable` store, so the
-    /// badge tracks membership without the model reference itself being observed. `nil`
-    /// (no badge) before the composition root has built the queue.
-    private var downloadsQueueCount: Int? {
-        environment.downloadsModel.map(\.count)
-    }
-
     private var activeProfileId: Int64 {
         environment.profileService.activeProfile.id ?? ProfileRecord.guestID
     }
@@ -78,16 +72,14 @@ struct SidebarView: View {
     var body: some View {
         List(selection: sidebarSelectionBinding) {
             Section(isExpanded: expansionBinding(.library)) {
-                ForEach(LibrarySection.libraryRowList) {
-                    row($0, badge: libraryRowBadge(for: $0))
-                }
+                ForEach(LibrarySection.libraryRowList) { row($0) }
             } header: {
                 sectionHeader(MacAMPStrings.sidebarLibrarySection, id: .library)
             }
             if karaokeAvailable {
                 Section(isExpanded: expansionBinding(.karaoke)) {
-                    row(.karaoke, badge: karaokeReadyCount)
-                    row(.karaokeQueue, badge: karaokeQueueCount)
+                    row(.karaoke, count: karaokeReadyCount)
+                    row(.karaokeQueue, count: karaokeQueueCount)
                 } header: {
                     sectionHeader(MacAMPStrings.sidebarKaraokeSection, id: .karaoke)
                 }
@@ -108,25 +100,34 @@ struct SidebarView: View {
                     environment.playlists.movePlaylists(from: from, to: destination)
                 }
             } header: {
-                sectionHeader(MacAMPStrings.sidebarPlaylistsSection, id: .playlists)
+                HStack(spacing: 0) {
+                    sectionHeader(MacAMPStrings.sidebarPlaylistsSection, id: .playlists)
+                    Spacer(minLength: 0)
+                    SidebarButton(icon: "plus", help: MacAMPStrings.helpNewPlaylist, action: onNewPlaylist)
+                        .accessibilityIdentifier("sidebar.playlists.new")
+                }
+                .padding(.trailing, SidebarMetrics.headerInset)
+                .headerWithButtons()
+                .accessibilityElement(children: .contain)
             }
-            if !folders.isEmpty {
-                Section(isExpanded: expansionBinding(.folders)) {
+            Section(isExpanded: expansionBinding(.folders)) {
+                if !folders.isEmpty {
                     SidebarFolderTreeSection(
                         roots: folders,
                         model: environment.libraryFolders.sidebar,
                         onRemoveFolder: onRemoveFolder
                     )
-                } header: {
-                    foldersSectionHeader
                 }
+            } header: {
+                foldersSectionHeader
             }
         }
         .listStyle(.sidebar)
+        .environment(\.defaultMinListRowHeight, 32)
         .accessibilityIdentifier("sidebar.list")
         .scrollContentBackground(.hidden)
-        .background(tokens.colors.surface.resolve(scheme).opacity(0.25))
-        // Bottom-pinned so it cannot overlap the folder filter field or a section
+        .background { BareListStyle() }
+        // Pinned under the list so it cannot overlap the folder filter field or a section
         // header; the model's zero-work guard is the only visibility guard.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SidebarImportProgressBar(progress: environment.libraryFolders.importProgress)
@@ -199,45 +200,55 @@ struct SidebarView: View {
         }
     }
 
-    /// Downloads is the only Library row that carries a badge. `nil` adds no
-    /// modifier at all (see ``optionalBadge(_:)``), so routing all eight rows
-    /// through here leaves the other seven byte-identical to un-badged rows.
-    private func libraryRowBadge(for section: LibrarySection) -> Int? {
-        section == .downloads ? downloadsQueueCount : nil
-    }
-
     private func sectionHeader(_ title: LocalizedStringResource, id: SidebarSectionID) -> some View {
         Text(title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+            .padding(.leading, SidebarMetrics.headerInset)
             .accessibilityIdentifier("sidebar.section.\(id.rawValue)")
     }
 
     private var foldersSectionHeader: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             sectionHeader(FolderSidebarStrings.section, id: .folders)
             Spacer(minLength: 0)
-            SidebarFolderSortMenu(settings: settings)
+            if !folders.isEmpty {
+                SidebarFolderSortMenu(settings: settings)
+            }
+            SidebarButton(icon: "plus", help: MacAMPStrings.helpAddFolder) {
+                Task { await environment.libraryAccess.requestAccess() }
+            }
+            .accessibilityIdentifier("sidebar.folders.add")
         }
+        .padding(.trailing, SidebarMetrics.headerInset)
+        .headerWithButtons()
+        .accessibilityElement(children: .contain)
     }
 
-    private func row(_ section: LibrarySection, badge: Int? = nil) -> some View {
-        Label {
-            Text(section.label)
-        } icon: {
-            Image(systemName: section.systemImage)
-        }
-        .optionalBadge(badge)
-        .tag(SidebarDestination.fixed(section))
+    private func row(_ section: LibrarySection, count: Int? = nil) -> some View {
+        let destination = SidebarDestination.fixed(section)
+        return SidebarRow(
+            icon: .symbol(section.systemImage),
+            title: Text(section.label),
+            count: count,
+            isSelected: nav.sidebar == destination,
+            dropTarget: destination.dropTarget
+        )
+        .bareSidebarRow()
+        .tag(destination)
         .accessibilityIdentifier("sidebar.row.\(section.rawValue)")
     }
 
     private func playlistRow(_ playlist: PlaylistRecord) -> some View {
-        Label {
-            Text(verbatim: playlist.name)
-                .lineLimit(1)
-        } icon: {
-            Image(systemName: "music.note.list")
-        }
-        .tag(playlist.id.map { SidebarDestination.playlist(id: $0) } ?? SidebarDestination.fixed(.playlists))
+        let destination = playlist.id.map { SidebarDestination.playlist(id: $0) } ?? .fixed(.playlists)
+        return SidebarRow(
+            icon: .tape(.label(forPlaylist: playlist.id)),
+            title: Text(verbatim: playlist.name),
+            isSelected: nav.sidebar == destination,
+            dropTarget: .playlist(playlist)
+        )
+        .bareSidebarRow()
+        .tag(destination)
         .contextMenu {
             Button(MacAMPStrings.sidebarRenamePlaylist) {
                 renameText = playlist.name
@@ -254,16 +265,16 @@ struct SidebarView: View {
 
 // MARK: - Library row classification
 
-private extension LibrarySection {
+extension LibrarySection {
     /// Exhaustive, no `default:` — a new ``LibrarySection`` case must be classified
     /// here (shown in the Library row list, or claimed by one of the dedicated
     /// sections below it) before the shell compiles.
     var appearsInLibraryRowList: Bool {
         switch self {
-        case .allTracks, .albums, .artists, .favourites, .lyrics, .stats, .queue, .downloads:
+        case .allTracks, .albums, .artists, .favourites, .lyrics, .stats, .queue:
             true
-        case .playlists, .karaoke, .karaokeQueue, .assistant:
-            // Rendered by their own dedicated sidebar sections, not this row list.
+        case .playlists, .karaoke, .karaokeQueue, .assistant, .downloads:
+            // Rendered by their own dedicated sidebar sections or the sidebar's foot.
             false
         }
     }
@@ -272,7 +283,7 @@ private extension LibrarySection {
     /// never silently reorder the sidebar; the filter keeps membership owned solely
     /// by ``appearsInLibraryRowList``.
     static var libraryRowList: [LibrarySection] {
-        [.allTracks, .albums, .artists, .favourites, .lyrics, .stats, .queue, .downloads]
+        [.allTracks, .albums, .artists, .favourites, .lyrics, .stats, .queue]
             .filter(\.appearsInLibraryRowList)
     }
 }
@@ -281,22 +292,6 @@ struct KaraokeReadyBadgeLoadKey: Equatable {
     let readyVersion: Int
     let libraryRevision: Int
     let profileId: Int64
-}
-
-private extension View {
-    /// Applies `.badge(count)` only when `count` is non-nil, and MUST be chained
-    /// before `.tag()` on a `List(selection:)` row: a `.badge()` applied AFTER `.tag()`
-    /// hides the tag from the List's selection resolution, so clicking the row never
-    /// commits the selection. Passing `nil` adds no modifier at all, leaving untagged
-    /// or non-counted rows byte-identical to an un-badged row.
-    @ViewBuilder
-    func optionalBadge(_ count: Int?) -> some View {
-        if let count {
-            badge(count)
-        } else {
-            self
-        }
-    }
 }
 
 #Preview {

@@ -100,7 +100,7 @@ final class SidebarFolderTreeTests: XCTestCase {
 
         XCTAssertTrue(root.waitForNonExistence(timeout: 15))
         XCTAssertTrue(folderRow(named: "Fixture Library").exists)
-        XCTAssertTrue(app.staticTexts["All Tracks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Songs"].firstMatch.waitForExistence(timeout: 10))
         let capture = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         capture.name = "Sidebar after removing a folder"
         capture.lifetime = .keepAlways

@@ -23,7 +23,6 @@ struct RightPanelView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 340)
-        .background(tokens.colors.surface.resolve(scheme).opacity(0.25))
         .task(id: environment.player.artwork?.contentHash) {
             artworkImage = await AlbumArtImage.decodeOffMain(environment.player.artwork?.data, maxPixel: 240)
         }
@@ -36,7 +35,7 @@ struct RightPanelView: View {
             tabPicker
         }
         .padding(.horizontal, tokens.spacing.medium)
-        .padding(.top, tokens.spacing.medium)
+        .padding(.top, SidebarMetrics.titleBarHeight - 12)
         .padding(.bottom, tokens.spacing.small)
     }
 

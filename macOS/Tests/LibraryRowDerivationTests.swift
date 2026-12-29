@@ -4,69 +4,53 @@ import Persistence
 import Testing
 import ViewModels
 
-/// Fixture builders and the legacy chain, kept at file scope so both suites share
-/// them without a `type_body_length` breach.
+/// Fixture builders, kept at file scope so both suites share them without a
+/// `type_body_length` breach.
 private enum Fixture {
-    static var sortOrder: [KeyPathComparator<LibraryTrackRow>] {
-        [KeyPathComparator(\LibraryTrackRow.titleText)]
-    }
-
-    static func track(_ id: Int64, _ title: String?, genre: String? = nil, path: String? = nil) -> TrackRecord {
+    static func track(
+        _ id: Int64,
+        _ title: String?,
+        artist: String? = nil,
+        album: String? = nil,
+        genre: String? = nil,
+        duration: Double? = nil,
+        path: String? = nil
+    ) -> TrackRecord {
         TrackRecord(
             id: id,
             filePath: path ?? "/Music/\(id).flac",
             title: title,
+            artistName: artist,
+            albumTitle: album,
+            duration: duration,
             genre: genre
         )
     }
 
-    /// The chain this todo replaced, composed by hand: `displayedTracks` → the genre
-    /// chip on search results → `map(LibraryTrackRow.init)` → the gated
-    /// `sorted(using:)`. Any drift between this and ``LibraryBrowserRows/deriveRows``
-    /// is the regression the order-identity tests exist to catch.
-    static func legacyRows(
-        source: [TrackRecord],
-        searchActive: Bool,
-        searchResults: [TrackRecord],
-        genre: GenreFilter,
-        filterRootPath: String?
-    ) -> [LibraryTrackRow] {
-        let displayed: [TrackRecord] = if searchActive {
-            searchResults.filter { track in
-                switch genre {
-                case .all: true
-                case .untagged: track.genre == nil || (track.genre ?? "").isEmpty
-                case let .genre(name): track.genre == name
-                }
-            }
-        } else {
-            source
-        }
-        let rows = displayed.map { LibraryTrackRow(track: $0) }
-        guard FolderReorderPolicy.appliesTableSort(filterRootPath: filterRootPath) else { return rows }
-        return rows.sorted(using: sortOrder)
-    }
-
-    static func browse(_ source: [TrackRecord], filterRootPath: String? = nil) -> [LibraryTrackRow] {
+    static func browse(_ source: [TrackRecord], order: SongOrder = .title) -> [LibraryTrackRow] {
         LibraryBrowserRows.deriveRows(
             source: source,
             searchActive: false,
             searchResults: [],
             genre: .all,
-            filterRootPath: filterRootPath,
-            sortOrder: sortOrder
+            order: order
         ).rows
     }
 
-    /// `LibraryBrowserView.seedTrack(for:)`'s rule: the first row of the rendered
-    /// order whose id is selected.
-    static func seed(_ rows: [LibraryTrackRow], _ ids: Set<Int64>) -> TrackRecord? {
-        rows.first { ids.contains($0.id) }?.track
-    }
-
-    /// `refs(for:)` / `records(for:)`'s rule: the selected rows, in rendered order.
-    static func selected(_ rows: [LibraryTrackRow], _ ids: Set<Int64>) -> [Int64] {
-        rows.filter { ids.contains($0.id) }.map(\.id)
+    static func search(
+        _ results: [TrackRecord],
+        genre: GenreFilter = .all,
+        order: SongOrder = .title,
+        plays: [Int64: SongFacts] = [:]
+    ) -> [Int64] {
+        LibraryBrowserRows.deriveRows(
+            source: [track(99, "Not a match")],
+            searchActive: true,
+            searchResults: results,
+            genre: genre,
+            order: order,
+            plays: plays
+        ).rows.map(\.id)
     }
 }
 
@@ -84,45 +68,21 @@ private enum Source {
 
 @Suite("Library row derivation")
 struct LibraryRowDerivationTests {
-    @Test("All Tracks derives byte-identically to the chain it replaced")
-    func allTracksMatchesLegacyChain() {
-        let source = [
+    @Test("a browsed list is drawn in the order the database gave, whatever the heading")
+    func browseKeepsTheDatabaseOrder() {
+        // The query sorts the WHOLE library. Sorting the loaded window again could only
+        // disagree with it, and would throw away the order a folder was dragged into.
+        let window = [
             Fixture.track(1, "Zephyr"),
             Fixture.track(2, "Anvil"),
             Fixture.track(3, "Marrow"),
-            Fixture.track(4, "anvil chorus"),
         ]
 
-        let derived = Fixture.browse(source)
-        let legacy = Fixture.legacyRows(
-            source: source,
-            searchActive: false,
-            searchResults: [],
-            genre: .all,
-            filterRootPath: nil
-        )
-
-        #expect(derived.map(\.id) == legacy.map(\.id))
-        #expect(derived.map(\.titleText) == legacy.map(\.titleText))
+        #expect(Fixture.browse(window).map(\.id) == [1, 2, 3])
+        #expect(Fixture.browse(window, order: SongOrder(.duration, .descending)).map(\.id) == [1, 2, 3])
     }
 
-    @Test("a genre window arrives id-ordered and is re-sorted, not passed through")
-    func genreWindowIsResorted() {
-        // `tracksByGenre` pages by `track.id`, so the window reaches the browser in
-        // id order. This is the fence for "the sort is redundant" — it is not.
-        let window = [
-            Fixture.track(1, "Willow", genre: "Jazz"),
-            Fixture.track(2, "Basalt", genre: "Jazz"),
-            Fixture.track(3, "Quarry", genre: "Jazz"),
-        ]
-
-        let derived = Fixture.browse(window)
-
-        #expect(derived.map(\.id) == [2, 3, 1])
-        #expect(derived.map(\.id) != window.map { $0.id ?? 0 })
-    }
-
-    @Test("search results are re-sorted alphabetically, discarding BM25 rank")
+    @Test("search results are put in order of their title, not of how well they match")
     func searchResultsAreAlphabetical() {
         let ranked = [
             Fixture.track(7, "Tidewater"),
@@ -130,27 +90,38 @@ struct LibraryRowDerivationTests {
             Fixture.track(9, "Harrow"),
         ]
 
-        let derived = LibraryBrowserRows.deriveRows(
-            source: [Fixture.track(1, "Anvil")],
-            searchActive: true,
-            searchResults: ranked,
-            genre: .all,
-            sortOrder: Fixture.sortOrder
-        )
-
-        #expect(derived.rows.map(\.id) == [8, 9, 7])
-        let legacy = Fixture.legacyRows(
-            source: [Fixture.track(1, "Anvil")],
-            searchActive: true,
-            searchResults: ranked,
-            genre: .all,
-            filterRootPath: nil
-        )
-        #expect(derived.rows.map(\.id) == legacy.map(\.id))
+        #expect(Fixture.search(ranked) == [8, 9, 7])
+        #expect(Fixture.search(ranked, order: SongOrder(.title, .descending)) == [7, 9, 8])
     }
 
-    @Test("the genre chip narrows search results; a browse window is narrowed upstream")
-    func genreChipNarrowsEachMode() {
+    @Test("every heading sorts search results, both ways, and equals run by title")
+    func searchFollowsTheHeading() {
+        let found = [
+            Fixture.track(1, "Delta", artist: "Vera", album: "Two", duration: 90),
+            Fixture.track(2, "Anvil", artist: "vera", album: "One", duration: 300),
+            Fixture.track(3, "Cinder", artist: "Abel", album: "Two", duration: 200),
+        ]
+        let plays: [Int64: SongFacts] = [1: SongFacts(plays: 5), 3: SongFacts(plays: 9)]
+
+        #expect(Fixture.search(found, order: SongOrder(.artist)) == [3, 2, 1])
+        #expect(Fixture.search(found, order: SongOrder(.artist, .descending)) == [2, 1, 3])
+        #expect(Fixture.search(found, order: SongOrder(.album)) == [2, 3, 1])
+        #expect(Fixture.search(found, order: SongOrder(.duration, .descending)) == [2, 3, 1])
+        #expect(Fixture.search(found, order: SongOrder(.plays, .descending), plays: plays) == [3, 1, 2])
+    }
+
+    @Test("numbers inside titles count as numbers")
+    func numbersSortByValue() {
+        let found = [
+            Fixture.track(1, "Part 10"),
+            Fixture.track(2, "Part 2"),
+        ]
+
+        #expect(Fixture.search(found) == [2, 1])
+    }
+
+    @Test("the genre narrows search results; a browse window is narrowed upstream")
+    func genreNarrowsEachMode() {
         let mixed = [
             Fixture.track(1, "Anvil", genre: "Jazz"),
             Fixture.track(2, "Basalt", genre: "Rock"),
@@ -158,52 +129,32 @@ struct LibraryRowDerivationTests {
             Fixture.track(4, "Delta"),
         ]
 
-        let searched = LibraryBrowserRows.deriveRows(
-            source: mixed,
-            searchActive: true,
-            searchResults: mixed,
-            genre: .genre("Jazz"),
-            sortOrder: Fixture.sortOrder
-        )
-        #expect(searched.rows.map(\.id) == [1])
+        #expect(Fixture.search(mixed, genre: .genre("Jazz")) == [1])
+        #expect(Fixture.search(mixed, genre: .untagged) == [3, 4])
 
-        let untagged = LibraryBrowserRows.deriveRows(
-            source: mixed,
-            searchActive: true,
-            searchResults: mixed,
-            genre: .untagged,
-            sortOrder: Fixture.sortOrder
-        )
-        #expect(untagged.rows.map(\.id) == [3, 4])
-
-        // Browse mode: `syncSourceTracks()` already narrowed the window, so the
-        // deriver passes it through untouched rather than re-filtering a window
-        // that may still be the previous chip's.
-        let preNarrowed = mixed.filter { $0.genre == "Rock" }
+        // Browse mode: `syncSourceTracks()` already narrowed the window, so the deriver
+        // passes it through untouched rather than re-filtering a window that may still
+        // be the previous choice's.
         let browsed = LibraryBrowserRows.deriveRows(
-            source: preNarrowed,
+            source: mixed.filter { $0.genre == "Rock" },
             searchActive: false,
             searchResults: mixed,
-            genre: .genre("Jazz"),
-            sortOrder: Fixture.sortOrder
+            genre: .genre("Jazz")
         )
         #expect(browsed.rows.map(\.id) == [2])
     }
 
     @Test("indexById maps every row id to its rendered position")
     func indexByIdMatchesRenderedPositions() {
-        let source = [
-            Fixture.track(11, "Zephyr"),
-            Fixture.track(12, "Anvil"),
-            Fixture.track(13, "Marrow"),
-        ]
-
         let derived = LibraryBrowserRows.deriveRows(
-            source: source,
-            searchActive: false,
-            searchResults: [],
-            genre: .all,
-            sortOrder: Fixture.sortOrder
+            source: [],
+            searchActive: true,
+            searchResults: [
+                Fixture.track(11, "Zephyr"),
+                Fixture.track(12, "Anvil"),
+                Fixture.track(13, "Marrow"),
+            ],
+            genre: .all
         )
 
         #expect(derived.indexById.count == derived.rows.count)
@@ -214,91 +165,36 @@ struct LibraryRowDerivationTests {
         #expect(derived.indexById[99] == nil)
     }
 
-    @Test("untagged rows sort by the filename stem, not the full path")
+    @Test("untagged songs sort by the filename stem, not the full path")
     func untaggedRowsSortByFilenameStem() {
-        // Todo 9's `TrackRecord.displayTitle`: a trimmed non-empty tag wins verbatim,
-        // otherwise the stem — `lastPathComponent` minus ONE extension, with no
-        // underscore replacement and no case folding. So the untagged row below keys
-        // on "02 Dream Theater -This Dying Soul" (sorting under "0"), not on the
-        // "/Volumes/…" path it keyed on before that change.
-        let source = [
+        // `TrackRecord.displayTitle`: a trimmed non-empty tag wins verbatim, otherwise
+        // the stem — `lastPathComponent` minus ONE extension. So an untagged song keys on
+        // "02 Dream Theater …", not on the "/Volumes/…" path around it.
+        let found = [
             Fixture.track(1, "Basalt"),
             Fixture.track(2, nil, path: "/Volumes/ANDROMEDA/music/02 Dream Theater -This Dying Soul.mp3"),
             Fixture.track(3, "  Anvil  "),
             Fixture.track(4, nil, path: "/Volumes/ANDROMEDA/music/01_THE_bends.flac"),
         ]
 
-        let derived = Fixture.browse(source)
-
-        #expect(derived.map(\.titleText) == [
-            "01_THE_bends",
-            "02 Dream Theater -This Dying Soul",
-            "Anvil",
-            "Basalt",
-        ])
-        #expect(derived.map(\.id) == [4, 2, 3, 1])
-    }
-
-    @Test("a folder window keeps its user-owned drag order, unsorted")
-    func folderWindowIsNotResorted() {
-        let dragged = [
-            Fixture.track(1, "Zephyr"),
-            Fixture.track(2, "Anvil"),
-            Fixture.track(3, "Marrow"),
-        ]
-
-        let derived = Fixture.browse(dragged, filterRootPath: "/Music/Live Sets")
-
-        #expect(derived.map(\.id) == [1, 2, 3])
-        #expect(derived.map(\.id) == Fixture.legacyRows(
-            source: dragged,
-            searchActive: false,
-            searchResults: [],
-            genre: .all,
-            filterRootPath: "/Music/Live Sets"
-        ).map(\.id))
+        #expect(Fixture.search(found) == [4, 2, 3, 1])
     }
 }
 
-@Suite("Library row derivation — converted call sites")
+@Suite("Library row derivation — call sites")
 struct LibraryRowCallSiteTests {
-    /// A page append that changes the derived order without changing the source
-    /// order, so a site reading the wrong array picks a different row.
-    private static let pageOne = [
-        Fixture.track(1, "Marrow"),
-        Fixture.track(2, "Zephyr"),
-    ]
-    private static let pageTwo = pageOne + [Fixture.track(3, "Anvil")]
-
-    @Test("seedTrack picks from the rendered order, not the source order")
-    func seedTrackFollowsRenderedOrder() throws {
-        let before = Fixture.browse(Self.pageOne)
-        let after = Fixture.browse(Self.pageTwo)
-        let ids: Set<Int64> = [1, 2, 3]
-
-        // The fixture is discriminating: the two orders disagree about which row
-        // comes first, so reading a stale array is observable.
-        #expect(Fixture.seed(before, ids)?.id == 1)
-        #expect(Fixture.seed(after, ids)?.id == 3)
-        #expect(after.map(\.id) != Self.pageTwo.map { $0.id ?? 0 })
-
+    @Test("menu actions, the seed of a mix and playback all read the rows on screen")
+    func actionsFollowRenderedOrder() throws {
         let source = try Source.text("macOS/Sources/LibraryBrowserActions.swift")
+
+        #expect(source.contains("shownTracks.filter { $0.id.map(ids.contains) ?? false }"))
+        #expect(source.contains("records(for: ids).first"))
         #expect(source.contains("derivedRows.first {"))
-    }
-
-    @Test("refs and records return the rendered order")
-    func refsAndRecordsFollowRenderedOrder() throws {
-        let rendered = Fixture.browse(Self.pageTwo)
-        let ids: Set<Int64> = [1, 3]
-
-        #expect(Fixture.selected(rendered, ids) == [3, 1])
-        #expect(Fixture.selected(rendered, ids) != Self.pageTwo.compactMap(\.id).filter { ids.contains($0) })
-
-        // The only `sortedRows` left in the file is its own definition, which exists
-        // solely to feed the unreachable `Table` branch; every reader is converted.
-        let source = try Source.text("macOS/Sources/LibraryBrowserActions.swift")
-        #expect(source.components(separatedBy: "sortedRows").count - 1 == 1)
-        #expect(source.contains("var sortedRows"))
+        // Songs picked together arrive in a playlist in the order they were listed.
+        #expect(source.contains("rowActions.addTracks(records(for: ids).compactMap(\\.id)"))
+        // The window as loaded is not what is drawn, so nothing may act on it.
+        #expect(!source.contains("sourceTracks.filter"))
+        #expect(!source.contains("sourceTracks.first"))
     }
 
     @Test("the empty state reads the cached rows, not the computed chain")

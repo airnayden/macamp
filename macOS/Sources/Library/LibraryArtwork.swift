@@ -26,6 +26,29 @@ extension AppEnvironment {
         )
     }
 
+    /// The small cover of a song in a list, from memory where possible.
+    ///
+    /// Songs of one album share the album's cover, found the same way the album's own
+    /// screen finds it. A song without an album has only its own file to look in.
+    func songCover(for track: TrackRecord, online: Bool) async -> CGImage? {
+        await songCovers.cover(
+            for: SongCoverStore.Key(track),
+            revision: libraryFolders.revision
+        ) { [self] in
+            var sources = [track]
+            if let albumId = track.albumId {
+                let album = try? await TrackRepository(database).artworkCandidates(albumId: albumId)
+                if let album, !album.isEmpty { sources = album }
+            }
+            return await artwork(
+                from: sources,
+                albumTitle: track.albumTitle,
+                maxPixel: Int(SongColumns.coverSize) * 2,
+                online: online && track.albumId != nil
+            )
+        }
+    }
+
     private func artwork(
         from tracks: [TrackRecord],
         albumTitle: String?,
@@ -41,6 +64,6 @@ extension AppEnvironment {
             allowsNetwork: online
         )
         let result = try? await artworkProvider.artwork(for: request)
-        return AlbumArtImage.decode(result?.data, maxPixel: maxPixel)
+        return await AlbumArtImage.decodeOffMain(result?.data, maxPixel: maxPixel)
     }
 }

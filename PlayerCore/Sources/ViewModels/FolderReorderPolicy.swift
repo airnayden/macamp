@@ -1,8 +1,8 @@
-// FolderReorderPolicy — the two rules that make a folder selection behave
-// differently from every other library-browse mode.
+// FolderReorderPolicy — the rule that makes a folder selection behave differently
+// from every other library-browse mode.
 //
-// Both rules are decided by the shell's browser view, which has no unit-test
-// target, so they live here where `ViewModelTests` can pin them.
+// It is asked by the shell's browser view and lives here where `ViewModelTests` can
+// pin it.
 import Foundation
 import Models
 
@@ -10,7 +10,7 @@ import Models
 ///
 /// A folder is the only browse mode whose row order is *user-owned*: it comes from
 /// the profile's `folderTrackOrder` rows rather than from a query's sort. That one
-/// fact drives both rules below.
+/// fact drives the rule below.
 public enum FolderReorderPolicy {
     /// Whether a drag may reorder the current list.
     ///
@@ -31,14 +31,5 @@ public enum FolderReorderPolicy {
     /// The gate for a surface that has no sort control — manual order throughout.
     public static func allowsReorder(filterRootPath: String?, isGenreFilterAll: Bool) -> Bool {
         allowsReorder(filterRootPath: filterRootPath, isGenreFilterAll: isGenreFilterAll, filesSort: .manual)
-    }
-
-    /// Whether the table's column comparator may re-sort the loaded rows.
-    ///
-    /// In folder mode the database order *is* the answer, so re-sorting would
-    /// silently discard the manual order the user just dragged. Every other mode
-    /// keeps its column sorting.
-    public static func appliesTableSort(filterRootPath: String?) -> Bool {
-        filterRootPath == nil
     }
 }

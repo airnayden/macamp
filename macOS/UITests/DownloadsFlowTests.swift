@@ -173,7 +173,7 @@ final class DownloadsFlowTests: XCTestCase {
     func testLyricsShowProgressAndHTTPFailure() {
         app.launchEnvironment["UITEST_LYRICS_HTTP_FAILURE"] = "1"
         app.launch()
-        let play = app.buttons["Play All"].firstMatch
+        let play = app.buttons["library.playAll"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 30))
         play.click()
 

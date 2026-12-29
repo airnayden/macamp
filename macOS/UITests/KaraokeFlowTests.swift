@@ -145,7 +145,7 @@ final class KaraokeFlowTests: XCTestCase {
         // by the ready-list play, not a leftover state.
         XCTAssertFalse(karaokeButton(.active).exists, "karaoke must not be engaged before playing from the list")
 
-        // Its own search field proves the ready-list pane actually switched in (vs. All Tracks lingering).
+        // Its own search field proves the ready-list pane actually switched in (vs. Songs lingering).
         try openKaraokeReadyListOrSkip()
         let track = app.staticTexts[fixtureTrack]
         expect(track, "the rendered track should be listed in the Karaoke ready list")
@@ -278,7 +278,7 @@ final class KaraokeFlowTests: XCTestCase {
         snapshot("r-02-stopped")
     }
 
-    /// Queued-badge dequeue (todo E), entirely in All Tracks — no queue-pane navigation, so this
+    /// Queued-badge dequeue (todo E), entirely in Songs — no queue-pane navigation, so this
     /// runs unconditionally. Schedules two fixtures while paused so both rows show the queued clock
     /// (`trackRow.karaokeDequeue`), then clicks the first clock and confirms that row leaves the
     /// queue: its inline render icon (`trackRow.karaokeRender`) returns while one queued clock stays.
@@ -368,7 +368,7 @@ private extension KaraokeFlowTests {
     func playFixtureTrack() {
         selectSidebarRow("allTracks")
         let track = app.staticTexts[fixtureTrack]
-        expect(track, "the seeded track should be listed in All Tracks")
+        expect(track, "the seeded track should be listed in Songs")
         track.doubleClick()
         expect(app.buttons[transportPauseLabel], timeout: 10, "double-clicking the track should start playback")
     }

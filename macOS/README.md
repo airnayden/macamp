@@ -205,25 +205,43 @@ Esc closes overlays.
 ## 5. Main window layout
 
 [`MainWindowView.swift`](Sources/MainWindowView.swift) — `minWidth 880`,
-`minHeight 560`, tinted with `accent`. A vertical stack (spacing 0):
+`minHeight 560`, tinted with `accent`. The window has no title bar of its own
+(`.windowStyle(.hiddenTitleBar)`): the artwork and the panes run up under the three
+round buttons, which stand on the sidebar.
 
 ```
-┌───────────────────────────────────────────────────────────┐
-│ hairline separator                                        │
-├──────────┬────────────────────────────────────┬───────────┤
-│ Sidebar  │ detail column                       │  Right    │
-│ (240)    │  ├ content toolbar + divider        │  panel    │
-│          │  └ content pane                      │ (optional)│
+┌──────────┬────────────────────────────────────┬───────────┐
+│ ● ● ●    │ ScreenHeader: name · line · filter │  Right    │
+│ Sidebar  │ · genre · buttons · panel toggle   │  panel    │
+│ (224)    ├────────────────────────────────────┤  (340)    │
+│          │ content pane                        │ (optional)│
+│ Downloads│                                     │           │
+│ Settings │                                     │           │
 ├──────────┴────────────────────────────────────┴───────────┤
-│ Player bar (height 114)                                    │
+│ Player bar                                                 │
 └───────────────────────────────────────────────────────────┘
+  behind it all: MacAMPBackdrop(strength: .stage)
   overlays: enrichment progress · toast · now-playing expanded · drop hint
 ```
 
-- **Sidebar** 240 pt, toggle animated 0.15 s easeOut; visibility `.all`/`.detailOnly`.
-- **Content toolbar** ([`MainWindowToolbar.swift`](Sources/MainWindowToolbar.swift)): sidebar toggle · centered destination title (headline) · context actions (Library `+`; Playlists `↓`/`+`; Playlist detail `↑`) · right-panel toggle.
-- **Navigation state** ([`NavigationModel.swift`](Sources/NavigationModel.swift)): persisted `sidebar: SidebarDestination`; transient `artistDetail`, `showRightPanel` (default true), `showNowPlayingOverlay`, `sidebarVisibility`.
-- **Drag-and-drop import:** URL drop shows an accent-bordered overlay + "drop to import" hint (0.15 s easeInOut).
+- **Panes** ([`WindowPanes.swift`](Sources/WindowPanes.swift), laid out in
+  [`MainWindowLayout.swift`](Sources/MainWindowLayout.swift)): below 1180 pt the right
+  panel opens **over** the list, below 980 pt the sidebar becomes a 78 pt strip of icons
+  ([`SidebarRail`](Sources/Sidebar/SidebarRail.swift)) and its full form opens over the
+  list too. The rules are plain numbers and tested in `WindowPanesTests`. Views ask
+  `NavigationModel.panes(_:)` and call `toggleSidebar(_:)` / `toggleRightPanel(_:)` /
+  `revealRightPanel(_:)` with the tier from `\.windowTier`, never the stored flags.
+- **Header** ([`ScreenHeader.swift`](Sources/ScreenHeader.swift)): one row at every
+  width. The line beside the name shortens and goes first, then the buttons drop their
+  words. Screens that do not draw their own get one from
+  [`MainWindowToolbar.swift`](Sources/MainWindowToolbar.swift), with their actions.
+- **Backdrop** ([`MacAMPBackdrop.swift`](Sources/MacAMPBackdrop.swift)): `.stage` is the
+  full artwork behind the main window (`Splash` at night, `SplashDay` by day), `.faint`
+  the older tenth-strength wallpaper. Lists darken it only behind words, with
+  `.wordShade(height:)`; screens still drawn for the faint wallpaper stand on
+  `UnpaintedScreenShade`.
+- **Navigation state** ([`NavigationModel.swift`](Sources/NavigationModel.swift)): persisted `sidebar: SidebarDestination`; transient `artistDetail`, `showRightPanel` (default true), `showNowPlayingOverlay`, `sidebarVisibility`, and `floatsSidebar` / `floatsRightPanel` for panes opened over the list.
+- **Drag-and-drop import:** URL drop shows a gold-bordered overlay + "drop to import" hint (0.15 s easeInOut).
 
 ---
 
@@ -231,35 +249,57 @@ Esc closes overlays.
 
 ### Sidebar ([`SidebarView.swift`](Sources/SidebarView.swift))
 
-`.sidebar` List on `surface @25%`. A **search field**
-([`LibrarySearchField.swift`](Sources/LibrarySearchField.swift), capsule w/
-magnifier + clear) sits at the top, then these sections in this order:
+A `.sidebar` List with the system's selection and background switched off
+(`BareListStyle`); the rows ([`Sidebar/SidebarRow.swift`](Sources/Sidebar/SidebarRow.swift))
+draw themselves. A **search field** ([`LibrarySearchField.swift`](Sources/LibrarySearchField.swift))
+sits above it, **Downloads** and **Settings** ([`SidebarFoot`](Sources/Sidebar/SidebarFoot.swift))
+below it, and the list holds these sections in this order:
 
-1. **Library** — All Tracks (`music.note`), Albums (`square.stack`), Artists (`music.mic`), Favourites (`heart`), **Lyrics** (`text.quote`), **Stats** (`chart.bar`), **Queue** (`list.bullet`), **Downloads** (`arrow.down.circle`). Row order is explicit (`LibrarySection.libraryRowList`), not `allCases`, so an enum declaration change can never silently reorder the sidebar. **Downloads is the last Library row and has no section of its own** (`SidebarDestination.fixed(.downloads)`): selecting it opens the queue pane, the toolbar `+` button opens the paste sheet, and it is the only Library row carrying a badge — the pending download count, absent until the composition root has built the queue.
+1. **Library** — Songs (`music.note`), Albums (`square.stack`), Artists (`music.mic`), Favourites (`heart`), **Lyrics** (`text.quote`), **Stats** (`chart.bar`), **Queue** (`list.bullet`). Row order is explicit (`LibrarySection.libraryRowList`), not `allCases`, so an enum declaration change can never silently reorder the sidebar. **Downloads** (`SidebarDestination.fixed(.downloads)`) is a button in the foot: it opens the queue pane and carries the pending download count, absent until the composition root has built the queue.
 2. **Karaoke** (conditional — only when karaoke mode is available) — **Karaoke** (`music.mic`) and **Karaoke Queue** (`list.bullet.clipboard`).
 3. **Assistant** (conditional — only when the Intelligence master toggle is on) — **Assistant** (`sparkles`).
-4. **Playlists** — expandable `DisclosureGroup`, drag-reorderable, `music.note.list`, context menu Rename / Delete. Playlists sits **below** Karaoke and Assistant: the two conditional sections are short and fixed in height, while the playlist list grows without bound and would otherwise push them off screen.
-5. **Folders** (library roots) — `folder`, or `externaldrive.badge.xmark` + "missing" badge when offline; context menu Remove / Export JSON. Folders renders **last**, after Karaoke, Assistant, and Playlists.
+4. **Playlists** — drag-reorderable, each with a cassette whose label colours come from its id ([`TapeIcon`](Sources/Sidebar/TapeIcon.swift)), context menu Rename / Delete, `+` in the header for a new one. Playlists sits **below** Karaoke and Assistant: the two conditional sections are short and fixed in height, while the playlist list grows without bound and would otherwise push them off screen.
+5. **Folders** (library roots) — `folder`, or `externaldrive.badge.xmark` + "missing" badge when offline; context menu Remove / Export JSON, `+` in the header to add one. The section shows even without a folder, so there is always a place to add the first. Folders renders **last**, after Karaoke, Assistant, and Playlists.
+
+**Dropping songs.** Rows of the song lists are draggable as `UTType.macAMPSong` ([`SongDrag.swift`](Sources/Songs/SongDrag.swift)). Playlists, Favourites and Queue take them (`SidebarDestination.dropTarget`, `AppEnvironment.receive(_:on:)`), in the sidebar and in the strip of icons.
 
 Collapsible-section state is keyed by `SidebarSectionID` (`library`, `playlists`, `karaoke`, `intelligence`, `folders`) — five ids for five sections. Downloads has no id because it is a row, not a section; `SidebarSelectionStore.loadSectionExpansion()` drops any persisted key that names no live id, so a retired section cannot linger in the stored dictionary.
 
 `LibrarySection.allCases.count` is **12**: `allTracks`, `albums`, `artists`, `favourites`, `lyrics`, `stats`, `queue`, `karaoke`, `karaokeQueue`, `playlists`, `assistant`, `downloads`. Folder rows in the sidebar are rendered from library-root records, not from this enum.
 
 **Accessibility identifiers** (used by `macampMacUITests` XCUITest smoke suite):
-`sidebar.list` (the List), `sidebar.row.<section>` (each fixed section row),
+`sidebar.list` (the List), `sidebar.row.<section>` (each fixed section row; `downloads` is a button),
+`sidebar.rail.*` (the strip of icons), `songs.list`, `song.row`, `songs.sort.<key>`, `songs.selection`,
 `player.bar` (`PlayerBarView`), `albums.view` (`AlbumsGridView`),
 `library.searchField` (`LibrarySearchField`).
 
 ### Library browser ([`LibraryBrowserView.swift`](Sources/LibraryBrowserView.swift))
 
-Vertical stack: **GenreFilterChipBar** (if >1 genre) → **PlayShuffleBar** → virtualized,
-keyset-paginated, multi-select **track table**. Columns: number/speaker (44) · title
-(accent if playing) · artist ([clickable](Sources/LibraryTrackRow.swift)) · album ·
-duration (80, monospaced). Empty/loading → `StateView` over
-`SynthwaveEmptyBackground`. Context menu: Play · Play Next · Add to Queue · Add to
-Playlist ▸ · Edit Tags · Delete. Rows are [`TrackListRow`](Sources/TrackListRow.swift)
-(leading number/`speaker.wave.2.fill`, title+artist, availability badge, duration,
-favourite toggle; 0.55 opacity when not `present`).
+A `ScreenHeader` (filter field, genre menu, folder sort, Surprise Me, Shuffle, Play all)
+over the shared song list. **All songs, a folder and the search results draw the same
+rows**, from [`Songs/`](Sources/Songs):
+
+| Part | What it does |
+|---|---|
+| [`SongListPane`](Sources/Songs/SongListPane.swift) | Headings, a system `List` (arrow keys, shift- and command-click, VoiceOver, dragging) with its look switched off, and the bar for a selection. |
+| [`SongColumns`](Sources/Songs/SongColumns.swift) | The width of every column as plain arithmetic, read by the headings and the rows. Below 640 pt Extras and Plays go. |
+| [`SongListHeadings`](Sources/Songs/SongListHeadings.swift) | Clickable headings; `SongOrder.clicking(_:)` decides what a click means. |
+| [`SongRow`](Sources/Songs/SongRow.swift) | Draws only. Selected, playing, favourite, plays, lyrics and karaoke arrive as values in `SongRowState`. 0.55 opacity when not `present`. |
+| [`SongCover`](Sources/Songs/SongCover.swift) / [`SongCoverStore`](Sources/Songs/SongCoverStore.swift) | The cover, which is also the play button. The store keeps 600, shares one per album, reads at most three files at a time and serves the newest rows first. |
+| [`SongMarks`](Sources/Songs/SongMarks.swift) | Hearts, plays and lyrics of the active profile, one per list. |
+| [`SongSelectionBar`](Sources/Songs/SongSelectionBar.swift) | Play next, Add to playlist, Edit tags, Make karaoke, Clear. |
+
+**Order.** The song list comes sorted from the database over the whole library
+(`SongListViewModel`, `SongOrder`), so `LibraryBrowserRows.deriveRows` passes it through.
+In-view search results arrive ranked and are sorted there. A folder keeps its own order
+(`FolderOutlineView`) and its headings do not sort.
+
+**Playing.** A double-click, Play all and Shuffle act on the whole list, up to
+`SongListViewModel.queueLimit`, not on the loaded pages.
+
+Context menu ([`LibraryBrowserMenus.swift`](Sources/LibraryBrowserMenus.swift)): Play · Play
+Next · Add to Queue · Add to Playlist ▸ · Edit Tags · Delete. Favourites, albums and
+playlists still use [`TrackListRow`](Sources/TrackListRow.swift).
 
 ### Albums / Artists grids ([`Library/`](Sources/Library))
 

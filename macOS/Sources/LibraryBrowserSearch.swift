@@ -5,9 +5,8 @@
 // folder List branch — All Tracks had no in-view filtering whatsoever. It now
 // runs a real FTS5 query, narrowed to the browsed folder's subtree when one is
 // selected. The keyset browse window is left completely alone while a search
-// runs: `sourceTracks`, `folderModel`, `genreModel` and the shared
-// `LibraryViewModel` all keep their pages, so clearing the field restores the
-// list without refetching anything.
+// runs: `sourceTracks`, `folderModel` and `songs` all keep their pages, so clearing
+// the field restores the list without refetching anything.
 //
 // A separate file from `LibraryBrowserView.swift` / `LibraryBrowserActions.swift`
 // purely to keep both sources inside the SwiftLint file- and type-length budgets
@@ -61,16 +60,16 @@ extension LibraryBrowserView {
         rebuildDerivedRows()
     }
 
-    /// Whether the play/shuffle/filter bar is on screen.
+    /// Whether the filter field and the play buttons are on screen.
     ///
-    /// Must NOT depend on the FILTERED rows alone: the filter field lives in that
-    /// bar, so hiding it whenever a term matches nothing takes the field away from
+    /// Must NOT depend on the FILTERED rows alone: the filter field is one of
+    /// them, so hiding it whenever a term matches nothing takes the field away from
     /// under the listener — focus, half-typed word and the only way to clear it.
     var showsTrackControls: Bool {
         !derivedRows.isEmpty || !sourceTracks.isEmpty || localSearch.isActive
     }
 
-    /// What sits under the bar: the list, or a note that the term matched nothing.
+    /// What sits under the header: the list, or a note that the term matched nothing.
     ///
     /// The blank case is the one body pass between clearing an unmatched term and
     /// ``searchModeChanged()`` restoring the browse rows.
@@ -85,18 +84,7 @@ extension LibraryBrowserView {
         }
     }
 
-    /// The tracks the list renders: ranked search results once the field's term has
-    /// been answered, the paged browse window otherwise.
-    ///
-    /// Reading `localSearch.results` here is what republishes the list when a
-    /// debounced query lands — the model is `@Observable` and held directly in
-    /// `@State`, so `body` re-evaluates without an explicit `onChange`.
-    var displayedTracks: [TrackRecord] {
-        guard localSearch.showsResults else { return sourceTracks }
-        return applyingGenreFilter(localSearch.results)
-    }
-
-    /// Narrows tracks to the selected genre chip.
+    /// Narrows tracks to the selected genre.
     ///
     /// Applied to search results **client-side**. The result window is
     /// `LIMIT`-capped (50 rows, growing by 50 per page), so this filters at most a

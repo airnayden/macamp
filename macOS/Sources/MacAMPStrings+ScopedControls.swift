@@ -2,7 +2,7 @@ import Foundation
 
 extension MacAMPStrings {
     static let filterTracks = LocalizedStringResource(
-        "app.library.filter.tracks", defaultValue: "Filter tracks",
+        "app.library.filter.tracks", defaultValue: "Filter songs",
         comment: "Filter only the tracks in the current list; separate from global library search"
     )
     static let filterAlbums = LocalizedStringResource(

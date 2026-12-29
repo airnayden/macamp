@@ -543,7 +543,9 @@ under concurrent inserts; O(1) per page regardless of depth.
 `TrackRepository` exposes paged reads: all tracks (by `sortTitle,id`), `tracksByRoot`
 (folder prefix, honoring `folderTrackOrder` position via `COALESCE(position, INT64_MAX)` sentinel), `tracksByGenre` (`nil`=all, `""`=untagged,
 else `= ? COLLATE NOCASE`), `tracksByAlbum` (`disc*100000+track` order), `tracksByArtist`,
-`distinctGenres`, `rootSummary` (availability counts), and `searchTracks` (FTS5
+`songs(profileId:genre:order:after:limit:)` (every song in one of the ten `SongOrder`s, resuming from a
+`SongCursor` that carries the sort values the query itself produced), `songTotals`, `songFacts` (plays and
+lyrics per profile), `distinctGenres`, `rootSummary` (availability counts), and `searchTracks` (FTS5
 `MATCH` with prefix patterns, ranked by BM25, `< 50 ms` at 100k). `ValueObservation`s
 (e.g. recently-added) are always `LIMIT`-capped.
 
@@ -922,6 +924,8 @@ talk to Services/Persistence through **windowed** reads and run DB/IO **off-main
 |---|---|
 | `PlayerViewModel` | Transport bridge: current track, isPlaying, elapsed/duration, shuffle/repeat, artwork (owns the coordinator's `stateDidChange`) |
 | `LibraryViewModel` | Keyset-paged tracks/albums/artists + bounded recently-added observation |
+| `SongListViewModel` | Keyset window over all songs in a `SongOrder`; `everySong()` for playback, `totals` for the header |
+| `SongFactsModel` | Plays and lyrics marks for the songs on screen, per profile |
 | `SearchViewModel` | Debounced (250 ms) FTS5 search with growing window |
 | `QueueViewModel` | Context + manual queue editor (refreshes from coordinator snapshot) |
 | `EQViewModel` | 10-band gains, presets, preamp, ReplayGain mode |
@@ -1020,7 +1024,8 @@ logic** worth calling out here:
 
 - **Hi-fi parts** ([`DesignSystem/Components/HiFi/`](Sources/DesignSystem/Components/HiFi)) —
   `MetalSurface`, `.onGlass()`, `HiFiKeyStyle`, `HiFiLamp`, `HiFiKnob` and `SongWave`,
-  the pieces the macOS player bar is made of. Colours come from `HiFiColors`
+  the pieces the macOS player bar is made of, `HiFiControlStyle` for buttons that stand on
+  the artwork, and `.wordShade(height:)`, which darkens it only behind words. Colours come from `HiFiColors`
   (`designTokens.hifi`), lettering from `HiFiFont`. `SongWaveGeometry` is a caseless
   enum, so the bar levels, ruler steps, clock text and most-played stretch are tested
   without a view.

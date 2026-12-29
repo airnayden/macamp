@@ -1,11 +1,8 @@
 // The folder drag-reorder seam the macOS library browser drives.
 //
-// The browser itself has no unit-test target, so its two decisions live in
-// ``FolderReorderPolicy`` and its state mutation lives in
-// ``FolderBrowserViewModel`` — both covered here. `renderInput` below mirrors the
-// browser's render chain (`syncSourceTracks` -> `rows` -> `sortedRows`) exactly, so
-// "the move shows up on screen" is asserted at the render INPUT, not merely inside
-// the view model's array.
+// The browser's decision lives in ``FolderReorderPolicy`` and its state mutation in
+// ``FolderBrowserViewModel`` — both covered here. The browser draws the model's array as
+// it comes, so an order asserted on that array is the order on screen.
 import Foundation
 import GRDB
 import Models
@@ -35,19 +32,6 @@ struct FolderReorderViewModelTests {
         }
     }
 
-    /// Mirrors `LibraryBrowserView`'s render chain: the `@State sourceTracks`
-    /// snapshot, mapped to rows, then the table comparator applied only where
-    /// ``FolderReorderPolicy/appliesTableSort(filterRootPath:)`` allows it.
-    private func renderInput(_ model: FolderBrowserViewModel, filterRootPath: String?) -> [Int64] {
-        let sourceTracks = model.tracks
-        guard FolderReorderPolicy.appliesTableSort(filterRootPath: filterRootPath) else {
-            return sourceTracks.compactMap(\.id)
-        }
-        return sourceTracks
-            .sorted { ($0.title ?? "") < ($1.title ?? "") }
-            .compactMap(\.id)
-    }
-
     private func makeModel(
         _ repository: any TrackRepositoryProviding,
         pageSize: Int = 100
@@ -75,27 +59,13 @@ struct FolderReorderViewModelTests {
         let ids = try seed(database, count: 5)
         let model = makeModel(TrackRepository(database))
         try await model.loadInitial()
-        #expect(renderInput(model, filterRootPath: root) == ids)
+        #expect(model.tracks.compactMap(\.id) == ids)
 
         model.moveTracks(from: IndexSet(integer: 2), to: 0, isEnabled: true)
 
         let expected = [ids[2], ids[0], ids[1], ids[3], ids[4]]
         #expect(model.tracks.compactMap(\.id) == expected)
-        #expect(renderInput(model, filterRootPath: root) == expected)
         await model.awaitPendingOrderWrite()
-    }
-
-    @Test("the table comparator still orders every non-folder browse mode")
-    func tableSortStillAppliesOutsideFolderMode() async throws {
-        let database = try AppDatabase.makeEmpty()
-        let ids = try seed(database, count: 4)
-        let model = makeModel(TrackRepository(database))
-        try await model.loadInitial()
-
-        #expect(FolderReorderPolicy.appliesTableSort(filterRootPath: nil))
-        #expect(!FolderReorderPolicy.appliesTableSort(filterRootPath: root))
-        // Titles descend as ids ascend, so the comparator reverses the folder order.
-        #expect(renderInput(model, filterRootPath: nil) == Array(ids.reversed()))
     }
 
     // MARK: - Cause 3: the keyset cursor follows the new order
@@ -220,6 +190,5 @@ struct FolderReorderViewModelTests {
         try await reopened.loadInitial()
 
         #expect(reopened.tracks.compactMap(\.id) == [ids[4]] + Array(ids.dropLast()))
-        #expect(renderInput(reopened, filterRootPath: root) == [ids[4]] + Array(ids.dropLast()))
     }
 }

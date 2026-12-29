@@ -1,0 +1,115 @@
+import Foundation
+
+/// Copy of the song lists.
+enum SongListStrings {
+    static let columnExtras = LocalizedStringResource(
+        "app.songs.column.extras",
+        defaultValue: "Extras",
+        comment: "Heading above the small marks of a song: karaoke version, lyrics. At most about 8 letters"
+    )
+    static let columnPlays = LocalizedStringResource(
+        "app.songs.column.plays",
+        defaultValue: "Plays",
+        comment: "Heading above how often each song was played. At most about 8 letters"
+    )
+    static let columnTime = LocalizedStringResource(
+        "app.songs.column.time",
+        defaultValue: "Time",
+        comment: "Heading above how long each song is. At most about 8 letters"
+    )
+    static let sortHelp = LocalizedStringResource(
+        "app.songs.sortHelp",
+        defaultValue: "Sort by this column. Click again to turn the order round.",
+        comment: "Hover tooltip of a column heading in the song list"
+    )
+    static let hasLyrics = LocalizedStringResource(
+        "app.songs.hasLyrics",
+        defaultValue: "Has lyrics",
+        comment: "Tooltip and accessibility label of the mark on a song whose lyrics are saved"
+    )
+    static let select = LocalizedStringResource(
+        "app.songs.select",
+        defaultValue: "Select",
+        comment: "Tooltip and accessibility label of the checkbox that picks a song"
+    )
+    static let playNext = LocalizedStringResource(
+        "app.songs.selection.playNext",
+        defaultValue: "Play next",
+        comment: "Key in the bar that acts on the selected songs: play them after the current song"
+    )
+    static let addToPlaylist = LocalizedStringResource(
+        "app.songs.selection.addToPlaylist",
+        defaultValue: "Add to playlist",
+        comment: "Key in the bar that acts on the selected songs"
+    )
+    static let editTags = LocalizedStringResource(
+        "app.songs.selection.editTags",
+        defaultValue: "Edit tags",
+        comment: "Key in the bar that acts on the selected songs"
+    )
+    static let makeKaraoke = LocalizedStringResource(
+        "app.songs.selection.makeKaraoke",
+        defaultValue: "Make karaoke",
+        comment: "Key in the bar that acts on the selected songs: create karaoke versions of them"
+    )
+    static let clearSelection = LocalizedStringResource(
+        "app.songs.selection.clear",
+        defaultValue: "Clear",
+        comment: "Button in the bar that acts on the selected songs: select nothing"
+    )
+    static let genreMenu = LocalizedStringResource(
+        "app.songs.genreMenu",
+        defaultValue: "Genre",
+        comment: "Accessibility label and tooltip of the menu that shows one genre of the list"
+    )
+    static let playAll = LocalizedStringResource(
+        "app.songs.playAll",
+        defaultValue: "Play all",
+        comment: "The main button above a list of songs"
+    )
+
+    static let queuedToast = LocalizedStringResource(
+        "app.songs.toast.queued",
+        defaultValue: "Added to the queue",
+        comment: "Toast after songs were dropped on the play queue"
+    )
+
+    static func selected(_ count: Int) -> String {
+        inflected(LocalizedStringResource(
+            "app.songs.selected",
+            defaultValue: "^[\(count) song](inflect: true) selected",
+            comment: "How many songs are selected, in the bar that acts on them"
+        ))
+    }
+
+    static func count(_ count: Int) -> String {
+        inflected(LocalizedStringResource(
+            "app.songs.count",
+            defaultValue: "^[\(count) song](inflect: true)",
+            comment: "How many songs a list holds"
+        ))
+    }
+
+    /// `26 songs, 1 hour, 42 minutes`: what a list holds and how long it plays.
+    static func summary(count: Int, seconds: Double) -> String {
+        let songs = self.count(count)
+        guard let time = playingTime(seconds) else { return songs }
+        return String(localized: LocalizedStringResource(
+            "app.songs.summary",
+            defaultValue: "\(songs), \(time)",
+            comment: "Line beside the title of a song list. First how many songs, then how long they play together, e.g. '26 songs, 1 hour, 42 minutes'"
+        ))
+    }
+
+    /// The two largest units that say something, `nil` under a minute.
+    static func playingTime(_ seconds: Double) -> String? {
+        guard seconds.isFinite, seconds >= 60 else { return nil }
+        return Duration.seconds(seconds).formatted(
+            .units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 2)
+        )
+    }
+
+    private static func inflected(_ resource: LocalizedStringResource) -> String {
+        String(AttributedString(localized: resource).inflected().characters)
+    }
+}

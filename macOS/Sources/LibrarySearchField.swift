@@ -6,38 +6,44 @@ import SwiftUI
 /// the text is non-empty. Clearing it restores the selected destination.
 struct LibrarySearchField: View {
     @Binding var text: String
+    /// Every new value puts the cursor in the field.
+    var focusRequest = 0
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
+    @FocusState private var isFocused: Bool
+    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        let soft = tokens.hifi.textSoft.resolve(scheme)
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            TextField(String(localized: MacAMPStrings.searchPrompt), text: $text)
-                .textFieldStyle(.plain)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .accessibilityIdentifier("library.searchField")
+                .foregroundStyle(soft)
+            TextField(text: $text, prompt: Text(MacAMPStrings.searchPrompt).foregroundStyle(soft)) {
+                Text(MacAMPStrings.searchPrompt)
+            }
+            .textFieldStyle(.plain)
+            .focused($isFocused)
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
+            .accessibilityIdentifier("library.searchField")
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                        .foregroundStyle(soft)
                 }
                 .buttonStyle(.plain)
+                .pointingHandCursor()
+                .help(Text(MacAMPStrings.searchClear))
                 .accessibilityLabel(Text(MacAMPStrings.searchClear))
             }
         }
-        .font(tokens.typography.body.font)
-        .padding(.horizontal, tokens.spacing.small)
-        .padding(.vertical, tokens.spacing.xSmall)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
-        )
-        .padding(.horizontal, tokens.spacing.small)
-        .frame(maxWidth: .infinity)
-        .frame(height: MainWindowMetrics.topBarHeight)
+        .font(.system(size: 13, weight: .medium))
+        .padding(.horizontal, 10)
+        .hiFiControl(isActive: isFocused, isHovered: isHovered)
+        .onHover { isHovered = $0 }
+        .onTapGesture { isFocused = true }
+        .onChange(of: focusRequest) { _, _ in isFocused = true }
         .onChange(of: text) { _, newValue in
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {

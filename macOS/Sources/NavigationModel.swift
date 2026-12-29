@@ -128,8 +128,14 @@ public final class NavigationModel {
     /// ``pendingProposal``.
     public var showDownloadsPasteSheet: Bool
 
-    /// The split view's column visibility (sidebar shown / hidden). Transient chrome.
+    /// Whether the sidebar shows its names, or only icons. Transient chrome.
     public var sidebarVisibility: NavigationSplitViewVisibility
+
+    /// In a window too narrow to hold them beside the list, the sidebar and the right
+    /// panel open over it instead, and only for as long as they are needed. Both are
+    /// ignored in a window that has room (see `WindowPanes`).
+    var floatsSidebar = false
+    var floatsRightPanel = false
 
     /// Persists + restores `sidebar` and `sidebarSectionExpanded` only. Owned and
     /// driven internally; the model is the sole caller of its load/save pairs.
@@ -157,6 +163,43 @@ public final class NavigationModel {
     /// any source-derived destination before this initializer reads the store.
     public convenience init(profileId: Int64 = ProfileRecord.guestID) {
         self.init(store: SidebarSelectionStore(profileId: profileId))
+    }
+}
+
+// MARK: - Panes
+
+extension NavigationModel {
+    func panes(_ tier: WindowPanes.Tier) -> WindowPanes {
+        WindowPanes(
+            tier: tier,
+            sidebarOpen: sidebarVisibility == .all,
+            panelOpen: showRightPanel,
+            sidebarFloats: floatsSidebar,
+            panelFloats: floatsRightPanel
+        )
+    }
+
+    func toggleSidebar(_ tier: WindowPanes.Tier) {
+        if tier == .small {
+            floatsSidebar.toggle()
+        } else {
+            sidebarVisibility = sidebarVisibility == .all ? .detailOnly : .all
+        }
+    }
+
+    func toggleRightPanel(_ tier: WindowPanes.Tier) {
+        if tier == .wide {
+            showRightPanel.toggle()
+        } else {
+            floatsRightPanel.toggle()
+        }
+    }
+
+    /// Shows the right panel on `tab`, whatever the window's width.
+    func revealRightPanel(_ tab: RightPanelTab) {
+        rightPanelTab = tab
+        showRightPanel = true
+        floatsRightPanel = true
     }
 }
 

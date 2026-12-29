@@ -18,7 +18,7 @@ import ViewModels
 extension LibraryBrowserView {
     /// Whether the active track window still has an unfetched page behind it.
     ///
-    /// Search is the fourth window and must be tested first: while the in-view
+    /// Search is a window of its own and must be tested first: while the in-view
     /// field holds a term the list renders ranked results, so the browse window's
     /// own `hasMore` says nothing about whether *this* list can grow.
     var hasMoreTracks: Bool {
@@ -26,10 +26,8 @@ extension LibraryBrowserView {
             localSearch.hasMore
         } else if filterRootPath != nil {
             folderModel?.hasMore ?? false
-        } else if let genreModel {
-            genreModel.hasMore
         } else {
-            environment.library.hasMoreTracks
+            songs?.hasMore ?? false
         }
     }
 
@@ -39,10 +37,8 @@ extension LibraryBrowserView {
             localSearch.results.count
         } else if filterRootPath != nil {
             folderModel?.tracks.count ?? 0
-        } else if let genreModel {
-            genreModel.tracks.count
         } else {
-            environment.library.tracks.count
+            songs?.tracks.count ?? 0
         }
     }
 }
@@ -88,10 +84,8 @@ extension LibraryBrowserView {
         }
         if filterRootPath != nil {
             try? await folderModel?.loadMore()
-        } else if let genreModel {
-            try? await genreModel.loadMore()
         } else {
-            try? await environment.library.loadMoreTracks()
+            try? await songs?.loadMore()
         }
         syncSourceTracks()
     }

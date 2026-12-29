@@ -39,10 +39,9 @@ final class PlaybackRestoreFlowTests: XCTestCase {
         let fixtureTrack = app.staticTexts["Aurora Anthem"]
         XCTAssertTrue(fixtureTrack.waitForExistence(timeout: 15), "the seeded track should exist")
         fixtureTrack.doubleClick()
-        let pauseButton = app.buttons["Pause"]
-        XCTAssertTrue(pauseButton.waitForExistence(timeout: 10), "the fixture should start playing")
-        pauseButton.click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10), "the fixture should be paused before quit")
+        XCTAssertTrue(playKey("Pause").waitForExistence(timeout: 10), "the fixture should start playing")
+        playKey("Pause").click()
+        XCTAssertTrue(playKey("Play").waitForExistence(timeout: 10), "the fixture should be paused before quit")
 
         app.terminate()
         app.launch()
@@ -58,6 +57,14 @@ final class PlaybackRestoreFlowTests: XCTestCase {
             restoredTitle.waitForExistence(timeout: 10),
             "the relaunched player bar should show the last-played track"
         )
-        XCTAssertTrue(app.buttons["Play"].exists, "restored playback should remain paused")
+        XCTAssertTrue(playKey("Play").exists, "restored playback should remain paused")
+    }
+
+    /// The player bar's own key while it says `label`. Every song's cover is a play
+    /// button too, so the label alone would find those.
+    private func playKey(_ label: String) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label == %@", "player.playPause", label)
+        ).firstMatch
     }
 }

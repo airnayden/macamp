@@ -43,44 +43,102 @@ extension LibraryBrowserView {
     }
 
     var folderList: some View {
-        List(selection: $selection) {
+        songPane(order: order, onOpen: play) { columns in
             ForEach(derivedRows) { row in
-                TrackListRow(
-                    number: row.trackNumber,
-                    title: row.titleText,
-                    artist: row.artistText,
-                    artistId: row.track.artistId,
-                    duration: row.track.duration,
-                    isPlaying: isCurrent(row.track),
-                    availability: row.track.availability,
-                    isFavourite: isFavourite(row.track),
-                    onToggleFavourite: { toggleFavourite(row.track) },
-                    karaokeState: environment.karaokeRowState(
-                        filePath: row.track.filePath,
-                        enabled: settings.karaokeEnabled
-                    ),
-                    onRequestKaraokeRender: environment.karaokeRenderAction(
-                        filePath: row.track.filePath,
-                        enabled: settings.karaokeEnabled
-                    ),
-                    onDequeueKaraoke: environment.karaokeDequeueAction(
-                        filePath: row.track.filePath,
-                        enabled: settings.karaokeEnabled
-                    )
+                songRow(
+                    row.track,
+                    columns: columns,
+                    fade: row.id == derivedRows.last?.id ? .below : .never,
+                    onPlay: { playOrPause(row.track) }
                 )
                 .tag(row.id)
-                .moveDisabled(!localFilter.isEmpty || !canReorderOutline)
+                .itemProvider { SongDrag.provider(for: row.track) }
                 .onAppear { loadMoreIfNeeded(row) }
             }
-            .onMove(perform: moveFolderTracks)
         }
-        .scrollContentBackground(.hidden)
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        .contextMenu(forSelectionType: Int64.self) { ids in
-            menuItems(for: ids)
-        } primaryAction: { ids in
-            play(ids)
+    }
+
+    /// The frame both lists share: headings, rows, menu, and the bar for a selection.
+    func songPane(
+        order: SongOrder?,
+        onOpen: @escaping (Set<Int64>) -> Void,
+        @ViewBuilder rows: @escaping (SongColumns) -> some View
+    ) -> some View {
+        SongListPane(
+            selection: $selection,
+            showsSelectionBar: isChecking || selection.count > 1,
+            order: order,
+            albumsAreRare: hasFewAlbums,
+            onSort: { self.order = self.order.clicking($0) },
+            onOpen: onOpen,
+            menu: { ids in
+                if !ids.isEmpty { menuItems(for: ids) }
+            },
+            bar: { selectionBar },
+            rows: rows
+        )
+    }
+
+    private var hasFewAlbums: Bool {
+        if let outline, filterRootPath != nil, !localSearch.showsResults, !outline.rootFileRows.isEmpty {
+            return albumsAreRare(among: outline.rootFileRows.lazy.map(\.track))
         }
+        return albumsAreRare(among: derivedRows.lazy.map(\.track))
+    }
+
+    func songRow(
+        _ track: TrackRecord,
+        columns: SongColumns,
+        indent: CGFloat = 0,
+        fade: WordShadeFade = .never,
+        onPlay: @escaping () -> Void
+    ) -> some View {
+        let id = track.id ?? 0
+        let isCurrent = isCurrent(track)
+        let facts = marks.facts.facts[id]
+        return SongRow(
+            track: track,
+            state: SongRowState(
+                isCurrent: isCurrent,
+                isPlaying: isCurrent && environment.player.isPlaying,
+                isSelected: selection.contains(id),
+                isChecking: isChecking || selection.count > 1,
+                isFavourite: marks.isFavourite(track),
+                plays: facts?.plays,
+                hasLyrics: facts?.hasLyrics ?? false,
+                karaoke: environment.karaokeRowState(filePath: track.filePath, enabled: settings.karaokeEnabled)
+            ),
+            columns: columns,
+            actions: SongRowActions(
+                play: onPlay,
+                toggleSelection: { toggleSelection(id) },
+                toggleFavourite: { marks.toggleFavourite(track, in: environment) },
+                makeKaraoke: environment.karaokeRenderAction(
+                    filePath: track.filePath,
+                    enabled: settings.karaokeEnabled
+                ),
+                dequeueKaraoke: environment.karaokeDequeueAction(
+                    filePath: track.filePath,
+                    enabled: settings.karaokeEnabled
+                )
+            ),
+            indent: indent,
+            fade: fade
+        )
+    }
+
+    var selectionBar: some View {
+        let ids = selection
+        let paths = records(for: ids).map(\.filePath)
+            .filter { environment.canRequestKaraokeRender(filePath: $0, enabled: settings.karaokeEnabled) }
+        return SongSelectionBar(
+            count: ids.count,
+            onPlayNext: { playNext(ids) },
+            onEditTags: { editTags(ids) },
+            onMakeKaraoke: paths.isEmpty ? nil : { paths.forEach(environment.requestKaraokeRender) },
+            onClear: { selection.removeAll() },
+            playlistItems: { playlistChoices(ids) }
+        )
     }
 
     func folderOutline(rootPath: String) -> some View {
@@ -104,24 +162,18 @@ private extension LibraryBrowserView {
     @ViewBuilder
     var outlineList: some View {
         if let outline {
-            List(selection: $selection) {
+            songPane(order: nil, onOpen: { playOutline($0, outline: outline) }, rows: { columns in
                 ForEach(outline.subtreeRows) { row in
-                    outlineRow(row, outline: outline)
+                    outlineRow(row, columns: columns, outline: outline)
                 }
                 ForEach(outline.rootFileRows) { file in
-                    outlineFileRow(file, outline: outline)
+                    outlineFileRow(file, columns: columns, outline: outline)
                         .moveDisabled(!canReorderOutlineRoot)
                 }
                 .onMove(perform: moveOutlineRootFiles)
-            }
-            .scrollContentBackground(.hidden)
-            .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-            .contextMenu(forSelectionType: Int64.self) { ids in
-                if !ids.isEmpty {
-                    menuItems(for: ids)
-                }
-            } primaryAction: { ids in
-                playOutline(ids, outline: outline)
+            })
+            .onChange(of: outline.rootFileRows.count + outline.subtreeRows.count, initial: true) { _, _ in
+                loadFacts(for: shownTracks)
             }
         } else {
             Color.clear
@@ -129,47 +181,45 @@ private extension LibraryBrowserView {
     }
 
     @ViewBuilder
-    func outlineRow(_ row: FolderOutlineRow, outline: FolderOutlineViewModel) -> some View {
+    func outlineRow(
+        _ row: FolderOutlineRow,
+        columns: SongColumns,
+        outline: FolderOutlineViewModel
+    ) -> some View {
         switch row {
         case let .folder(folder):
             FolderOutlineFolderRow(
                 folder: folder,
                 onToggle: { Task { await outline.toggle(folder.path) } },
-                onOpen: { openFolder(folder.path) }
+                onOpen: { openFolder(folder.path) },
+                endsList: outline.endsWith(row)
             )
             .padding(.leading, FolderTreeMetrics.indent(for: folder.depth))
         case let .file(file):
-            outlineFileRow(file, outline: outline)
+            outlineFileRow(file, columns: columns, outline: outline)
         }
     }
 
-    func outlineFileRow(_ file: FolderOutlineFile, outline: FolderOutlineViewModel) -> some View {
-        let row = LibraryTrackRow(track: file.track)
-        return TrackListRow(
-            number: row.trackNumber,
-            title: row.titleText,
-            artist: row.artistText,
-            artistId: row.track.artistId,
-            duration: row.track.duration,
-            isPlaying: isCurrent(row.track),
-            availability: row.track.availability,
-            isFavourite: isFavourite(row.track),
-            onToggleFavourite: { toggleFavourite(row.track) },
-            karaokeState: environment.karaokeRowState(
-                filePath: row.track.filePath,
-                enabled: settings.karaokeEnabled
-            ),
-            onRequestKaraokeRender: environment.karaokeRenderAction(
-                filePath: row.track.filePath,
-                enabled: settings.karaokeEnabled
-            ),
-            onDequeueKaraoke: environment.karaokeDequeueAction(
-                filePath: row.track.filePath,
-                enabled: settings.karaokeEnabled
-            )
+    func outlineFileRow(
+        _ file: FolderOutlineFile,
+        columns: SongColumns,
+        outline: FolderOutlineViewModel
+    ) -> some View {
+        songRow(
+            file.track,
+            columns: columns,
+            indent: FolderTreeMetrics.indent(for: file.depth),
+            fade: outline.fade(of: file),
+            onPlay: {
+                if isCurrent(file.track) {
+                    environment.player.togglePlayPause()
+                } else {
+                    playOutline([file.trackId], outline: outline)
+                }
+            }
         )
-        .padding(.leading, FolderTreeMetrics.indent(for: file.depth))
         .tag(file.trackId)
+        .itemProvider { SongDrag.provider(for: file.track) }
         .onAppear { Task { await outline.prefetchFilesIfNeeded(file) } }
     }
 }
@@ -264,65 +314,18 @@ private extension LibraryBrowserView {
     }
 }
 
-// MARK: - Folder row
-
-/// One subfolder row: a disclosure chevron, a folder glyph, the name, and the
-/// RECURSIVE track count beneath it.
-///
-/// The chevron is unconditional, unlike the sidebar tree's: the sidebar shows only
-/// folders, so a folder with no subfolder can never open, while the outline also
-/// shows FILES — and every folder `childFolders` reports holds at least one.
-///
-/// Deliberately NO context menu: Remove / Export JSON are library-root affordances
-/// that the sidebar owns, and a subfolder is not a root.
-private struct FolderOutlineFolderRow: View {
-    let folder: FolderOutlineFolder
-    let onToggle: () -> Void
-    let onOpen: () -> Void
-
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        HStack(spacing: tokens.spacing.small) {
-            chevron
-            Image(systemName: "folder")
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-            Text(verbatim: folder.name)
-                .font(tokens.typography.body.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: tokens.spacing.small)
-            Text(verbatim: LibraryGridStrings.trackCount(folder.trackCount))
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
-        .padding(.vertical, tokens.spacing.xxSmall)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2, perform: onOpen)
-        .pointingHandCursor()
-        .help(Text(FolderOutlineStrings.openFolder))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: folder.name))
-        .accessibilityIdentifier("library.folder.\(FolderSidebarViewModel.stableRootId(forPath: folder.path))")
+private extension FolderOutlineViewModel {
+    /// Whether nothing is listed below this row.
+    func endsWith(_ row: FolderOutlineRow) -> Bool {
+        let last = rootFileRows.last.map { FolderOutlineRow.file($0).id } ?? subtreeRows.last?.id
+        return row.id == last
     }
 
-    private var disclosureLabel: LocalizedStringResource {
-        folder.isExpanded ? FolderOutlineStrings.collapseFolder : FolderOutlineStrings.expandFolder
-    }
-
-    private var chevron: some View {
-        Button(action: onToggle) {
-            Image(systemName: folder.isExpanded ? "chevron.down" : "chevron.right")
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .frame(width: 16, height: 16)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .help(Text(disclosureLabel))
-        .accessibilityLabel(Text(disclosureLabel))
+    /// The browsed folder's own songs stand under its subfolders, whose rows are shaded
+    /// only behind their names.
+    func fade(of file: FolderOutlineFile) -> WordShadeFade {
+        let isLast = endsWith(.file(file))
+        let isFirst = !subtreeRows.isEmpty && file.id == rootFileRows.first?.id
+        return isFirst ? (isLast ? .around : .above) : (isLast ? .below : .never)
     }
 }

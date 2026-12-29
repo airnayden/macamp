@@ -70,6 +70,7 @@ struct MacAMPApp: App {
             .background(SplashWindowChrome(isSplash: isLoading))
             .task { await runSplash() }
         }
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button { updater.checkForUpdates() } label: {
@@ -292,7 +293,9 @@ private struct SplashWindowChrome: NSViewRepresentable {
                 )
                 window.setFrame(NSRect(origin: origin, size: Self.splashSize), display: true)
             } else {
-                window.styleMask.insert(.titled)
+                window.styleMask.insert([.titled, .fullSizeContentView])
+                window.titlebarAppearsTransparent = true
+                window.titleVisibility = .hidden
                 window.isOpaque = true
                 window.backgroundColor = .windowBackgroundColor
                 window.hasShadow = true

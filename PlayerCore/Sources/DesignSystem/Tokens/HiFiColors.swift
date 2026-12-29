@@ -50,6 +50,21 @@ public struct HiFiColors: Sendable, Equatable {
     public var liveInk: ColorValue
     /// Unlit marks around a knob.
     public var knobMark: AdaptiveColor
+
+    /// What lies under the artwork, and what shades it behind words.
+    public var stage: AdaptiveColor
+    /// The see-through panels in front of the artwork: sidebar, controls, side panel.
+    public var panel: AdaptiveColor
+    /// Hover, selection and outlines, always at a low opacity over the artwork.
+    public var veil: AdaptiveColor
+    /// Names in the sidebar, between ``text`` and ``textSoft``.
+    public var label: AdaptiveColor
+    /// The row or box the listener picked.
+    public var pick: AdaptiveColor
+    /// The one filled button of a screen, resting and hovered, and the lettering on it.
+    public var primary: AdaptiveColor
+    public var primaryHover: AdaptiveColor
+    public var onPrimary: AdaptiveColor
 }
 
 public extension HiFiColors {
@@ -86,6 +101,14 @@ public extension HiFiColors {
         ruler: ColorValue(hex: 0xA6936F),
         playhead: ColorValue(hex: 0xFFF3E2),
         liveInk: ColorValue(hex: 0x14070F),
-        knobMark: AdaptiveColor(light: ColorValue(hex: 0x6F6672), dark: ColorValue(hex: 0x4D4652))
+        knobMark: AdaptiveColor(light: ColorValue(hex: 0x6F6672), dark: ColorValue(hex: 0x4D4652)),
+        stage: AdaptiveColor(light: ColorValue(hex: 0xFCF3EF), dark: ColorValue(hex: 0x07040B)),
+        panel: AdaptiveColor(light: ColorValue(hex: 0xFDF8F5), dark: ColorValue(hex: 0x08040E)),
+        veil: AdaptiveColor(light: ColorValue(hex: 0x2C1438), dark: ColorValue(hex: 0xFFFFFF)),
+        label: AdaptiveColor(light: ColorValue(hex: 0x3B2A45), dark: ColorValue(hex: 0xDDD2E8)),
+        pick: AdaptiveColor(light: ColorValue(hex: 0x74500F), dark: ColorValue(hex: 0xE9CFA3)),
+        primary: AdaptiveColor(light: ColorValue(hex: 0x1D1422), dark: ColorValue(hex: 0xE9CFA3)),
+        primaryHover: AdaptiveColor(light: ColorValue(hex: 0x3A2C42), dark: ColorValue(hex: 0xF6E2BF)),
+        onPrimary: AdaptiveColor(light: ColorValue(hex: 0xF8EBD3), dark: ColorValue(hex: 0x1C1206))
     )
 }

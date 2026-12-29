@@ -17,7 +17,6 @@ import Persistence
 import SwiftUI
 
 struct PlayerBarView: View {
-    @Binding var showRightPanel: Bool
     var onIdentityTap: (() -> Void)?
     var onProfileTap: (() -> Void)?
 
@@ -115,8 +114,7 @@ private extension PlayerBarView {
 }
 
 #Preview("Player bar · Silver") {
-    @Previewable @State var panel = false
-    PlayerBarView(showRightPanel: $panel)
+    PlayerBarView()
         .environment(AppEnvironment.preview())
         .environment(AppSettings.preview)
         .environment(NavigationModel())
@@ -126,8 +124,7 @@ private extension PlayerBarView {
 }
 
 #Preview("Player bar · Black, small window") {
-    @Previewable @State var panel = false
-    PlayerBarView(showRightPanel: $panel)
+    PlayerBarView()
         .environment(AppEnvironment.preview())
         .environment(AppSettings.preview)
         .environment(NavigationModel())

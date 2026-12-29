@@ -218,7 +218,7 @@ extension KaraokeFlowTests {
     /// cannot be committed under XCUITest. Uses the ready list's own `karaokeReadyList.searchField`
     /// (present ONLY in `KaraokeReadyListView`) as the discriminator that the pane actually switched
     /// — the badged `sidebar.row.karaoke` shares the `List(selection:)` commit issue documented on
-    /// `openKaraokeQueuePaneOrSkip`, so a naive click can leave All Tracks showing. Self-heals once
+    /// `openKaraokeQueuePaneOrSkip`, so a naive click can leave Songs showing. Self-heals once
     /// that SidebarView `.badge()` issue is fixed.
     func openKaraokeReadyListOrSkip(file: StaticString = #filePath, line: UInt = #line) throws {
         let cell = sidebarCell("karaoke")

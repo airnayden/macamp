@@ -27,8 +27,8 @@ enum MacAMPStrings {
     )
     static let sidebarAllTracks = LocalizedStringResource(
         "app.sidebar.allTracks",
-        defaultValue: "All Tracks",
-        comment: "Sidebar item showing every track in the library"
+        defaultValue: "Songs",
+        comment: "Sidebar item and screen title: every song in the library"
     )
     static let sidebarAlbums = LocalizedStringResource(
         "app.sidebar.albums",

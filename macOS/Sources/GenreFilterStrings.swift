@@ -8,7 +8,7 @@ import Foundation
 extension MacAMPStrings {
     static let genreFilterAll = LocalizedStringResource(
         "app.library.genre.all",
-        defaultValue: "All Genres",
+        defaultValue: "All genres",
         comment: "Genre-filter chip that clears the filter and shows every track"
     )
     static let genreFilterUntagged = LocalizedStringResource(

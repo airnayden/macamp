@@ -48,8 +48,9 @@ struct FolderBrowserSortMenu: View {
         } label: {
             Image(systemName: "arrow.up.arrow.down")
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
         .menuIndicator(.hidden)
+        .buttonStyle(HiFiControlStyle(isIconOnly: true))
         .fixedSize()
         .pointingHandCursor()
         .help(Text(FolderOutlineStrings.sortMenu))

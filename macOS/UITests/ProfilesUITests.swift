@@ -161,7 +161,7 @@ private extension ProfilesUITests {
         selectSidebarRow("allTracks")
         XCTAssertTrue(
             app.staticTexts[fixtureTrack].waitForExistence(timeout: 15),
-            "the seeded track should be listed in All Tracks"
+            "the seeded track should be listed in Songs"
         )
         let heart = app.buttons["Add to Favourites"].firstMatch
         XCTAssertTrue(heart.waitForExistence(timeout: 10), "the favourite toggle should be present on a track row")

@@ -115,7 +115,7 @@ private extension SignalPathFlowTests {
     func playFixtureTrack() {
         let cell = app.outlines["sidebar.list"].cells
             .containing(.staticText, identifier: "sidebar.row.allTracks").firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 20), "the All Tracks sidebar row should exist")
+        XCTAssertTrue(cell.waitForExistence(timeout: 20), "the Songs sidebar row should exist")
         cell.click()
 
         let track = app.staticTexts[Self.fixtureTrack]

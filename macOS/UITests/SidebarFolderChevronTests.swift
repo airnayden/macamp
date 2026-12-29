@@ -86,13 +86,13 @@ final class SidebarFolderChevronTests: XCTestCase {
     }
 
     /// Whether a disclosure triangle sits on `row`'s own line. The triangle is a
-    /// sibling of the label rather than a child, so it is matched by vertical overlap
-    /// across the sidebar's width — the same band trick `SidebarFolderTreeTests` uses
-    /// to click one.
+    /// sibling of the label rather than a child, so it is matched by height: its middle
+    /// has to lie inside the row. Rows stand edge to edge, so anything looser would find
+    /// the triangle of the row above.
     private func hasDisclosureTriangle(_ row: XCUIElement) -> Bool {
-        let band = row.frame.insetBy(dx: -240, dy: -2)
+        let line = row.frame
         return app.descendants(matching: .disclosureTriangle).allElementsBoundByIndex
-            .contains { band.intersects($0.frame) }
+            .contains { line.minY < $0.frame.midY && $0.frame.midY < line.maxY }
     }
 
     private func attachSidebarScreenshot(named name: String) {

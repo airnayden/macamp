@@ -41,16 +41,17 @@ struct SearchResultsBackdropTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         return try String(
-            contentsOf: root.appendingPathComponent("macOS/Sources/SearchResultsView.swift"),
+            contentsOf: root.appendingPathComponent("macOS/Sources/Songs/SongListPane.swift"),
             encoding: .utf8
         )
     }
 
-    @Test("the results table hides its own scroll background and washes the canvas")
-    func tableLetsTheBackdropThrough() throws {
+    @Test("song lists hide their own scroll background and leave the wallpaper alone")
+    func listLetsTheBackdropThrough() throws {
         let text = try Self.source()
 
         #expect(text.contains(".scrollContentBackground(.hidden)"))
-        #expect(text.contains("tokens.colors.canvas.resolve(scheme).opacity(0.25)"))
+        // The shade belongs behind the words of a row, never behind the whole list.
+        #expect(!text.contains("tokens.colors.canvas"))
     }
 }

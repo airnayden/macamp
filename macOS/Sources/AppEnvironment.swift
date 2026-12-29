@@ -134,6 +134,8 @@ public final class AppEnvironment {
     )
     /// Async cover-art resolver for album/artist grids.
     @ObservationIgnored public let artworkProvider: any ArtworkProviding
+    /// The song lists' small covers, shared by every list.
+    @ObservationIgnored let songCovers = SongCoverStore()
     /// Resolves missing tags from an online database (MusicBrainz) for the tag
     /// editor's "Auto-fill" action.
     @ObservationIgnored public let metadataFetcher: any OnlineMetadataFetching

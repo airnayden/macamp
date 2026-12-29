@@ -4,14 +4,6 @@ import Services
 import SwiftUI
 import ViewModels
 
-/// Metrics shared across the main window's split files.
-enum MainWindowMetrics {
-    /// One height for BOTH the sidebar search bar and the content toolbar, so
-    /// their bottom boundaries land on the same line as the content divider —
-    /// the two bars live in different ZStack subtrees and cannot align naturally.
-    static let topBarHeight: CGFloat = 48
-}
-
 struct MainWindowView: View {
     // Members touched by the sibling `MainWindowActions.swift` and
     // `MainWindowToolbar.swift` extensions are `internal` (not `private`),
@@ -23,8 +15,11 @@ struct MainWindowView: View {
     @Environment(\.designTokens) var tokens
     @Environment(\.colorScheme) var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var searchText = ""
-    @State private var isDropTargeted = false
+    @State var searchText = ""
+    @State var isDropTargeted = false
+    @State var tier = WindowPanes.Tier.wide
+    /// Bumped to put the cursor in the search field.
+    @State var searchFocusRequest = 0
     @State var exportPlaylistId: Int64?
     /// Count (not Bool): overlapping toggles must keep hit-testing suspended
     /// until the LAST animation completes, not the first.
@@ -37,11 +32,8 @@ struct MainWindowView: View {
         @Bindable var nav = nav
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                Rectangle()
-                    .fill(tokens.colors.separator.resolve(scheme))
-                    .frame(height: 0.5)
                 mainSplit
-                PlayerBarView(showRightPanel: $nav.showRightPanel, onIdentityTap: {
+                PlayerBarView(onIdentityTap: {
                     withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay.toggle() }
                 }, onProfileTap: {
                     withAnimation(.easeInOut(duration: 0.3)) { nav.showProfileOverlay.toggle() }
@@ -57,6 +49,7 @@ struct MainWindowView: View {
                 ZStack {
                     EQOverlayView(isPresented: $nav.showEQOverlay)
                 }
+                .padding(.top, SidebarMetrics.titleBarHeight)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {
                     ZStack {
@@ -74,6 +67,7 @@ struct MainWindowView: View {
                 // along and re-rasterizes the full-window image every frame.
                 ZStack {
                     NowPlayingExpandedView(isPresented: $nav.showNowPlayingOverlay)
+                        .padding(.top, SidebarMetrics.titleBarHeight)
                         .transition(.move(edge: .bottom))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -90,8 +84,16 @@ struct MainWindowView: View {
                 .background { overlayBackdrop }
             }
         }
-        .background { MacAMPBackdrop() }
+        .background { MacAMPBackdrop(strength: .stage) }
         .frame(minWidth: 880, minHeight: 560)
+        // The artwork and the panes run up under the window's three round buttons.
+        .ignoresSafeArea(.container, edges: .top)
+        .onGeometryChange(for: WindowPanes.Tier.self) { WindowPanes.Tier(width: $0.size.width) } action: { tier = $0 }
+        .onChange(of: tier) { _, _ in
+            nav.floatsSidebar = false
+            nav.floatsRightPanel = false
+        }
+        .environment(\.windowTier, tier)
         .tint(tokens.colors.accent.resolve(scheme))
         .focusable()
         // Keeps Space/arrow key handling but suppresses the focus ring: AppKit
@@ -106,6 +108,7 @@ struct MainWindowView: View {
         // search" — clearing the query lets the selected destination render
         // instead of forcing the user to empty the field first.
         .onChange(of: nav.sidebar) { _, _ in
+            nav.floatsSidebar = false
             guard isSearchActive else { return }
             searchText = ""
         }
@@ -250,104 +253,6 @@ struct MainWindowView: View {
         ZStack {
             tokens.colors.canvas.resolve(scheme).opacity(0.97)
             MacAMPBackdrop()
-        }
-    }
-}
-
-// MARK: - Layout
-
-private extension MainWindowView {
-    /// Layout tuned from Instruments data — revalidate with a hitch trace before
-    /// restructuring. The panes are ZStack siblings sliding via an animated
-    /// clipped frame around FIXED-width content (only platform-view origins move
-    /// per frame), never structurally inserted (rebuild cost) and never `.offset`
-    /// or `.overlay` hosted (both broke AX/XCUITest hit-point resolution). The
-    /// detail's padding animates in sync: releasing it in a single instant reflow
-    /// produced one 50-80 ms hitch frame per toggle, while the animated reflow
-    /// costs ~2-4 ms per frame — affordable since the spectrum view stopped
-    /// re-entering window layout (see `InlineSpectrumNSView`).
-    var mainSplit: some View {
-        ZStack(alignment: .leading) {
-            detailColumn
-                .padding(.leading, nav.sidebarVisibility == .all ? 240 : 0)
-                .padding(.trailing, nav.showRightPanel ? 340 : 0)
-            sidebarPane
-            rightPane
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-    }
-
-    var sidebarPane: some View {
-        let visible = nav.sidebarVisibility == .all
-        return VStack(spacing: 0) {
-            LibrarySearchField(text: $searchText)
-            SidebarView(
-                folders: environment.libraryFolders.sidebar.nodes,
-                onRemoveFolder: { rootId in removeFolder(rootId: rootId) }
-            )
-        }
-        .frame(width: 240)
-        .background(.windowBackground)
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(tokens.colors.separator.resolve(scheme))
-                .frame(width: tokens.spacing.hairline)
-        }
-        .frame(width: visible ? 240 : 0, alignment: .trailing)
-        .clipped()
-        .allowsHitTesting(visible && paneTransitionCount == 0)
-        .accessibilityHidden(!visible)
-        .disabled(!visible)
-    }
-
-    var rightPane: some View {
-        let visible = nav.showRightPanel
-        return RightPanelView()
-            .background(.windowBackground)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(tokens.colors.separator.resolve(scheme))
-                    .frame(width: tokens.spacing.hairline)
-            }
-            .frame(width: visible ? 340 : 0, alignment: .leading)
-            .clipped()
-            .allowsHitTesting(visible && paneTransitionCount == 0)
-            .accessibilityHidden(!visible)
-            .disabled(!visible)
-    }
-
-    var detailColumn: some View {
-        VStack(spacing: 0) {
-            contentToolbarBar
-            Divider()
-            contentPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .dropDestination(for: URL.self, action: { urls, _ in
-            handleDrop(urls)
-        }, isTargeted: { targeted in
-            isDropTargeted = targeted
-        })
-        .overlay { dropOverlay.animation(.easeInOut(duration: 0.15), value: isDropTargeted) }
-    }
-
-    @ViewBuilder
-    var dropOverlay: some View {
-        if isDropTargeted {
-            RoundedRectangle(cornerRadius: tokens.radii.medium)
-                .strokeBorder(tokens.colors.accent.resolve(scheme), lineWidth: 2)
-                .overlay(alignment: .bottom) {
-                    Text(MacAMPStrings.dropImportHint)
-                        .foregroundStyle(tokens.colors.onAccent.resolve(scheme))
-                        .padding(.vertical, tokens.spacing.xSmall)
-                        .padding(.horizontal, tokens.spacing.medium)
-                        .background(
-                            Capsule().fill(tokens.colors.accent.resolve(scheme))
-                        )
-                        .padding(.bottom, tokens.spacing.large)
-                }
-                .allowsHitTesting(false)
-                .transition(.opacity)
         }
     }
 }
