@@ -6,7 +6,7 @@ import Foundation
 extension MacAMPStrings {
     static let sidebarKaraokeQueue = LocalizedStringResource(
         "app.sidebar.karaokeQueue",
-        defaultValue: "Karaoke Queue",
+        defaultValue: "Karaoke queue",
         comment: "Sidebar item and pane title for the karaoke render queue (in-flight + pending renders)"
     )
     static let karaokeQueueNowRenderingHeader = LocalizedStringResource(

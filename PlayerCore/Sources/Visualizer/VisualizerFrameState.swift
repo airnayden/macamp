@@ -49,12 +49,16 @@ struct FrameInputs {
 /// integration, waveform synthesis) is testable WITHOUT a Metal device.
 struct VisualizerFrameState {
     var bars: [Float]
+    /// Where each bar was highest a moment ago; empty in the classic look.
+    var peaks: [Float] = []
     var waveform: [Float]
     var particles: [VizParticle]
     var energy: Float
     var time: Float
     var accent: SIMD4<Float>
     var background: SIMD4<Float>
+    /// The second colour of the stage look.
+    var accentLow = SIMD4<Float>(0, 0, 0, 0)
 
     // MARK: Band → bar mapping
 

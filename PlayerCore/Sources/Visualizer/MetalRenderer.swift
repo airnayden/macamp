@@ -6,10 +6,9 @@ import Metal
 
 /// Swift mirror of the Metal `VizUniforms` struct in ``MetalShaders``.
 ///
-/// Field order, types, and the resulting 64-byte layout MUST match the MSL
-/// definition exactly: `SIMD4<Float>` forces 16-byte alignment, so the compiler
-/// inserts 4 bytes of padding after `particleCount` — the same padding MSL
-/// applies before `accent`.
+/// Field order, types, and the resulting 80-byte layout MUST match the MSL
+/// definition exactly. `SIMD4<Float>` forces 16-byte alignment; the eight fields
+/// before `accent` fill 32 bytes, so there is no padding on either side.
 struct VizUniforms {
     var resolution: SIMD2<Float>
     var time: Float
@@ -17,8 +16,11 @@ struct VizUniforms {
     var barCount: UInt32
     var waveCount: UInt32
     var particleCount: UInt32
+    /// Pixels to a point.
+    var scale: Float
     var accent: SIMD4<Float>
     var background: SIMD4<Float>
+    var accentLow: SIMD4<Float>
 }
 
 // MARK: - MetalRenderer
@@ -28,13 +30,16 @@ struct VizUniforms {
 /// Buffers are allocated ONCE and reused every frame (zero per-frame GPU
 /// allocation): the CPU frame state is `memcpy`-ed into the pre-sized buffers
 /// before each draw. One pipeline is built per ``VisualizerMode`` against a
-/// single `rgba8Unorm` colour format shared by the live and offline paths.
+/// single colour format shared by the live and offline paths.
 final class MetalRenderer {
     private let device: MTLDevice
     private let commandQueue: MTLCommandQueue
     private let pipelines: [VisualizerMode: MTLRenderPipelineState]
     private let pixelFormat: MTLPixelFormat
     private let buffers: Buffers
+
+    /// Pixels to a point, for the look that is measured in points.
+    var scale: Float = 1
 
     /// Mirrored into `VizUniforms.motionEnabled`; host syncs it from the power
     /// controller's reduce-motion state.
@@ -44,17 +49,20 @@ final class MetalRenderer {
     private static let waveformCapacity = 512
     private static let particlesCapacity = 64
     private static let uniformsIndex = 3
+    private static let peaksIndex = 4
     private static let bytesPerPixel = 4
 
-    init?(device: MTLDevice, pixelFormat: MTLPixelFormat) {
+    init?(device: MTLDevice, pixelFormat: MTLPixelFormat, look: VisualizerLook = .classic) {
+        let source = look.isStage ? MetalShaders.source + StageShaders.source : MetalShaders.source
         guard let queue = device.makeCommandQueue(),
-              let library = try? device.makeLibrary(source: MetalShaders.source, options: nil),
+              let library = try? device.makeLibrary(source: source, options: nil),
               let vertex = library.makeFunction(name: "viz_vertex"),
               let states = Self.makePipelines(
                   device: device,
                   library: library,
                   vertex: vertex,
-                  pixelFormat: pixelFormat
+                  pixelFormat: pixelFormat,
+                  prefix: look.isStage ? "stage" : "frag"
               ),
               let allocated = Self.makeBuffers(device: device)
         else { return nil }
@@ -78,6 +86,7 @@ final class MetalRenderer {
         guard let pipeline = pipelines[mode] else { return }
         writeUniforms(frame, size: size)
         copyFloats(frame.bars, into: buffers.bars, capacity: Self.barsCapacity)
+        copyFloats(frame.peaks, into: buffers.peaks, capacity: Self.barsCapacity)
         copyFloats(frame.waveform, into: buffers.waveform, capacity: Self.waveformCapacity)
         copyParticles(frame.particles, into: buffers.particles, capacity: Self.particlesCapacity)
         encoder.setRenderPipelineState(pipeline)
@@ -86,6 +95,7 @@ final class MetalRenderer {
         encoder.setFragmentBuffer(buffers.waveform, offset: 0, index: 1)
         encoder.setFragmentBuffer(buffers.particles, offset: 0, index: 2)
         encoder.setFragmentBuffer(buffers.uniforms, offset: 0, index: Self.uniformsIndex)
+        encoder.setFragmentBuffer(buffers.peaks, offset: 0, index: Self.peaksIndex)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     }
 
@@ -143,8 +153,10 @@ final class MetalRenderer {
             barCount: UInt32(min(frame.bars.count, Self.barsCapacity)),
             waveCount: UInt32(min(frame.waveform.count, Self.waveformCapacity)),
             particleCount: UInt32(min(frame.particles.count, Self.particlesCapacity)),
+            scale: scale,
             accent: frame.accent,
-            background: frame.background
+            background: frame.background,
+            accentLow: frame.accentLow
         )
         withUnsafeBytes(of: uniforms) { raw in
             guard let base = raw.baseAddress else { return }
@@ -193,6 +205,7 @@ final class MetalRenderer {
         let bars: MTLBuffer
         let waveform: MTLBuffer
         let particles: MTLBuffer
+        let peaks: MTLBuffer
     }
 
     private static func makeBuffers(device: MTLDevice) -> Buffers? {
@@ -211,20 +224,25 @@ final class MetalRenderer {
             let particles = device.makeBuffer(
                 length: particlesCapacity * MemoryLayout<VizParticle>.stride,
                 options: .storageModeShared
+            ),
+            let peaks = device.makeBuffer(
+                length: barsCapacity * MemoryLayout<Float>.stride,
+                options: .storageModeShared
             )
         else { return nil }
-        return Buffers(uniforms: uniforms, bars: bars, waveform: waveform, particles: particles)
+        return Buffers(uniforms: uniforms, bars: bars, waveform: waveform, particles: particles, peaks: peaks)
     }
 
     private static func makePipelines(
         device: MTLDevice,
         library: MTLLibrary,
         vertex: MTLFunction,
-        pixelFormat: MTLPixelFormat
+        pixelFormat: MTLPixelFormat,
+        prefix: String
     ) -> [VisualizerMode: MTLRenderPipelineState]? {
         var result = [VisualizerMode: MTLRenderPipelineState]()
         for mode in VisualizerMode.allCases {
-            guard let fragment = library.makeFunction(name: fragmentName(for: mode)) else { return nil }
+            guard let fragment = library.makeFunction(name: "\(prefix)_\(mode.shaderName)") else { return nil }
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = vertex
             descriptor.fragmentFunction = fragment
@@ -233,15 +251,6 @@ final class MetalRenderer {
             result[mode] = state
         }
         return result
-    }
-
-    private static func fragmentName(for mode: VisualizerMode) -> String {
-        switch mode {
-        case .bars: "frag_bars"
-        case .oscilloscope: "frag_oscilloscope"
-        case .particles: "frag_particles"
-        case .aurora: "frag_aurora"
-        }
     }
 
     private static func offlinePass(_ texture: MTLTexture) -> MTLRenderPassDescriptor {
@@ -261,5 +270,17 @@ final class MetalRenderer {
             texture.getBytes(base, bytesPerRow: width * bytesPerPixel, from: region, mipmapLevel: 0)
         }
         return pixels
+    }
+}
+
+private extension VisualizerMode {
+    /// What the shaders call it, after the prefix of their look.
+    var shaderName: String {
+        switch self {
+        case .bars: "bars"
+        case .oscilloscope: "oscilloscope"
+        case .particles: "particles"
+        case .aurora: "aurora"
+        }
     }
 }

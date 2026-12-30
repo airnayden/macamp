@@ -134,9 +134,22 @@ extension LibraryChatSuggestionList {
         selectedKeys(selected, in: suggestions).count
     }
 
-    /// Nothing ticked, nothing to ask for.
-    static func canDownload(selectedCount: Int) -> Bool {
-        selectedCount > 0
+    /// What the one button at the foot of the list asks for: the ticked songs, or — while
+    /// none is ticked — every song that is neither here nor on its way.
+    @MainActor
+    static func batchKeys(
+        selected: Set<String>,
+        in suggestions: [LinkableSuggestion],
+        status: @MainActor (String) -> ChatDownloadRowStatus
+    ) -> Set<String> {
+        let ticked = selectedKeys(selected, in: suggestions)
+        guard ticked.isEmpty else { return Set(ticked) }
+        return Set(selectableKeys(suggestions).filter { key in
+            switch statusTone(for: status(key)) {
+            case nil, .warning: true
+            case .working, .success, .advisory: false
+            }
+        })
     }
 
     /// The payload one press produces, with the ticked rows split by what they cost.
@@ -215,103 +228,6 @@ extension LibraryChatSuggestionList {
     }
 }
 
-// MARK: - The per-row tick
-
-/// The checkbox beside a verified row.
-///
-/// A native `.checkbox` toggle rather than a drawn glyph, so it inherits the platform's
-/// own hit target, focus ring and VoiceOver contract — the same choice, for the same
-/// reason, as `ProposalPreviewSections.includeToggle`.
-struct ChatSuggestionSelectionToggle: View {
-    let rowKey: String
-    /// The row's display name, spoken so VoiceOver says WHICH song is being ticked.
-    let name: String
-    let identifierPrefix: String
-    @Binding var isSelected: Bool
-
-    var body: some View {
-        Toggle(isOn: $isSelected) { EmptyView() }
-            .toggleStyle(.checkbox)
-            .labelsHidden()
-            .pointingHandCursor()
-            .help(Text(LibraryChatStrings.downloadSelectHelp))
-            .accessibilityLabel(Text(LibraryChatStrings.downloadSelectLabel(name: name)))
-            .accessibilityIdentifier(
-                LibraryChatSuggestionList.selectionIdentifier(prefix: identifierPrefix, rowKey: rowKey)
-            )
-    }
-}
-
-// MARK: - The action
-
-/// "Download selected (N)", trailing the list.
-///
-/// `.borderedProminent` rather than the accent-tinted `.plain` label this used to be: a
-/// plain-styled label reads as prose and was missed, so the batch action takes the
-/// platform's own filled control, hit target and focus ring.
-struct ChatSuggestionDownloadButton: View {
-    let count: Int
-    let identifierPrefix: String
-    let action: () -> Void
-
-    var body: some View {
-        let isEnabled = LibraryChatSuggestionList.canDownload(selectedCount: count)
-        let button = Button(action: action) {
-            Label {
-                Text(LibraryChatStrings.downloadSelected(count: count))
-            } icon: {
-                Image(systemName: "arrow.down.circle")
-            }
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
-        .disabled(!isEnabled)
-        .help(Text(LibraryChatStrings.downloadSelectedHelp))
-        .accessibilityLabel(Text(LibraryChatStrings.downloadSelected(count: count)))
-        .accessibilityIdentifier(LibraryChatSuggestionList.downloadIdentifier(prefix: identifierPrefix))
-
-        // The hand cursor claims a control can be pressed, so an inert button must not
-        // show one — applied per state rather than inside a shared helper.
-        if isEnabled {
-            button.pointingHandCursor()
-        } else {
-            button
-        }
-    }
-}
-
-// MARK: - What the listener should know before pressing it
-
-/// One line of advisory copy under the download surface.
-struct ChatSuggestionCaption: View {
-    let text: LocalizedStringResource
-    let systemImage: String
-    /// Warnings read in the warning colour; the plain note is secondary text.
-    let isWarning: Bool
-    let identifier: String
-
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: tokens.spacing.xxSmall) {
-            Image(systemName: systemImage)
-                .accessibilityHidden(true)
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(tokens.typography.caption.font)
-        .foregroundStyle(
-            isWarning
-                ? tokens.colors.warning.resolve(scheme)
-                : tokens.colors.textTertiary.resolve(scheme)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(text))
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 // MARK: - Copy
 
 //
@@ -325,22 +241,10 @@ extension LibraryChatStrings {
     static func downloadSelected(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.assistant.chat.download.selected",
-            defaultValue: "Download selected (^[\(count) song](inflect: true))",
+            defaultValue: "Download ^[\(count) song](inflect: true)",
             comment: "Button that downloads the songs ticked in the list of songs the library does not have"
         )
     }
-
-    static let downloadSelectedHelp = LocalizedStringResource(
-        "app.assistant.chat.download.help",
-        defaultValue: "Download the ticked songs to your downloads folder.",
-        comment: "Tooltip of the button that downloads the ticked songs the library does not have"
-    )
-
-    static let downloadSelectHelp = LocalizedStringResource(
-        "app.assistant.chat.download.selectHelp",
-        defaultValue: "Tick this song to download it.",
-        comment: "Tooltip of the checkbox that picks one song for download"
-    )
 
     /// Names WHICH song the checkbox picks, so VoiceOver reads more than "checkbox".
     static func downloadSelectLabel(name: String) -> LocalizedStringResource {

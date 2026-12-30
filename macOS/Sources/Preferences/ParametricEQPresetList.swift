@@ -19,90 +19,93 @@ struct ParametricEQPresetList: View {
     @State private var draftName = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
+        VStack(alignment: .leading, spacing: 10) {
             header
+            if isNaming { nameRow }
             if model.presets.isEmpty {
-                PreferenceCaption(text: ParametricEQStrings.noPresets)
+                SettingDetail(ParametricEQStrings.noPresets)
             } else {
                 ForEach(model.presets) { row in
                     presetRow(row)
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("eq.parametric.presets")
-        .alert(Text(ParametricEQStrings.savePreset), isPresented: $isNaming) {
-            TextField(text: $draftName) {
-                Text(ParametricEQStrings.savePresetPrompt)
-            }
-            .accessibilityIdentifier("eq.parametric.presetNameField")
-            Button { save() } label: { Text(ParametricEQStrings.saveButton) }
-            Button(role: .cancel) { draftName = "" } label: {
-                Text(ParametricEQStrings.cancelButton)
-            }
-        }
     }
 }
 
 private extension ParametricEQPresetList {
     var header: some View {
-        HStack(spacing: tokens.spacing.small) {
+        HStack(spacing: 8) {
             Text(ParametricEQStrings.presets)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(tokens.hifi.text.resolve(scheme))
             Spacer(minLength: 0)
-            Button {
+            MetalButton(ParametricEQStrings.savePreset) {
                 draftName = model.selectedPresetName ?? model.lastImportedProfileName ?? ""
                 isNaming = true
-            } label: {
-                Text(ParametricEQStrings.savePreset)
             }
-            .disabled(model.filters.isEmpty)
+            .disabled(model.filters.isEmpty || isNaming)
             .accessibilityIdentifier("eq.parametric.savePreset")
         }
     }
 
+    var nameRow: some View {
+        HStack(spacing: 8) {
+            GlassField(
+                name: Text(ParametricEQStrings.savePresetPrompt),
+                text: $draftName,
+                prompt: Text(ParametricEQStrings.savePresetPrompt),
+                isFirst: true,
+                identifier: "eq.parametric.presetNameField",
+                onSubmit: save
+            )
+            MetalButton(ParametricEQStrings.cancelButton) { isNaming = false }
+            MetalButton(ParametricEQStrings.saveButton, isMain: true, action: save)
+                .disabled(trimmedName.isEmpty)
+        }
+    }
+
     func presetRow(_ row: ParametricPresetRow) -> some View {
-        HStack(spacing: tokens.spacing.xSmall) {
-            VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: row.name)
-                    .font(tokens.typography.body.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    .lineLimit(1)
                 subtitle(row)
             }
-            Spacer(minLength: tokens.spacing.xSmall)
-            Button { model.applyPreset(named: row.name) } label: {
-                Text(ParametricEQStrings.applyPreset)
-            }
-            .disabled(!row.isReadable)
-            .accessibilityIdentifier("eq.parametric.preset.apply.\(row.name)")
-            Button(role: .destructive) { model.deletePreset(named: row.name) } label: {
-                Text(ParametricEQStrings.deletePreset)
-            }
-            .accessibilityIdentifier("eq.parametric.preset.delete.\(row.name)")
+            Spacer(minLength: 8)
+            MetalButton(ParametricEQStrings.applyPreset) { model.applyPreset(named: row.name) }
+                .disabled(!row.isReadable)
+                .accessibilityIdentifier("eq.parametric.preset.apply.\(row.name)")
+            GlyphButton("trash", ParametricEQStrings.deletePreset) { model.deletePreset(named: row.name) }
+                .accessibilityIdentifier("eq.parametric.preset.delete.\(row.name)")
         }
     }
 
     @ViewBuilder
     func subtitle(_ row: ParametricPresetRow) -> some View {
         if row.isReadable {
-            Text(ParametricEQStrings.presetSummary(
+            SettingDetail(ParametricEQStrings.presetSummary(
                 filters: row.filterCount,
                 preamp: row.preampDB.formatted(.number.precision(.fractionLength(0 ... 1)))
             ))
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
         } else {
-            Text(ParametricEQStrings.presetUnreadableBadge)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.warning.resolve(scheme))
+            SettingNotice(kind: .warning, text: Text(ParametricEQStrings.presetUnreadableBadge))
                 .accessibilityIdentifier("eq.parametric.preset.unreadable.\(row.name)")
         }
     }
 
+    var trimmedName: String {
+        draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func save() {
-        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        draftName = ""
+        let name = trimmedName
         guard !name.isEmpty else { return }
         model.savePreset(named: name)
+        isNaming = false
     }
 }

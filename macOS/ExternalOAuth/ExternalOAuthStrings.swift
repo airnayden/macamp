@@ -50,7 +50,7 @@ enum ExternalOAuthStrings {
     )
     static let claudeReopen = LocalizedStringResource(
         "app.externalOAuth.claude.reopen",
-        defaultValue: "Open Approval Page Again",
+        defaultValue: "Open approval page again",
         comment: "Button that re-opens the browser approval page for the sign-in already in progress"
     )
     static let claudeReopenHelp = LocalizedStringResource(
@@ -60,7 +60,7 @@ enum ExternalOAuthStrings {
     )
     static let claudeComplete = LocalizedStringResource(
         "app.externalOAuth.claude.complete",
-        defaultValue: "Complete Sign In",
+        defaultValue: "Complete sign-in",
         comment: "Button that exchanges the pasted code for a session"
     )
     static let claudeCompleteHelp = LocalizedStringResource(
@@ -80,7 +80,7 @@ enum ExternalOAuthStrings {
     )
     static let claudeSignOut = LocalizedStringResource(
         "app.externalOAuth.claude.signOut",
-        defaultValue: "Sign Out",
+        defaultValue: "Sign out",
         comment: "Button that forgets the stored Claude subscription session"
     )
     static let claudeSignOutHelp = LocalizedStringResource(
@@ -90,7 +90,7 @@ enum ExternalOAuthStrings {
     )
     static let claudeStopUsingCLI = LocalizedStringResource(
         "app.externalOAuth.claude.stopUsingCLI",
-        defaultValue: "Stop Using CLI Session",
+        defaultValue: "Stop using CLI session",
         comment: "Button that stops the app reusing the Claude command-line tool's session, without signing that tool out"
     )
     static let claudeStopUsingCLIHelp = LocalizedStringResource(
@@ -143,11 +143,6 @@ enum ExternalOAuthStrings {
 
     // MARK: Status
 
-    static let claudeStatusLabel = LocalizedStringResource(
-        "app.externalOAuth.claude.status.label",
-        defaultValue: "Status",
-        comment: "Label of the row reporting the state of the Claude sign-in"
-    )
     static let claudeStatusSignedOut = LocalizedStringResource(
         "app.externalOAuth.claude.status.signedOut",
         defaultValue: "Not signed in.",
@@ -247,7 +242,7 @@ enum ChatGPTOAuthStrings {
     )
     static let reopen = LocalizedStringResource(
         "app.externalOAuth.chatGPT.reopen",
-        defaultValue: "Open Approval Page Again",
+        defaultValue: "Open approval page again",
         comment: "Button that re-opens the browser approval page for the ChatGPT sign-in already in progress"
     )
     static let reopenHelp = LocalizedStringResource(
@@ -267,7 +262,7 @@ enum ChatGPTOAuthStrings {
     )
     static let signOut = LocalizedStringResource(
         "app.externalOAuth.chatGPT.signOut",
-        defaultValue: "Sign Out",
+        defaultValue: "Sign out",
         comment: "Button that forgets the stored ChatGPT subscription session"
     )
     static let signOutHelp = LocalizedStringResource(
@@ -278,11 +273,6 @@ enum ChatGPTOAuthStrings {
 
     // MARK: Status
 
-    static let statusLabel = LocalizedStringResource(
-        "app.externalOAuth.chatGPT.status.label",
-        defaultValue: "Status",
-        comment: "Label of the row reporting the state of the ChatGPT sign-in"
-    )
     static let statusSignedOut = LocalizedStringResource(
         "app.externalOAuth.chatGPT.status.signedOut",
         defaultValue: "Not signed in.",

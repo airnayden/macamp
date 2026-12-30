@@ -14,7 +14,7 @@ extension PreferencesStrings {
     )
     static let karaokeCaption = LocalizedStringResource(
         "settings.playback.karaoke.caption",
-        defaultValue: "Remove vocals from your tracks. Instrumentals are prepared in the background and cached on disk.",
+        defaultValue: "Remove vocals from your songs. Instrumentals are prepared in the background and cached on disk.",
         comment: "Explains the karaoke-mode toggle"
     )
     static let karaokeCacheSize = LocalizedStringResource(
@@ -24,18 +24,13 @@ extension PreferencesStrings {
     )
     static let karaokeClearCache = LocalizedStringResource(
         "settings.playback.karaoke.clearCache",
-        defaultValue: "Clear Karaoke Cache",
+        defaultValue: "Clear karaoke cache",
         comment: "Button that deletes all cached karaoke instrumental files from disk"
     )
     static let tabKaraoke = LocalizedStringResource(
         "app.preferences.tab.karaoke",
         defaultValue: "Karaoke",
         comment: "Preferences tab: karaoke vocal-removal options"
-    )
-    static let karaokeSubtitle = LocalizedStringResource(
-        "app.preferences.karaoke.subtitle",
-        defaultValue: "Remove vocals so you can sing along.",
-        comment: "One-line subtitle under the Karaoke preferences pane title"
     )
     static let karaokeUnavailable = LocalizedStringResource(
         "app.preferences.karaoke.unavailable",
@@ -54,7 +49,7 @@ extension PreferencesStrings {
     )
     static let karaokeQualityLossless = LocalizedStringResource(
         "app.preferences.karaoke.quality.lossless",
-        defaultValue: "High (Lossless)",
+        defaultValue: "High (lossless)",
         comment: "Karaoke quality option: lossless ALAC, larger cached files"
     )
     static let karaokeQualityCaption = LocalizedStringResource(
@@ -74,7 +69,7 @@ extension PreferencesStrings {
     )
     static let karaokeResetDirectory = LocalizedStringResource(
         "app.preferences.karaoke.cacheDirectory.reset",
-        defaultValue: "Reset to Default",
+        defaultValue: "Reset to default",
         comment: "Button that resets the karaoke cache location to the default directory"
     )
     static let karaokeCacheFreshStart = LocalizedStringResource(

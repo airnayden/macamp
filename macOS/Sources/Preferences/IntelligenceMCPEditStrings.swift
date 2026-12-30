@@ -20,13 +20,13 @@ extension PreferencesStrings {
 
     static let mcpEditAddTitle = LocalizedStringResource(
         "app.preferences.intelligence.mcp.edit.title.add",
-        defaultValue: "Add MCP Server",
+        defaultValue: "Add MCP server",
         comment: "Title of the sheet that describes a new MCP server"
     )
 
     static let mcpEditChangeTitle = LocalizedStringResource(
         "app.preferences.intelligence.mcp.edit.title.change",
-        defaultValue: "Edit MCP Server",
+        defaultValue: "Edit MCP server",
         comment: "Title of the sheet that edits an existing MCP server"
     )
 

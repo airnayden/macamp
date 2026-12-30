@@ -156,20 +156,8 @@ struct SearchListLink: View {
     let hasMore: Bool
     let action: () -> Void
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-    @State private var isHovered = false
-
     var body: some View {
-        Button(action: action) {
-            Text(hasMore ? SearchStrings.showAll : SearchStrings.showList)
-                .font(.system(size: 13, weight: .semibold))
-                .underline(isHovered)
-                .foregroundStyle(tokens.hifi.gold.resolve(scheme))
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .pointingHandCursor()
-        .accessibilityIdentifier("search.showList")
+        LinkButton(title: hasMore ? SearchStrings.showAll : SearchStrings.showList, action: action)
+            .accessibilityIdentifier("search.showList")
     }
 }

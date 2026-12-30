@@ -103,9 +103,9 @@ private struct TimedLyrics: View {
     }
 
     private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {
-        guard let index = environment.lyrics.activeLineIndex else { return }
         withAnimation(animated && !reduceMotion ? .easeInOut(duration: 0.35) : nil) {
-            proxy.scrollTo(index, anchor: .center)
+            // Before the first line of a song that starts over: back to the top.
+            proxy.scrollTo(environment.lyrics.activeLineIndex ?? 0, anchor: .center)
         }
     }
 }

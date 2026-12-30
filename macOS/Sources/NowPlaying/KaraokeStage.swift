@@ -77,20 +77,14 @@ struct KaraokeStage: View {
     @ViewBuilder
     private var nextSong: some View {
         if let next {
-            Text(announced(name(of: next)))
-                .font(.system(size: 13.5, weight: .medium))
-                .foregroundStyle(tokens.hifi.textSoft.dark.color)
-                .lineLimit(1)
+            let song = name(of: next)
+            Text(AttributedString(
+                NowPlayingStrings.nextToSing(song), locale: locale, pointingOut: song, in: tokens.hifi.gold.dark.color
+            ))
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(tokens.hifi.textSoft.dark.color)
+            .lineLimit(1)
         }
-    }
-
-    /// The song stands out from the words around it, wherever the language puts it.
-    private func announced(_ song: String) -> AttributedString {
-        var words = NowPlayingStrings.nextToSing(song)
-        words.locale = locale
-        var text = AttributedString(localized: words)
-        if let range = text.range(of: song) { text[range].foregroundColor = tokens.hifi.gold.dark.color }
-        return text
     }
 
     private func name(of track: TrackRef) -> String {
@@ -258,5 +252,16 @@ private struct KaraokeVersionProgress: View {
         Text(share, format: .percent.precision(.fractionLength(0)))
             .font(HiFiFont.display(18, bold: true))
             .foregroundStyle(tokens.hifi.gold.dark.color)
+    }
+}
+
+extension AttributedString {
+    /// A sentence with something in it that stands out from the words around it, wherever
+    /// the language puts it.
+    init(_ sentence: LocalizedStringResource, locale: Locale, pointingOut part: String, in color: Color) {
+        var words = sentence
+        words.locale = locale
+        self.init(localized: words)
+        if let range = range(of: part) { self[range].foregroundColor = color }
     }
 }

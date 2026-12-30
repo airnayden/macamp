@@ -13,29 +13,6 @@
 import Foundation
 
 enum ParametricEQStrings {
-    // MARK: Mode
-
-    static let mode = LocalizedStringResource(
-        "app.eq.mode",
-        defaultValue: "Equalizer",
-        comment: "Label for the picker choosing between the graphic and parametric equalizers"
-    )
-    static let modeGraphic = LocalizedStringResource(
-        "app.eq.mode.graphic",
-        defaultValue: "Graphic",
-        comment: "Equalizer mode: the ten-band graphic equalizer with vertical faders"
-    )
-    static let modeParametric = LocalizedStringResource(
-        "app.eq.mode.parametric",
-        defaultValue: "Parametric",
-        comment: "Equalizer mode: the AutoEq-style parametric filter bank"
-    )
-    static let modeCaption = LocalizedStringResource(
-        "app.eq.mode.caption",
-        defaultValue: "Graphic uses the ten faders alone. Parametric adds a filter bank on top — import one from an AutoEq profile for your headphones. Switching back to Graphic takes the bank out of the signal path but keeps it here.",
-        comment: "Explains the graphic/parametric equalizer choice: parametric adds a filter bank alongside the faders, and switching back keeps the bank without applying it"
-    )
-
     // MARK: Bands
 
     static let bands = LocalizedStringResource(
@@ -45,12 +22,12 @@ enum ParametricEQStrings {
     )
     static let addBand = LocalizedStringResource(
         "app.eq.parametric.addBand",
-        defaultValue: "Add Filter",
+        defaultValue: "Add filter",
         comment: "Button that appends a new band to the parametric filter bank"
     )
     static let removeBand = LocalizedStringResource(
         "app.eq.parametric.removeBand",
-        defaultValue: "Remove Filter",
+        defaultValue: "Remove filter",
         comment: "Button that deletes one band from the parametric filter bank"
     )
     static let noBands = LocalizedStringResource(
@@ -105,7 +82,7 @@ enum ParametricEQStrings {
     )
     static let reset = LocalizedStringResource(
         "app.eq.parametric.reset",
-        defaultValue: "Clear Filters",
+        defaultValue: "Clear filters",
         comment: "Button that removes every parametric filter and resets the pre-amp to zero"
     )
     static let capacityCaption = LocalizedStringResource(
@@ -123,7 +100,7 @@ enum ParametricEQStrings {
 
     static let importProfile = LocalizedStringResource(
         "app.eq.parametric.import",
-        defaultValue: "Import AutoEq Profile…",
+        defaultValue: "Import AutoEq profile…",
         comment: "Button that opens a file picker to import an AutoEq parametric EQ text profile"
     )
     static let importCaption = LocalizedStringResource(
@@ -141,12 +118,12 @@ enum ParametricEQStrings {
 
     static let presets = LocalizedStringResource(
         "app.eq.parametric.presets",
-        defaultValue: "Parametric Presets",
+        defaultValue: "Parametric presets",
         comment: "Header for the list of saved parametric equalizer presets"
     )
     static let savePreset = LocalizedStringResource(
         "app.eq.parametric.savePreset",
-        defaultValue: "Save as Preset…",
+        defaultValue: "Save as preset…",
         comment: "Button that saves the current parametric filter bank under a name"
     )
     static let savePresetPrompt = LocalizedStringResource(

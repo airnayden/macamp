@@ -77,16 +77,3 @@ enum PlaybackTime {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
-
-extension View {
-    /// Applies a ``ShadowToken`` as a black drop shadow (DesignSystem's own
-    /// helper is module-internal, so the app target needs its own).
-    func shadowToken(_ token: ShadowToken) -> some View {
-        shadow(
-            color: Color.black.opacity(token.colorOpacity),
-            radius: token.radius,
-            x: token.offsetX,
-            y: token.offsetY
-        )
-    }
-}

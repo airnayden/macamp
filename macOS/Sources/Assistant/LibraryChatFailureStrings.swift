@@ -47,8 +47,8 @@ extension LibraryChatStrings {
     static let failureAuthExpired = LocalizedStringResource(
         "app.assistant.chat.failure.authExpired",
         defaultValue: """
-        This provider rejected its saved sign-in. Sign in to it again in \
-        Preferences ▸ Intelligence, then ask again.
+        This provider rejected its saved sign-in. Sign in to it again in Settings ▸ Assistant, then ask \
+        again.
         """,
         comment: "Message shown when a conversation turn failed because the provider's credential was rejected"
     )

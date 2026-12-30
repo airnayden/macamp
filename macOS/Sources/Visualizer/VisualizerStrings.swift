@@ -4,8 +4,7 @@
 // `defaultValue`, so the running app and previews show real copy now and the
 // dotted keys (`visualizer.<area>.<element>`) are the single handoff list for
 // Task 44. The mode keys deliberately match `VisualizerMode.localizationKey`
-// (`visualizer.mode.<rawValue>`). Renderer/brand names are non-translatable
-// tokens rendered with `Text(verbatim:)` at the call site, never from here.
+// (`visualizer.mode.<rawValue>`).
 import Foundation
 import Visualizer
 
@@ -18,61 +17,44 @@ enum VisualizerStrings {
     )
     static let modeLabel = LocalizedStringResource(
         "visualizer.mode.label",
-        defaultValue: "Visual Mode",
+        defaultValue: "Kind of visualizer",
         comment: "Accessibility label for the visualizer mode switcher"
-    )
-    static let rendererLabel = LocalizedStringResource(
-        "visualizer.renderer.label",
-        defaultValue: "Renderer",
-        comment: "Label for the menu that picks the visualizer rendering backend"
     )
     static let enterFullScreen = LocalizedStringResource(
         "visualizer.action.enterFullScreen",
-        defaultValue: "Enter Full Screen",
+        defaultValue: "Full screen",
         comment: "Button that puts the visualizer window into native full screen"
     )
     static let exitFullScreen = LocalizedStringResource(
         "visualizer.action.exitFullScreen",
-        defaultValue: "Exit Full Screen",
+        defaultValue: "Leave full screen",
         comment: "Button that leaves native full screen"
-    )
-    static let fillWindow = LocalizedStringResource(
-        "visualizer.action.fillWindow",
-        defaultValue: "Fill Window",
-        comment: "Button that expands the visualizer edge-to-edge within the window"
-    )
-    static let windowed = LocalizedStringResource(
-        "visualizer.action.windowed",
-        defaultValue: "Windowed",
-        comment: "Button that insets the visualizer into a framed card"
     )
     static let idleMessage = LocalizedStringResource(
         "visualizer.idle.message",
-        defaultValue: "Play a track to bring the visualizer to life",
-        comment: "Hint shown over the visualizer when nothing is playing"
+        defaultValue: "Play a song to see it",
+        comment: "Shown over the visualizer while nothing plays"
     )
 
-    /// Localized display name for a visual mode. Keys match
-    /// ``VisualizerMode/localizationKey``; the default values mirror the
-    /// module's `fallbackDisplayName`.
+    /// What a kind is called on its key. Keys match ``VisualizerMode/localizationKey``.
     static func modeName(_ mode: VisualizerMode) -> LocalizedStringResource {
         switch mode {
         case .bars:
             LocalizedStringResource(
                 "visualizer.mode.bars",
-                defaultValue: "Spectrum Bars",
+                defaultValue: "Bars",
                 comment: "Frequency-domain spectrum bars visual mode"
             )
         case .oscilloscope:
             LocalizedStringResource(
                 "visualizer.mode.oscilloscope",
-                defaultValue: "Oscilloscope",
+                defaultValue: "Wave",
                 comment: "Time-domain waveform visual mode"
             )
         case .particles:
             LocalizedStringResource(
                 "visualizer.mode.particles",
-                defaultValue: "Particles",
+                defaultValue: "Sparks",
                 comment: "Spectrum-reactive particle field visual mode"
             )
         case .aurora:

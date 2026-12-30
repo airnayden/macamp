@@ -63,7 +63,8 @@ struct DeckTape: View {
         CassetteFace(
             title: content?.title ?? "MacAMP",
             detail: content?.detail ?? "",
-            label: content?.label ?? TapeLabel(glow: glow)
+            label: content?.label ?? TapeLabel(glow: glow),
+            hasTwoSides: content?.tape.map { $0.cassette != .oneSide } ?? false
         )
     }
 }
@@ -92,7 +93,8 @@ private struct GlassShine: View {
 
 // MARK: - Status line
 
-/// Which side is up, how much of it is left, and the key that turns the tape over.
+/// Which side is up, if there are two, how much of it is left, and the key that turns the
+/// tape over.
 struct DeckLip: View {
     let content: DeckModel.Content?
     let isNarrow: Bool
@@ -109,10 +111,12 @@ struct DeckLip: View {
         HStack(spacing: 12) {
             HiFiLamp(isOn: isLive && environment.player.isPlaying)
             if let content, let position {
-                Text(content.side == .front ? NowPlayingStrings.sideA : NowPlayingStrings.sideB)
-                    .foregroundStyle(tokens.hifi.gold.dark.color)
-                    .fixedSize()
-                    .accessibilityIdentifier("nowPlaying.side")
+                if content.tape?.cassette != .oneSide {
+                    Text(content.side == .front ? NowPlayingStrings.sideA : NowPlayingStrings.sideB)
+                        .foregroundStyle(tokens.hifi.gold.dark.color)
+                        .fixedSize()
+                        .accessibilityIdentifier("nowPlaying.side")
+                }
                 if !isNarrow { DeckGauge(share: position.share) }
                 Text(NowPlayingStrings.timeLeft(SongWaveGeometry.clock(position.left)))
                     .foregroundStyle(tokens.hifi.textSoft.dark.color)

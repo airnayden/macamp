@@ -32,9 +32,7 @@
 // keeps a model that spells a link into its prose from having drawn one.
 //
 // ``open(_:)`` hands that URL to `NSWorkspace`, which opens the default browser as
-// USER-INITIATED navigation — the same property the `Link` this surface used to draw
-// had, now spelled as a call because a row's browser affordance is a `Button` beside
-// a second one. Nothing here fetches: the AI network boundary guard forbids
+// USER-INITIATED navigation. Nothing here fetches: the AI network boundary guard forbids
 // `URLSession` outside `AIConnectorKit`, and this file makes no request at all.
 import AIConnectorKit
 import AppKit
@@ -75,16 +73,17 @@ struct LibraryChatSuggestionList: View {
     var body: some View {
         let linkable = Self.linkable(suggestions)
         if Self.showsHeader(linkable) {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                header(linkable)
-                table(linkable)
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                rows(linkable)
                 if Self.showsExpander(linkable, isExpanded: isExpanded) {
-                    expander(total: linkable.count)
+                    LinkButton(title: LibraryChatStrings.showAllSuggestions(count: linkable.count)) { isExpanded = true
+                    }
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("\(identifierPrefix).expander")
                 }
-                downloadSection(linkable)
+                downloads(linkable)
             }
-            .padding(.leading, tokens.spacing.medium)
-            .padding(.top, tokens.spacing.xxSmall)
             .accessibilityIdentifier(identifierPrefix)
             // Keyed on the ids themselves, so this fires once per DISTINCT set rather
             // than once per `body` evaluation — a scrolling transcript performs those
@@ -100,48 +99,35 @@ struct LibraryChatSuggestionList: View {
 // MARK: - Rows
 
 private extension LibraryChatSuggestionList {
-    /// What the rows beneath are, and — when they can be acted on — how.
-    var headerText: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(LibraryChatStrings.suggestionsHeader)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            if Self.showsHeaderSubtitle(Self.linkable(suggestions), isEnabled: onDownloadSelected != nil) {
-                Text(LibraryChatStrings.suggestionsTableSubtitle)
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    func header(_: [LinkableSuggestion]) -> some View {
-        headerText
-            .accessibilityElement(children: .combine)
-            // An explicit label because a combined `Text` publishes its string as the
-            // accessibility VALUE and leaves the name empty — the defect
-            // `LibraryChatMessageRow`'s header records.
+    var heading: some View {
+        Text(LibraryChatStrings.suggestionsHeader)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(tokens.hifi.label.resolve(scheme))
+            .accessibilityAddTraits(.isHeader)
             .accessibilityLabel(Text(LibraryChatStrings.suggestionsHeader))
             .accessibilityIdentifier(Self.headerIdentifier(prefix: identifierPrefix))
+            .padding(.bottom, 4)
     }
 
-    /// The rows, numbered over the WHOLE list so a position means the same thing
-    /// collapsed and expanded.
-    func table(_ linkable: [LinkableSuggestion]) -> some View {
+    func rows(_ linkable: [LinkableSuggestion]) -> some View {
         let isEnabled = onDownloadSelected != nil
+        let hasTicks = isEnabled && Self.selectableKeys(linkable).count > 1
         return LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(Self.visible(linkable, isExpanded: isExpanded).enumerated()), id: \.element.id) { row in
-                let selectionKey = Self.rowSelectionKey(row.element, isEnabled: isEnabled)
+            ForEach(Self.visible(linkable, isExpanded: isExpanded)) { suggestion in
+                let selectionKey = Self.rowSelectionKey(suggestion, isEnabled: isEnabled)
                 ChatSuggestionTableRow(
-                    number: row.offset + 1,
-                    suggestion: row.element,
+                    suggestion: suggestion,
                     selectionKey: selectionKey,
-                    status: hooks.status(Self.rowKey(row.element)),
+                    hasTicks: hasTicks,
+                    status: hooks.status(Self.rowKey(suggestion)),
                     identifierPrefix: identifierPrefix,
                     isSelected: selectionKey.map { binding(for: $0) } ?? .constant(false),
-                    onOpen: { Self.open(row.element) },
-                    onDownload: { download(only: row.element, in: linkable) }
+                    onOpen: { Self.open(suggestion) },
+                    onDownload: { download(only: suggestion, in: linkable) }
                 )
+                .overlay(alignment: .top) {
+                    tokens.hifi.veil.resolve(scheme).opacity(0.1).frame(height: 1)
+                }
             }
         }
     }
@@ -167,57 +153,56 @@ private extension LibraryChatSuggestionList {
         )
     }
 
-    func expander(total: Int) -> some View {
-        Button { isExpanded = true } label: {
-            Label {
-                Text(LibraryChatStrings.showAllSuggestions(count: total))
-            } icon: {
-                Image(systemName: "chevron.down")
-            }
-            .font(tokens.typography.caption.font)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(tokens.colors.accent.resolve(scheme))
-        .pointingHandCursor()
-        .accessibilityIdentifier("\(identifierPrefix).expander")
-    }
-
-    /// The download surface: what the listener should know, then the action.
+    /// What the listener should know about downloading these, then the key that gets the
+    /// ticked ones, or all of them while none is ticked.
     ///
     /// Driven by the WHOLE linkable set rather than the visible window, so the count and
     /// the captions mean the same thing collapsed and expanded.
     @ViewBuilder
-    func downloadSection(_ linkable: [LinkableSuggestion]) -> some View {
+    func downloads(_ linkable: [LinkableSuggestion]) -> some View {
         let isEnabled = onDownloadSelected != nil
-        if Self.showsNoPlaylistCaption(linkable, isEnabled: isEnabled, appendTarget: appendTarget) {
-            ChatSuggestionCaption(
-                text: LibraryChatStrings.downloadNoPlaylistCaption,
-                systemImage: "info.circle",
-                isWarning: false,
-                identifier: "\(identifierPrefix).noPlaylistNotice"
-            )
+        VStack(alignment: .leading, spacing: 9) {
+            if Self.showsNoPlaylistCaption(linkable, isEnabled: isEnabled, appendTarget: appendTarget) {
+                caption(LibraryChatStrings.downloadNoPlaylistCaption, .hint, "noPlaylistNotice")
+            }
+            if Self.showsImportWarning(linkable, isEnabled: isEnabled, isImportConfigured: isImportConfigured()) {
+                caption(LibraryChatStrings.downloadImportWarning, .problem, "importNotice")
+            }
+            if Self.showsDownloadControls(linkable, isEnabled: isEnabled), Self.selectableKeys(linkable).count > 1 {
+                batchKey(linkable)
+            }
         }
-        if Self.showsImportWarning(linkable, isEnabled: isEnabled, isImportConfigured: isImportConfigured()) {
-            ChatSuggestionCaption(
-                text: LibraryChatStrings.downloadImportWarning,
-                systemImage: "exclamationmark.triangle",
-                isWarning: true,
-                identifier: "\(identifierPrefix).importNotice"
-            )
-        }
-        if Self.showsDownloadControls(linkable, isEnabled: isEnabled) {
-            ChatSuggestionDownloadButton(
-                count: Self.selectedCount(selectedKeys, in: linkable),
-                identifierPrefix: identifierPrefix,
-                action: { download(linkable) }
-            )
-        }
+        .padding(.top, 10)
     }
 
-    func download(_ linkable: [LinkableSuggestion]) {
-        guard let onDownloadSelected else { return }
+    func caption(_ text: LocalizedStringResource, _ kind: HiFiNotice.Kind, _ identifier: String) -> some View {
+        HiFiNotice(text: Text(text), kind: kind)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(text))
+            .accessibilityIdentifier("\(identifierPrefix).\(identifier)")
+    }
+
+    func batchKey(_ linkable: [LinkableSuggestion]) -> some View {
+        let wanted = Self.batchKeys(selected: selectedKeys, in: linkable, status: hooks.status)
+        let picked = Self.selectedCount(selectedKeys, in: linkable)
+        return HeaderButton(
+            icon: "arrow.down",
+            title: picked == 0 ? AssistantScreenStrings.downloadAll : LibraryChatStrings
+                .downloadSelected(count: picked),
+            tone: .primary
+        ) {
+            download(wanted, in: linkable)
+            // They are on their way now: the button is about what is left.
+            selectedKeys.subtract(wanted)
+        }
+        .disabled(wanted.isEmpty)
+        .accessibilityIdentifier(Self.downloadIdentifier(prefix: identifierPrefix))
+    }
+
+    func download(_ keys: Set<String>, in linkable: [LinkableSuggestion]) {
+        guard let onDownloadSelected, !keys.isEmpty else { return }
         onDownloadSelected(Self.request(
-            selected: selectedKeys,
+            selected: keys,
             in: linkable,
             appendTarget: appendTarget,
             appendProfileId: appendProfileId
@@ -231,13 +216,8 @@ private extension LibraryChatSuggestionList {
     /// The ticks are deliberately not touched — pressing a row's button is not the
     /// same gesture as selecting it.
     func download(only suggestion: LinkableSuggestion, in linkable: [LinkableSuggestion]) {
-        guard let onDownloadSelected, let key = Self.selectableKey(suggestion) else { return }
-        onDownloadSelected(Self.request(
-            selected: [key],
-            in: linkable,
-            appendTarget: appendTarget,
-            appendProfileId: appendProfileId
-        ))
+        guard let key = Self.selectableKey(suggestion) else { return }
+        download([key], in: linkable)
     }
 }
 

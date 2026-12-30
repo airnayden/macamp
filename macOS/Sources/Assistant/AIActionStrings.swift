@@ -21,12 +21,12 @@ enum AIActionStrings {
     )
     static let moreLikeThisHelp = LocalizedStringResource(
         "app.ai.action.moreLikeThisHelp",
-        defaultValue: "Suggest a playlist built around this track, to review before it is saved",
+        defaultValue: "Suggest a playlist built around this song, to review before it is saved",
         comment: "Tooltip on the More Like This context-menu item"
     )
     static let moreLikeThisUnavailable = LocalizedStringResource(
         "app.ai.action.moreLikeThisUnavailable",
-        defaultValue: "This track's file is missing, so it cannot seed a playlist",
+        defaultValue: "This song's file is missing, so it cannot seed a playlist",
         comment: "Why More Like This is greyed out for a track whose file is gone"
     )
 
@@ -72,7 +72,7 @@ enum AIActionStrings {
     )
     static let organizeEnergyUnavailable = LocalizedStringResource(
         "app.ai.action.organizeEnergyUnavailable",
-        defaultValue: "Analyze your library in Settings ▸ Intelligence to reorder by energy",
+        defaultValue: "To sort by energy, measure your songs under “Tempo and energy” in Settings ▸ Assistant",
         comment: "Why Reorder by Energy is greyed out when too little of the library has been analyzed"
     )
 
@@ -100,7 +100,10 @@ enum AIActionStrings {
     )
     static let notEnoughAnalyzed = LocalizedStringResource(
         "app.ai.action.notEnoughAnalyzed",
-        defaultValue: "Not enough of this playlist has been analyzed yet — run Analyze in Settings ▸ Intelligence",
+        defaultValue: """
+        Too few songs of this playlist have been measured. Measure them under “Tempo and energy” in Settings \
+        ▸ Assistant.
+        """,
         comment: "Toast shown when too few tracks in this playlist carry audio analysis for an energy arc"
     )
     static let actionBusy = LocalizedStringResource(
@@ -160,7 +163,7 @@ enum AIActionStrings {
     static func tooShortToReorder(minimum: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.ai.action.tooShortToReorder",
-            defaultValue: "A playlist needs at least \(minimum) tracks to reorder by energy",
+            defaultValue: "A playlist needs at least \(minimum) songs to reorder by energy",
             comment: "Toast explaining an energy reorder was refused because the playlist is too short"
         )
     }
@@ -169,7 +172,7 @@ enum AIActionStrings {
     static func tooLongToReorder(limit: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.ai.action.tooLongToReorder",
-            defaultValue: "This playlist is too long to reorder by energy (limit \(limit) tracks)",
+            defaultValue: "This playlist is too long to reorder by energy (limit \(limit) songs)",
             comment: "Toast explaining an energy reorder was refused because the playlist exceeds the ranking limit"
         )
     }

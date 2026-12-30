@@ -18,7 +18,7 @@ import Foundation
 enum SignalPathStrings {
     static let title = LocalizedStringResource(
         "app.signalPath.title",
-        defaultValue: "Signal Path",
+        defaultValue: "Signal path",
         comment: "Title of the popover that shows what processing is applied to the playing audio"
     )
     static let help = LocalizedStringResource(

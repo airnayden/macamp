@@ -23,48 +23,14 @@
 // ── THE DISCLOSURE STATES THREE THINGS, DELIBERATELY ─────────────────────────
 //
 // What leaves (song titles and artists that are not in the library, to a search
-// provider and to a video service), WHEN it can leave (only while a cloud provider
-// is answering — the on-device path never has these tools), and what a key changes
+// provider and to a video service), WHEN it can leave (only while a chosen provider
+// is answering, one that runs on this Mac included), and what a key changes
 // (nothing about what is sent; only the provider's rate limit). A listener who reads
 // only the three payload rows has been told the whole of it.
 import Foundation
 
 extension PreferencesStrings {
     // MARK: Section chrome
-
-    static let webSuggestionsSection = LocalizedStringResource(
-        "app.preferences.intelligence.webSuggestions.section",
-        defaultValue: "Web & Music Suggestions",
-        comment: "Heading of the section that lets the assistant suggest music from outside your library"
-    )
-
-    static let webSuggestionsToggle = LocalizedStringResource(
-        "app.preferences.intelligence.webSuggestions.toggle",
-        defaultValue: "Suggest music beyond my library",
-        comment: "Switch enabling the optional public-web lookups behind music suggestions"
-    )
-
-    static let webSuggestionsCaption = LocalizedStringResource(
-        "app.preferences.intelligence.webSuggestions.caption",
-        defaultValue: """
-        Lets the assistant recommend songs you do not own yet, and attach a link to listen to each one.
-        """,
-        comment: "Caption explaining what the web-suggestions feature adds to the assistant"
-    )
-
-    static let webSuggestionsCloudOnlyCaption = LocalizedStringResource(
-        "app.preferences.intelligence.webSuggestions.cloudOnly.caption",
-        defaultValue: """
-        Only used while a cloud provider is answering. The on-device assistant never looks anything up.
-        """,
-        comment: "Caption stating the feature is inert on the on-device assistant tier"
-    )
-
-    static let webSuggestionsNeedsIntelligence = LocalizedStringResource(
-        "app.preferences.intelligence.webSuggestions.needsIntelligence",
-        defaultValue: "Turn on Intelligence above to use web suggestions.",
-        comment: "Caption shown when the master Intelligence switch is off and this section is inert"
-    )
 
     static let webSuggestionsKeyFailed = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.keyFailed",
@@ -103,7 +69,7 @@ extension PreferencesStrings {
 
     static let webSuggestionsSaveKey = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.keys.save",
-        defaultValue: "Save Key",
+        defaultValue: "Save key",
         comment: "Button storing the optional API key that was just typed"
     )
 
@@ -115,7 +81,7 @@ extension PreferencesStrings {
 
     static let webSuggestionsRemoveKey = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.keys.remove",
-        defaultValue: "Remove Key",
+        defaultValue: "Remove key",
         comment: "Button deleting a stored optional API key"
     )
 
@@ -197,10 +163,10 @@ extension PreferencesStrings {
     static let webSuggestionsConsentCloudOnlyItem = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.consent.cloudOnlyItem",
         defaultValue: """
-        This happens only while a cloud AI provider is selected. The on-device assistant is never \
-        given these lookups, so nothing leaves this Mac on that setting.
+        This happens only while the provider under “Who answers” is answering, Ollama on this Mac \
+        included. Without a provider, nothing is looked up.
         """,
-        comment: "Disclosure row stating the feature is active only on the cloud tier, never on-device"
+        comment: "Disclosure row stating when the lookups happen; the quoted words name the setting where a provider is chosen"
     )
 
     static let webSuggestionsConsentRateLimitItem = LocalizedStringResource(
@@ -216,7 +182,7 @@ extension PreferencesStrings {
         "app.preferences.intelligence.webSuggestions.consent.exclusions",
         defaultValue: """
         Your files, file paths, playlists and listening history are never sent — only the song text \
-        needed to search for a track.
+        needed to search for a song.
         """,
         comment: "Note listing what the web-suggestions feature never sends"
     )
@@ -229,7 +195,7 @@ extension PreferencesStrings {
 
     static let webSuggestionsConsentAccept = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.consent.accept",
-        defaultValue: "Turn On",
+        defaultValue: "Turn on",
         comment: "Button accepting the web-suggestions disclosure and enabling the feature"
     )
 
@@ -241,7 +207,7 @@ extension PreferencesStrings {
 
     static let webSuggestionsConsentCancel = LocalizedStringResource(
         "app.preferences.intelligence.webSuggestions.consent.cancel",
-        defaultValue: "Not Now",
+        defaultValue: "Not now",
         comment: "Button refusing the web-suggestions disclosure, leaving the feature off"
     )
 

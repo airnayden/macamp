@@ -14,15 +14,22 @@ enum SidebarMetrics {
     /// The strip the window's three round buttons sit in.
     static let titleBarHeight: CGFloat = 38
 
-    /// The system list keeps room for a chevron in front of every row. Rows without one
-    /// take that room back, so they line up with the search field above them.
-    static let chevronGutter: CGFloat = 13
+    /// Where the rows start: under the edge of the search field above them.
+    static let rowEdge: CGFloat = 12
+    /// Where the system list starts its rows once one of them can open. It then keeps room
+    /// for a chevron in front of every row, and rows without one take that room back.
+    static let edgeWithChevrons: CGFloat = 25
     static let trailingGutter: CGFloat = 4
     /// Section names stand over the icons of their rows.
     static let headerInset: CGFloat = 8
     /// What is left of a section's line while the pointer is over it: the system then puts
     /// its fold arrow at the end.
     static let headerWidthBesideArrow: CGFloat = 184
+}
+
+extension EnvironmentValues {
+    /// Where the system list starts its rows at the moment.
+    @Entry var sidebarListEdge = SidebarMetrics.edgeWithChevrons
 }
 
 extension View {

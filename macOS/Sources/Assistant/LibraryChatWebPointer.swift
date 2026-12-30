@@ -56,50 +56,24 @@ final class LibraryChatWebPointer {
 
 // MARK: - The row
 
-/// One dismissible caption, drawn like the transcript's other notices.
+/// One dismissible line above the field.
 struct LibraryChatWebPointerBanner: View {
     let dismiss: () -> Void
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-            Image(systemName: "globe")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .accessibilityHidden(true)
-            // The identifier sits on the `Text` rather than on this stack: the row
-            // holds an interactive child, so it cannot be collapsed into one
-            // accessibility element, and an identifier on a plain container has no
-            // element of its own for a UI test to resolve.
-            Text(LibraryChatStrings.webPointerMessage)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("assistant.chat.webPointer")
-            Spacer(minLength: 0)
-            dismissButton
+        HStack(alignment: .top, spacing: 8) {
+            // The identifier sits on the line rather than on this stack: the row holds a
+            // button, so it cannot be collapsed into one accessibility element, and an
+            // identifier on a plain container has none of its own for a UI test to resolve.
+            HiFiNotice(text: Text(LibraryChatStrings.webPointerMessage).accessibilityLabel(
+                Text(LibraryChatStrings.webPointerMessage)
+            ))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("assistant.chat.webPointer")
+            GlyphButton("xmark", LibraryChatStrings.webPointerDismiss, action: dismiss)
+                .padding(.vertical, -6)
+                .accessibilityIdentifier("assistant.chat.webPointer.dismiss")
         }
-        .padding(tokens.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
-        )
-    }
-
-    private var dismissButton: some View {
-        Button(action: dismiss) {
-            Image(systemName: "xmark")
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .help(Text(LibraryChatStrings.webPointerDismiss))
-        .accessibilityLabel(Text(LibraryChatStrings.webPointerDismiss))
-        .accessibilityIdentifier("assistant.chat.webPointer.dismiss")
     }
 }
 

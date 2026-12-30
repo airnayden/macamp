@@ -18,7 +18,7 @@ public final class LibraryFolderCoordinator {
     public let importProgress: ImportProgressModel
     /// Monotone signal emitted after all library projections have refreshed.
     public private(set) var revision = 0
-    /// Mid-import refreshes so far, see ``contentMark``.
+    /// Refreshes that were not the end of an operation so far, see ``contentMark``.
     private var importRefreshes = 0
     /// Changes whenever the library may hold something new: with ``revision``, and also
     /// while an import runs and when it ends. An import started by the folder watcher
@@ -114,6 +114,13 @@ public final class LibraryFolderCoordinator {
     /// which must not happen before ``startWatchingAndScheduleCatchUp()`` starts it.
     public func publishProjections() {
         schedule(.projection(roots: access.roots.map(\.url)))
+    }
+
+    /// Has everything that shows the library read it again, after something other than an
+    /// import filled in details of its songs.
+    public func songsChanged() async {
+        await contentRefresh()
+        importRefreshes &+= 1
     }
 
     /// Starts FSEvents and queues the launch catch-up, without awaiting it.

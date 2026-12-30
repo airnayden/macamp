@@ -151,7 +151,9 @@ extension LibraryScanner {
             try database.writer.write { db in
                 var newRows = inserts
                 var changedRows = updates
-                try Self.resolveGraph(db, inserts: &newRows, updates: &changedRows)
+                var links = LibraryLinks()
+                try links.stamp(&newRows, db)
+                try links.stamp(&changedRows, db)
                 for index in newRows.indices {
                     try newRows[index].insert(db)
                 }
@@ -271,112 +273,4 @@ extension LibraryScanner {
             channelCount: metadata.channelCount
         )
     }
-}
-
-// MARK: - Artist/album graph (find-or-create + FK stamping)
-
-extension LibraryScanner {
-    /// Finds-or-creates every artist/album this chunk references and stamps each
-    /// record's `artistId`/`albumId`. A per-chunk cache collapses the work to one
-    /// fetch + at most one insert per distinct artist and album, so it stays cheap
-    /// no matter how many tracks share an artist or album.
-    fileprivate static func resolveGraph(
-        _ db: Database,
-        inserts: inout [TrackRecord],
-        updates: inout [TrackRecord]
-    ) throws {
-        var caches = GraphCaches()
-        try stampGraph(db, records: &inserts, caches: &caches)
-        try stampGraph(db, records: &updates, caches: &caches)
-    }
-
-    /// Groups each track's album under its album-artist when tagged (compilation
-    /// grouping), else its track artist. A blank artist or album leaves that FK
-    /// `nil` — no "Unknown" placeholder rows are created.
-    private static func stampGraph(
-        _ db: Database,
-        records: inout [TrackRecord],
-        caches: inout GraphCaches
-    ) throws {
-        for index in records.indices {
-            let artistName = nonEmpty(records[index].artistName)
-            let albumTitle = nonEmpty(records[index].albumTitle)
-            let albumArtist = nonEmpty(records[index].albumArtist)
-            if let artistName {
-                records[index].artistId = try findOrCreateArtist(db, name: artistName, caches: &caches)
-            }
-            guard let albumTitle else {
-                continue
-            }
-            var ownerId: Int64?
-            if let ownerName = albumArtist ?? artistName {
-                ownerId = try findOrCreateArtist(db, name: ownerName, caches: &caches)
-            }
-            records[index].albumId = try findOrCreateAlbum(db, title: albumTitle, artistId: ownerId, caches: &caches)
-        }
-    }
-
-    private static func findOrCreateArtist(
-        _ db: Database,
-        name: String,
-        caches: inout GraphCaches
-    ) throws -> Int64 {
-        if let cached = caches.artists[name] {
-            return cached
-        }
-        let existing = try ArtistRecord.filter(ArtistRecord.Columns.name == name).fetchOne(db)
-        if let existing, let id = existing.id {
-            caches.artists[name] = id
-            return id
-        }
-        var record = ArtistRecord(name: name, sortName: name)
-        try record.insert(db)
-        let id = record.id ?? 0
-        caches.artists[name] = id
-        return id
-    }
-
-    private static func findOrCreateAlbum(
-        _ db: Database,
-        title: String,
-        artistId: Int64?,
-        caches: inout GraphCaches
-    ) throws -> Int64 {
-        let key = AlbumKey(title: title, artistId: artistId)
-        if let cached = caches.albums[key] {
-            return cached
-        }
-        let existing = try AlbumRecord
-            .filter(AlbumRecord.Columns.title == title)
-            .filter(AlbumRecord.Columns.artistId == artistId)
-            .fetchOne(db)
-        if let existing, let id = existing.id {
-            caches.albums[key] = id
-            return id
-        }
-        var record = AlbumRecord(title: title, sortTitle: title, artistId: artistId)
-        try record.insert(db)
-        let id = record.id ?? 0
-        caches.albums[key] = id
-        return id
-    }
-
-    private static func nonEmpty(_ value: String?) -> String? {
-        guard let value, !value.isEmpty else {
-            return nil
-        }
-        return value
-    }
-}
-
-/// Composite identity of an album row — title plus owning-artist id (`nil` when
-/// no artist resolved) — so the per-chunk album cache dedupes correctly.
-private struct AlbumKey: Hashable {
-    let title: String
-    let artistId: Int64?
-}
-
-private struct GraphCaches {
-    var artists: [String: Int64] = [:]
-    var albums: [AlbumKey: Int64] = [:]
 }

@@ -35,24 +35,33 @@ struct PlaylistExportSheet: View {
     @State private var exportFailed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.large) {
-            Text(MacAMPStrings.playlistExportTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            Picker(selection: $format) {
-                ForEach(PlaylistFormat.allCases, id: \.self) { option in
-                    Text(verbatim: option.displayName).tag(option)
+        MetalSheet(title: Text(MacAMPStrings.playlistExportTitle), message: Text(verbatim: playlistName), width: 420) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    label(MacAMPStrings.playlistExportFormat)
+                    SettingMenu(
+                        label: MacAMPStrings.playlistExportFormat,
+                        selection: $format,
+                        choices: PlaylistFormat.allCases.map { .init($0, verbatim: $0.displayName) },
+                        identifier: "playlist.export.format"
+                    )
                 }
-            } label: {
-                Text(MacAMPStrings.playlistExportFormat)
+                HStack {
+                    label(MacAMPStrings.playlistExportRelativePaths)
+                    Toggle(isOn: $relativePaths) { Text(MacAMPStrings.playlistExportRelativePaths) }
+                        .labelsHidden()
+                        .toggleStyle(HiFiSwitchStyle())
+                        .accessibilityIdentifier("playlist.export.relativePaths")
+                }
             }
-            Toggle(isOn: $relativePaths) {
-                Text(MacAMPStrings.playlistExportRelativePaths)
-            }
-            actions
+        } keys: {
+            if isExporting { ProgressView().controlSize(.small) }
+            MetalButton(MacAMPStrings.playlistCancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            MetalButton(MacAMPStrings.playlistExportAction, isMain: true, action: export)
+                .keyboardShortcut(.defaultAction)
+                .disabled(isExporting)
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 360)
         .alert(Text(MacAMPStrings.playlistExportFailedTitle), isPresented: $exportFailed) {
             Button(role: .cancel) {} label: { Text(MacAMPStrings.playlistImportDone) }
         } message: {
@@ -60,23 +69,12 @@ struct PlaylistExportSheet: View {
         }
     }
 
-    private var actions: some View {
-        HStack(spacing: tokens.spacing.small) {
-            if isExporting {
-                ProgressView().controlSize(.small)
-            }
-            Spacer()
-            Button(role: .cancel) { dismiss() } label: {
-                Text(MacAMPStrings.playlistCancel)
-            }
-            .pointingHandCursor()
-            Button(action: export) {
-                Text(MacAMPStrings.playlistExportAction)
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(isExporting)
-            .pointingHandCursor()
-        }
+    private func label(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
     }
 
     private func export() {

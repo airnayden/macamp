@@ -1,5 +1,5 @@
 // IntelligenceSubscriptionSignInSheets — the two modals that host a subscription
-// login, split out of `IntelligenceProviderSection.swift`.
+// login, split out of `IntelligenceProviderSetting.swift`.
 //
 // Split for one mechanical reason: `.swiftlint.yml` does not override
 // `file_length`, so the 400-line ceiling applies under `--strict`, and adding a
@@ -18,26 +18,11 @@
 // would still be unconfigured — and two `OAuthCredentialEngine`s over one Keychain
 // slot each memoise their own in-flight refresh, defeating the single-flighting
 // that stops a single-use refresh token being spent twice.
-//
-// ── WHY `multilineTextAlignment` IS RESET ─────────────────────────────────────
-//
-// The presenter is a button inside a `Form`'s `LabeledContent`, whose trailing
-// content centres wrapped text — and a sheet inherits the environment of whatever
-// presents it. Without the reset, every caption in these flows arrives centred.
 #if MACAMP_EXTERNAL_OAUTH
-    import DesignSystem
     import SwiftUI
 
-    /// Hosts ``ClaudeSignInView`` as a modal.
-    ///
-    /// That view is deliberately chrome-free so it composes inside a `Form` as well
-    /// as a sheet, which leaves the frame, the padding, and — the part that matters
-    /// — the way OUT to whoever presents it: its own buttons all drive the login,
-    /// and none of them dismisses anything.
+    /// Signing in to a Claude subscription.
     struct ClaudeSignInSheet: View {
-        @Environment(\.designTokens) private var tokens
-        @Environment(\.colorScheme) private var scheme
-
         @State private var model: ClaudeSignInModel
 
         @MainActor
@@ -46,21 +31,18 @@
         }
 
         var body: some View {
-            SubscriptionSignInSheetFrame(tokens: tokens, scheme: scheme) {
+            SignInSheetFrame(title: ExternalOAuthStrings.claudeTitle, caption: ExternalOAuthStrings.claudeCaption) {
                 ClaudeSignInView(model: model)
             }
         }
     }
 
-    /// Hosts ``ChatGPTSignInView`` as a modal.
+    /// Signing in to a ChatGPT subscription.
     ///
     /// Dismissing this sheet does NOT cancel an attempt in progress — the model
     /// owns the loopback socket and tears it down on its own exit paths, so a
     /// listener who closes the window mid-approval loses nothing but the view.
     struct ChatGPTSignInSheet: View {
-        @Environment(\.designTokens) private var tokens
-        @Environment(\.colorScheme) private var scheme
-
         @State private var model: ChatGPTSignInModel
 
         @MainActor
@@ -69,38 +51,29 @@
         }
 
         var body: some View {
-            SubscriptionSignInSheetFrame(tokens: tokens, scheme: scheme) {
+            SignInSheetFrame(title: ChatGPTOAuthStrings.title, caption: ChatGPTOAuthStrings.caption) {
                 ChatGPTSignInView(model: model)
             }
         }
     }
 
-    /// The chrome both sheets share: padding, width, canvas, and the ONE control
-    /// that dismisses — the flows themselves never do.
-    private struct SubscriptionSignInSheetFrame<Content: View>: View {
-        let tokens: DesignTokens
-        let scheme: ColorScheme
-        @ViewBuilder let content: () -> Content
+    /// What both sheets share, and the ONE key that closes them — the flows themselves
+    /// never do.
+    private struct SignInSheetFrame<Content: View>: View {
+        let title: LocalizedStringResource
+        let caption: LocalizedStringResource
+        @ViewBuilder let content: Content
 
         @Environment(\.dismiss) private var dismiss
 
         var body: some View {
-            VStack(alignment: .leading, spacing: tokens.spacing.large) {
-                content()
-                HStack {
-                    Spacer()
-                    Button(role: .cancel) { dismiss() } label: {
-                        Text(PreferencesStrings.intelligenceConnectorSignInDone)
-                    }
+            MetalSheet(title: title, message: caption, width: 460) {
+                content
+            } keys: {
+                MetalButton(PreferencesStrings.intelligenceConnectorSignInDone) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .pointingHandCursor()
                     .accessibilityIdentifier("intelligence.connectorSignIn.doneButton")
-                }
             }
-            .multilineTextAlignment(.leading)
-            .padding(tokens.spacing.large)
-            .frame(width: 460)
-            .background(tokens.colors.canvas.resolve(scheme))
         }
     }
 #endif

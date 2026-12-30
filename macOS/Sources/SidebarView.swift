@@ -17,10 +17,13 @@ struct SidebarView: View {
     @State private var renameTarget: PlaylistRecord?
     @State private var renameText = ""
     @State private var deleteTarget: PlaylistRecord?
+    @State private var listEdge = SidebarMetrics.edgeWithChevrons
+
+    private nonisolated static let listSpace = "sidebar.list"
 
     private var sidebarSelectionBinding: Binding<SidebarDestination?> {
         Binding(
-            get: { nav.sidebar },
+            get: { nav.detour == nil ? nav.sidebar : nil },
             set: { if let newValue = $0 { nav.sidebar = newValue } }
         )
     }
@@ -61,6 +64,12 @@ struct SidebarView: View {
         environment.profileService.activeProfile.id ?? ProfileRecord.guestID
     }
 
+    /// Suggestions that wait for a decision.
+    private var waitingProposals: Int? {
+        let count = environment.intelligence?.proposals.proposals.count ?? 0
+        return count == 0 ? nil : count
+    }
+
     private var karaokeReadyBadgeLoadKey: KaraokeReadyBadgeLoadKey {
         KaraokeReadyBadgeLoadKey(
             readyVersion: environment.karaokeReadyStore.version,
@@ -86,7 +95,7 @@ struct SidebarView: View {
             }
             if assistantAvailable {
                 Section(isExpanded: expansionBinding(.intelligence)) {
-                    row(.assistant)
+                    row(.assistant, count: waitingProposals)
                 } header: {
                     sectionHeader(AssistantPaneStrings.sidebarSection, id: .intelligence)
                 }
@@ -124,14 +133,11 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .environment(\.defaultMinListRowHeight, 32)
+        .environment(\.sidebarListEdge, listEdge)
+        .coordinateSpace(.named(Self.listSpace))
         .accessibilityIdentifier("sidebar.list")
         .scrollContentBackground(.hidden)
         .background { BareListStyle() }
-        // Pinned under the list so it cannot overlap the folder filter field or a section
-        // header; the model's zero-work guard is the only visibility guard.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarImportProgressBar(progress: environment.libraryFolders.importProgress)
-        }
         // On the LIST, not inside the section: a collapsed Folders section renders no
         // content, so a selection change would otherwise go unrecorded.
         .onChange(of: nav.sidebar) { _, destination in
@@ -139,7 +145,7 @@ struct SidebarView: View {
         }
         .onChange(of: environment.libraryFolders.revision) { _, _ in
             if case let .folder(id) = nav.sidebar, environment.libraryFolders.sidebar.path(forId: id) == nil {
-                nav.sidebar = .fixed(.allTracks)
+                nav.fallBack(to: .fixed(.allTracks))
             }
         }
         .task {
@@ -231,9 +237,10 @@ struct SidebarView: View {
             icon: .symbol(section.systemImage),
             title: Text(section.label),
             count: count,
-            isSelected: nav.sidebar == destination,
+            isSelected: nav.isShowing(destination),
             dropTarget: destination.dropTarget
         )
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.listSpace)).minX } action: { listEdge = $0 }
         .bareSidebarRow()
         .tag(destination)
         .accessibilityIdentifier("sidebar.row.\(section.rawValue)")
@@ -244,7 +251,7 @@ struct SidebarView: View {
         return SidebarRow(
             icon: .tape(.label(forPlaylist: playlist.id)),
             title: Text(verbatim: playlist.name),
-            isSelected: nav.sidebar == destination,
+            isSelected: nav.isShowing(destination),
             dropTarget: .playlist(playlist)
         )
         .bareSidebarRow()

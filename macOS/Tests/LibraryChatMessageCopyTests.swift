@@ -126,6 +126,27 @@ struct LibraryChatMessageCopyTests {
         #expect(!LibraryChatMessageRow.canCopy(.listener("")))
     }
 
+    // MARK: - What is drawn
+
+    @Test("words between two pairs of asterisks are drawn bold, and nothing else is touched", arguments: [
+        ("Here is **Midnight drive**: twelve songs.", "Here is Midnight drive: twelve songs.", ["Midnight drive"]),
+        ("**A** and **B side**", "A and B side", ["A", "B side"]),
+        ("**M*A*S*H**", "M*A*S*H", ["M*A*S*H"]),
+        ("*NSYNC, M*A*S*H and _why?", "*NSYNC, M*A*S*H and _why?", []),
+        ("2 ** 3 ** 4, and **never closed\n**", "2 ** 3 ** 4, and **never closed\n**", []),
+        ("[here](https://example.com)", "[here](https://example.com)", []),
+    ])
+    func boldWordsAreDrawnBold(text: String, drawn: String, bold: [String]) {
+        let words = LibraryChatMessageRow.styled(text)
+
+        #expect(String(words.characters) == drawn)
+        #expect(words.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+            .map { String(words[$0.range].characters) } == bold)
+        // What is copied keeps every asterisk.
+        let message = LibraryChatMessage(role: .assistant, text: text)
+        #expect(LibraryChatMessageRow.copyText(for: message) == text)
+    }
+
     // MARK: - Identifiers a UI test can find
 
     @Test("the Copy item hangs off the bubble's own identifier, per role and per row")

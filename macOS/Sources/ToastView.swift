@@ -25,17 +25,19 @@ public final class ToastManager {
     }
 }
 
+/// A small plate of metal at the top of the window that says what just happened, and goes
+/// again by itself.
 struct ToastOverlay: View {
     @Environment(ToastManager.self) private var toastManager
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack {
             if let toast = toastManager.activeToast {
-                toastBubble(toast)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .animation(.spring(duration: 0.3), value: toastManager.activeToast)
+                plate(toast)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
             Spacer()
         }
@@ -43,28 +45,20 @@ struct ToastOverlay: View {
         .allowsHitTesting(false)
     }
 
-    private func toastBubble(_ toast: ToastManager.ToastMessage) -> some View {
-        HStack(spacing: tokens.spacing.small) {
+    private func plate(_ toast: ToastManager.ToastMessage) -> some View {
+        HStack(spacing: 10) {
             Image(systemName: toast.icon)
-                .foregroundStyle(tokens.colors.onAccent.resolve(scheme))
+                .foregroundStyle(tokens.hifi.gold.resolve(scheme))
             Text(verbatim: toast.text)
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.onAccent.resolve(scheme))
-                .lineLimit(1)
+                .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                .lineLimit(2)
         }
-        .padding(.horizontal, tokens.spacing.large)
-        .padding(.vertical, tokens.spacing.small)
-        .background(
-            Capsule(style: .continuous)
-                .fill(tokens.colors.accent.resolve(scheme))
-                .shadow(
-                    color: Color.black.opacity(tokens.elevation.medium.colorOpacity),
-                    radius: tokens.elevation.medium.radius,
-                    x: tokens.elevation.medium.offsetX,
-                    y: tokens.elevation.medium.offsetY
-                )
-        )
-        .padding(.top, tokens.spacing.medium)
+        .font(.system(size: 13.5, weight: .semibold))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+        .metalCase(cornerRadius: 9)
+        .frame(maxWidth: 560)
+        .padding(.top, 14)
         // Combined first: an identifier on a container holding an SF Symbol is
         // shadowed by its children, and `.combine` leaves none to shadow it.
         .accessibilityElement(children: .combine)

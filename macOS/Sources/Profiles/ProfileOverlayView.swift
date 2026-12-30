@@ -1,3 +1,5 @@
+// ProfileOverlayView — "Who's listening?": the whole window shows the picture, and in front
+// of it a metal case with everybody in it, or with the pad for somebody's PIN.
 import DesignSystem
 import Foundation
 import Persistence
@@ -8,37 +10,39 @@ struct ProfileOverlayView: View {
     @Binding var isPresented: Bool
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(NavigationModel.self) private var nav
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var stage: ProfileOverlayStage = .grid
     @State private var editorRequest: EditorRequest?
+    /// Settings asked for one person: once that is done, there is nothing left to choose.
+    @State private var isErrand = false
 
     var body: some View {
         ZStack {
-            backdropCatcher
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(perform: stepBack)
             content
-            if case let .pinPrompt(profile, purpose) = stage {
-                pinLayer(profile: profile, purpose: purpose)
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onExitCommand(perform: handleDismissRequest)
-        .sheet(item: $editorRequest) { request in
+        .overlay(alignment: .topTrailing) { closeButton }
+        .overlay(alignment: .top) { WindowHandle().frame(height: 28).padding(.trailing, 120) }
+        .followsCoverColours()
+        .onExitCommand(perform: stepBack)
+        .onAppear(perform: takeRequest)
+        .sheet(item: $editorRequest, onDismiss: endErrand) { request in
             ProfileEditorView(profile: request.profile)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("profiles.overlay")
     }
 
-    private var backdropCatcher: some View {
-        Color.clear
-            .contentShape(Rectangle())
-            .onTapGesture(perform: handleDismissRequest)
-    }
-
+    @ViewBuilder
     private var content: some View {
-        VStack(spacing: tokens.spacing.xLarge) {
-            header
+        switch stage {
+        case .grid:
             ProfileOverlayGrid(
                 profiles: environment.profileService.profiles,
                 activeProfileId: environment.profileService.activeProfile.id ?? ProfileRecord.guestID,
@@ -46,58 +50,47 @@ struct ProfileOverlayView: View {
                 onEdit: edit,
                 onCreate: { editorRequest = EditorRequest(profile: nil) }
             )
-        }
-        .padding(tokens.spacing.xxLarge)
-        .frame(maxWidth: 760)
-        .opacity(stage.isGrid ? 1 : 0.15)
-    }
-
-    private var header: some View {
-        ZStack {
-            Text(ProfileStrings.overlayTitle)
-                .font(tokens.typography.displayMedium.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .allowsHitTesting(false)
-                .accessibilityIdentifier("profiles.overlay")
-            HStack {
-                Spacer()
-                closeButton
-            }
+            .transition(.opacity)
+        case let .pinPrompt(profile, purpose):
+            PINPromptView(
+                profile: profile,
+                onCancel: stepBack,
+                onSubmit: { pin in handlePINSubmit(pin: pin, profile: profile, purpose: purpose) }
+            )
+            .transition(.opacity)
         }
     }
 
     private var closeButton: some View {
-        Button(action: dismissOverlay) {
-            Image(systemName: "xmark.circle.fill")
-                .font(.title2)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
-        .buttonStyle(.plain)
-        .help(Text(ProfileStrings.overlayClose))
-        .accessibilityLabel(Text(ProfileStrings.overlayClose))
-    }
-
-    private func pinLayer(profile: ProfileRecord, purpose: PINPurpose) -> some View {
-        ZStack {
-            tokens.colors.canvas.resolve(scheme).opacity(0.6)
-                .contentShape(Rectangle())
-                .onTapGesture { stage = .grid }
-            PINPromptView(
-                profileName: displayName(for: profile),
-                onCancel: { stage = .grid },
-                onSubmit: { pin in handlePINSubmit(pin: pin, profile: profile, purpose: purpose) }
-            )
-        }
+        HeaderButton(icon: "xmark", title: ProfileStrings.overlayClose, action: dismissOverlay)
+            .padding(.top, 18)
+            .padding(.trailing, 22)
+            .accessibilityIdentifier("profiles.close")
     }
 }
 
 // MARK: - Actions
 
 private extension ProfileOverlayView {
+    func takeRequest() {
+        guard let request = nav.listenerRequest else { return }
+        nav.listenerRequest = nil
+        isErrand = true
+        switch request {
+        case let .choose(profile): select(profile)
+        case let .edit(profile): edit(profile)
+        case .add: editorRequest = EditorRequest(profile: nil)
+        }
+    }
+
+    func endErrand() {
+        if isErrand { dismissOverlay() }
+    }
+
     func select(_ profile: ProfileRecord) {
         guard let id = profile.id else { return }
-        if requiresPIN(profile) {
-            stage = .pinPrompt(profile: profile, purpose: .switchTo)
+        if profile.asksForPIN {
+            show(.pinPrompt(profile: profile, purpose: .switchTo))
         } else {
             try? environment.profileService.switchTo(profileId: id, pin: nil)
             dismissOverlay()
@@ -105,8 +98,8 @@ private extension ProfileOverlayView {
     }
 
     func edit(_ profile: ProfileRecord) {
-        if requiresPIN(profile) {
-            stage = .pinPrompt(profile: profile, purpose: .edit)
+        if profile.asksForPIN {
+            show(.pinPrompt(profile: profile, purpose: .edit))
         } else {
             editorRequest = EditorRequest(profile: profile)
         }
@@ -124,7 +117,7 @@ private extension ProfileOverlayView {
             }
         case .edit:
             guard verifyPIN(pin, for: profile) else { return false }
-            stage = .grid
+            show(.grid)
             editorRequest = EditorRequest(profile: profile)
             return true
         }
@@ -138,27 +131,22 @@ private extension ProfileOverlayView {
         return ProfilePIN.verify(pin: pin, hash: hash, salt: salt)
     }
 
-    func requiresPIN(_ profile: ProfileRecord) -> Bool {
-        profile.pinHash != nil && profile.id != ProfileRecord.guestID
-    }
-
-    func handleDismissRequest() {
-        if stage.isGrid {
+    func stepBack() {
+        if stage.isGrid || isErrand {
             dismissOverlay()
         } else {
-            stage = .grid
+            show(.grid)
         }
+    }
+
+    func show(_ next: ProfileOverlayStage) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: tokens.motion.quick)) { stage = next }
     }
 
     func dismissOverlay() {
-        stage = .grid
         withAnimation(reduceMotion ? nil : .easeInOut(duration: tokens.motion.standard)) {
             isPresented = false
         }
-    }
-
-    func displayName(for profile: ProfileRecord) -> String {
-        profile.id == ProfileRecord.guestID ? String(localized: ProfileStrings.guestName) : profile.name
     }
 }
 

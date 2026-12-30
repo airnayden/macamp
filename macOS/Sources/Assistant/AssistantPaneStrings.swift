@@ -24,7 +24,7 @@ enum AssistantPaneStrings {
 
     static let promptPlaceholder = LocalizedStringResource(
         "app.assistant.promptPlaceholder",
-        defaultValue: "Describe a playlist — “upbeat 90s rock”",
+        defaultValue: "What do you want to hear?",
         comment: "Placeholder inside the assistant request field"
     )
     static let promptLabel = LocalizedStringResource(
@@ -34,17 +34,17 @@ enum AssistantPaneStrings {
     )
     static let submit = LocalizedStringResource(
         "app.assistant.submit",
-        defaultValue: "Suggest",
+        defaultValue: "Ask",
         comment: "Button that sends the typed request to the assistant"
     )
     static let submitHelp = LocalizedStringResource(
         "app.assistant.submitHelp",
-        defaultValue: "Turn this request into a playlist you can review before it is saved",
+        defaultValue: "Nothing is saved until you say so",
         comment: "Tooltip on the assistant request button"
     )
     static let appleIntelligence = LocalizedStringResource(
         "app.assistant.appleIntelligence",
-        defaultValue: "Enhanced by Apple Intelligence",
+        defaultValue: "Answered by Apple Intelligence on this Mac. Nothing is sent out.",
         comment: "Caption shown only while the on-device language model is available"
     )
 
@@ -56,7 +56,7 @@ enum AssistantPaneStrings {
     static func poweredBy(provider: String, model: String) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.assistant.poweredBy",
-            defaultValue: "Powered by \(provider) — \(model)",
+            defaultValue: "Answered by \(provider), \(model)",
             comment: "Caption naming the cloud AI provider and the model answering in the assistant pane"
         )
     }
@@ -69,52 +69,22 @@ enum AssistantPaneStrings {
     static func poweredBy(provider: String) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.assistant.poweredByProvider",
-            defaultValue: "Powered by \(provider)",
+            defaultValue: "Answered by \(provider)",
             comment: "Caption naming the cloud AI provider answering in the assistant pane, with no model chosen"
         )
     }
 
     // MARK: Feed
 
-    static let autoMixesTitle = LocalizedStringResource(
-        "app.assistant.autoMixesTitle",
-        defaultValue: "Auto Mixes",
-        comment: "Header above the automatically generated mix cards"
-    )
     static let autoMixSubtitle = LocalizedStringResource(
         "app.assistant.autoMixSubtitle",
-        defaultValue: "Refreshed from what you have been playing",
+        defaultValue: "What you play these days",
         comment: "Subtitle on an auto-mix suggestion card"
-    )
-    static let rediscoveryTitle = LocalizedStringResource(
-        "app.assistant.rediscoveryTitle",
-        defaultValue: "Rediscover",
-        comment: "Header above the rediscovery mix cards"
     )
     static let rediscoverySubtitle = LocalizedStringResource(
         "app.assistant.rediscoverySubtitle",
-        defaultValue: "Favourites you have not played in a while",
+        defaultValue: "Not played in a while",
         comment: "Subtitle on a rediscovery suggestion card"
-    )
-    static let hygieneTitle = LocalizedStringResource(
-        "app.assistant.hygieneTitle",
-        defaultValue: "Library Health",
-        comment: "Header above the library hygiene summary card"
-    )
-    static let hygieneIssues = LocalizedStringResource(
-        "app.assistant.hygieneIssues",
-        defaultValue: "Things worth reviewing",
-        comment: "Title of the hygiene card when the library has findings; the count is shown beside it"
-    )
-    static let hygieneIssuesSubtitle = LocalizedStringResource(
-        "app.assistant.hygieneIssuesSubtitle",
-        defaultValue: "Duplicates, mixed genre spellings and missing tags",
-        comment: "Subtitle listing what the hygiene pass looks for"
-    )
-    static let hygieneClean = LocalizedStringResource(
-        "app.assistant.hygieneClean",
-        defaultValue: "Your library looks tidy",
-        comment: "Title of the hygiene card when the pass found nothing"
     )
     static let openPlaylist = LocalizedStringResource(
         "app.assistant.openPlaylist",
@@ -131,22 +101,22 @@ enum AssistantPaneStrings {
     )
     static let emptyTitle = LocalizedStringResource(
         "app.assistant.emptyTitle",
-        defaultValue: "No Suggestions Yet",
+        defaultValue: "No suggestions yet",
         comment: "Empty state title when the assistant has nothing to show"
     )
     static let emptyMessage = LocalizedStringResource(
         "app.assistant.emptyMessage",
-        defaultValue: "Add music and play a few tracks, or ask for a playlist above.",
+        defaultValue: "Play a few songs, or ask for a playlist below.",
         comment: "Empty state message when the assistant has nothing to show"
     )
     static let disabledTitle = LocalizedStringResource(
         "app.assistant.disabledTitle",
-        defaultValue: "Intelligence Is Off",
+        defaultValue: "The assistant is off",
         comment: "State shown when the assistant pane is reached while the Intelligence toggle is off"
     )
     static let disabledMessage = LocalizedStringResource(
         "app.assistant.disabledMessage",
-        defaultValue: "Turn Intelligence on in Settings to get playlist suggestions.",
+        defaultValue: "Switch it on in Settings to get playlist suggestions.",
         comment: "Message telling the user where to switch the Intelligence feature back on"
     )
 
@@ -203,24 +173,14 @@ enum AssistantPaneStrings {
         defaultValue: "Apple Intelligence couldn't answer, so this was matched on your Mac instead.",
         comment: "Notice shown when the on-device model threw and the heuristic tier answered"
     )
-    static let pendingTitle = LocalizedStringResource(
-        "app.assistant.pendingTitle",
-        defaultValue: "Waiting for you",
-        comment: "Heading of the feed section listing proposals that have not been reviewed yet"
-    )
     static let pendingSubtitle = LocalizedStringResource(
         "app.assistant.pendingSubtitle",
         defaultValue: "Suggested, not saved. Review it to decide.",
         comment: "Subtitle of a card for a proposal awaiting review"
     )
-    static let pendingOpen = LocalizedStringResource(
-        "app.assistant.pendingOpen",
-        defaultValue: "Review",
-        comment: "Action hint on a card that opens an un-reviewed proposal"
-    )
     static let pendingUnnamed = LocalizedStringResource(
         "app.assistant.pendingUnnamed",
-        defaultValue: "A change to review",
+        defaultValue: "A change to look at",
         comment: "Title of a pending proposal that carries no name of its own"
     )
 }

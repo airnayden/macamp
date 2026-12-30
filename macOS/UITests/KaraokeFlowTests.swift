@@ -52,11 +52,6 @@ final class KaraokeFlowTests: XCTestCase {
     /// `PreferencesStrings.tabKaraoke` English default (todo 10) — the RELOCATED karaoke tab that
     /// now hosts `preferences.karaoke.toggle` (moved off the Playback tab).
     private let karaokeTabTitle = "Karaoke"
-    /// `PreferencesStrings.karaokePrune` English default — the cache-size-limit toggle.
-    private let pruneToggleLabel = "Limit cache size"
-    /// `PreferencesStrings.karaokeCacheCap` English default — the cap picker shown only while
-    /// pruning is enabled. Internal so the sibling helpers file's `capPicker` can read it.
-    let capPickerLabel = "Maximum size"
 
     // MARK: - Lifecycle
 
@@ -316,24 +311,24 @@ final class KaraokeFlowTests: XCTestCase {
         selectPreferencesTab(karaokeTabTitle)
         expect(element("preferences.karaoke.toggle"), "the Karaoke preferences pane should load")
 
-        // Pruning is forced ON at launch ⇒ the "Maximum size" cap picker is visible.
+        // Pruning is forced ON at launch ⇒ the largest size can be chosen.
         expect(capPicker, timeout: 10, "with pruning on, the cap picker should be visible")
 
-        // Pruning OFF ⇒ the cap picker is removed from the pane. The prune section sits below the
-        // window fold, so scroll it into view before clicking.
-        expect(pruneToggle, timeout: 10, "the '\(pruneToggleLabel)' toggle should be reachable")
-        revealInSettings(pruneToggle)
+        // Pruning OFF ⇒ the cap picker is gone. The switch may lie below the fold, so scroll it into
+        // view before clicking.
+        expect(pruneToggle, timeout: 10, "the switch that limits the size should be reachable")
+        app.scrollSettings(to: pruneToggle)
         pruneToggle.click()
         XCTAssertTrue(wait(capPicker, "exists == false", timeout: 10), "pruning off should hide the cap picker")
         snapshot("06-prune-off")
 
         // Pruning ON again ⇒ the cap picker reappears.
-        revealInSettings(pruneToggle)
+        app.scrollSettings(to: pruneToggle)
         pruneToggle.click()
         expect(capPicker, timeout: 10, "pruning back on should show the cap picker again")
         snapshot("07-prune-on")
 
-        closeSettingsWindow()
+        app.closeSettings()
     }
 
     /// Failure mode: launched WITHOUT `UITEST_KARAOKE_FAKE` and with no bundled model, enabling
@@ -383,6 +378,6 @@ private extension KaraokeFlowTests {
         if toggleIsOn(toggle) != enabled {
             toggle.click()
         }
-        closeSettingsWindow()
+        app.closeSettings()
     }
 }

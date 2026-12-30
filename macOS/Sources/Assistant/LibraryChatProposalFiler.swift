@@ -3,7 +3,7 @@
 // `propose_playlist` FILES; it does not write (W1 note 7). ``ToolboxProposalFiling``
 // is deliberately the only requirement the toolbox cannot satisfy on its own, and
 // this is the composition root conforming it — over the SAME ``ProposalStore`` the
-// request field and `ProposalPreviewSheet` already use, so a playlist the assistant
+// request field and `ProposalPanel` already use, so a playlist the assistant
 // proposed in conversation is reviewed, ticked and applied through the one existing
 // safety gate rather than a second one built for chat.
 //

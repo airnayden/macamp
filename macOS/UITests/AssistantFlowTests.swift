@@ -167,7 +167,7 @@ final class AssistantFlowTests: XCTestCase {
 ///     fixture database holds. The failure is REAL — `applyRename`'s `fetchPlaylist`
 ///     misses and production code raises `playlistNotFound` — not a stubbed throw.
 extension AssistantFlowTests {
-    /// The whole happy path: request → sheet → resolved titles → apply → the playlist
+    /// The whole happy path: request → panel → resolved titles → apply → the playlist
     /// the assistant just created appears in the sidebar.
     func testProposalPreviewAppliesAndTheNewPlaylistReachesTheSidebar() {
         app.launchEnvironment["UITEST_ASSISTANT_FAKE"] = "1"
@@ -182,14 +182,14 @@ extension AssistantFlowTests {
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "a produced proposal should open the preview sheet"
+            "a produced proposal should open in the panel"
         )
         XCTAssertTrue(
             fixtureTrackCell.waitForExistence(timeout: 15),
             "the proposal list should render at least one resolved track cell; on screen: \(visibleLabels())"
         )
         let apply = element("assistant.applyButton")
-        XCTAssertTrue(apply.waitForExistence(timeout: 5), "the sheet should offer an apply button")
+        XCTAssertTrue(apply.waitForExistence(timeout: 5), "the panel should offer an apply button")
         XCTAssertTrue(apply.isEnabled, "a resolved proposal must be applicable")
         XCTAssertTrue(element("assistant.discardButton").exists, "and a discard button beside it")
         snap("assistant-proposal-preview")
@@ -197,7 +197,7 @@ extension AssistantFlowTests {
         apply.click()
         XCTAssertTrue(
             waitForDisappearance(of: "assistant.proposalList"),
-            "a successful apply should close the sheet"
+            "a successful apply should put the panel away"
         )
         XCTAssertTrue(
             app.staticTexts[Self.fakeRequest].waitForExistence(timeout: 20),
@@ -216,11 +216,11 @@ extension AssistantFlowTests {
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "the staged tag change-set should open the preview sheet"
+            "the staged tag change-set should open in the panel"
         )
         XCTAssertTrue(
-            app.staticTexts["Aurora Anthem.mp3"].waitForExistence(timeout: 15),
-            "the tag table should name the file each patch would rewrite"
+            app.staticTexts["Aurora Anthem"].waitForExistence(timeout: 15),
+            "the panel should name the song whose file each patch would rewrite"
         )
         XCTAssertTrue(app.staticTexts["Shoegaze"].exists, "and the value each field would take")
         snap("assistant-tag-changeset")
@@ -256,7 +256,7 @@ extension AssistantFlowTests {
 
     /// A repository failure mid-apply is reported in the listener's language and costs
     /// them nothing: `AssistantViewModel.apply` removes a proposal only after the routed
-    /// write returns, so the sheet stays open with the same proposal on it.
+    /// write returns, so the panel stays open with the same proposal on it.
     func testApplyFailureShowsALocalizedErrorAndKeepsTheProposalListed() {
         app.launchEnvironment["UITEST_ASSISTANT_PROPOSAL"] = "failingRename"
         app.launch()
@@ -265,7 +265,7 @@ extension AssistantFlowTests {
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "the staged rename should open the preview sheet"
+            "the staged rename should open in the panel"
         )
         XCTAssertTrue(
             app.staticTexts["Renamed By Assistant"].waitForExistence(timeout: 15),

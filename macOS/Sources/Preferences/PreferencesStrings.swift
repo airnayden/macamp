@@ -31,21 +31,6 @@ enum PreferencesStrings {
         defaultValue: "Playback",
         comment: "Preferences tab: playback and normalization options"
     )
-    static let tabEqualizer = LocalizedStringResource(
-        "app.preferences.tab.equalizer",
-        defaultValue: "Equalizer",
-        comment: "Preferences tab: default equalizer preset"
-    )
-    static let tabVisualizer = LocalizedStringResource(
-        "app.preferences.tab.visualizer",
-        defaultValue: "Visualizer",
-        comment: "Preferences tab: default visualizer mode"
-    )
-    static let tabOnline = LocalizedStringResource(
-        "app.preferences.tab.online",
-        defaultValue: "Online",
-        comment: "Preferences tab: online data and lyrics fetching"
-    )
     static let tabUpdates = LocalizedStringResource(
         "app.preferences.tab.updates",
         defaultValue: "Updates",
@@ -57,44 +42,6 @@ enum PreferencesStrings {
         comment: "Preferences tab: open-source acknowledgments"
     )
 
-    // MARK: Pane hero-header subtitles
-
-    static let generalSubtitle = LocalizedStringResource(
-        "app.preferences.general.subtitle",
-        defaultValue: "Appearance and startup behavior.",
-        comment: "One-line subtitle under the General preferences pane title"
-    )
-    static let playbackSubtitle = LocalizedStringResource(
-        "app.preferences.playback.subtitle",
-        defaultValue: "Loudness normalization and gapless.",
-        comment: "One-line subtitle under the Playback preferences pane title"
-    )
-    static let equalizerSubtitle = LocalizedStringResource(
-        "app.preferences.equalizer.subtitle",
-        defaultValue: "The equalizer preset applied at each launch.",
-        comment: "One-line subtitle under the Equalizer preferences pane title"
-    )
-    static let visualizerSubtitle = LocalizedStringResource(
-        "app.preferences.visualizer.subtitle",
-        defaultValue: "How the visualizer looks when it first opens.",
-        comment: "One-line subtitle under the Visualizer preferences pane title"
-    )
-    static let onlineSubtitle = LocalizedStringResource(
-        "app.preferences.online.subtitle",
-        defaultValue: "Control what MacAMP fetches from the internet.",
-        comment: "One-line subtitle under the Online preferences pane title"
-    )
-    static let updatesSubtitle = LocalizedStringResource(
-        "app.preferences.updates.subtitle",
-        defaultValue: "How software updates are delivered.",
-        comment: "One-line subtitle under the Updates preferences pane title"
-    )
-    static let librarySubtitle = LocalizedStringResource(
-        "app.preferences.library.subtitle",
-        defaultValue: "The folders MacAMP scans for music.",
-        comment: "One-line subtitle under the Library preferences pane title"
-    )
-
     // MARK: General pane
 
     static let appearance = LocalizedStringResource(
@@ -102,94 +49,13 @@ enum PreferencesStrings {
         defaultValue: "Appearance",
         comment: "Label for the Light/Dark/System appearance picker"
     )
-    static let appearanceSystem = LocalizedStringResource(
-        "app.preferences.general.appearance.system",
-        defaultValue: "System",
-        comment: "Appearance option: follow the system Light/Dark setting"
-    )
-    static let appearanceLight = LocalizedStringResource(
-        "app.preferences.general.appearance.light",
-        defaultValue: "Light",
-        comment: "Appearance option: always Light"
-    )
-    static let appearanceDark = LocalizedStringResource(
-        "app.preferences.general.appearance.dark",
-        defaultValue: "Dark",
-        comment: "Appearance option: always Dark"
-    )
 
     // MARK: Playback pane
 
-    static let replayGain = LocalizedStringResource(
-        "app.preferences.playback.replayGain",
-        defaultValue: "Volume normalization",
-        comment: "Label for the ReplayGain normalization-mode picker"
-    )
-    static let replayGainCaption = LocalizedStringResource(
-        "app.preferences.playback.replayGain.caption",
-        defaultValue: "Even out loudness differences between tracks or whole albums.",
-        comment: "Explains the ReplayGain normalization-mode picker"
-    )
     static let replayGainOff = LocalizedStringResource(
         "app.preferences.playback.replayGain.off",
         defaultValue: "Off",
         comment: "ReplayGain option: no loudness normalization"
-    )
-    static let replayGainTrack = LocalizedStringResource(
-        "app.preferences.playback.replayGain.track",
-        defaultValue: "Per track",
-        comment: "ReplayGain option: normalize each track to a consistent loudness"
-    )
-    static let replayGainAlbum = LocalizedStringResource(
-        "app.preferences.playback.replayGain.album",
-        defaultValue: "Per album",
-        comment: "ReplayGain option: normalize per album, preserving album dynamics"
-    )
-    static let gapless = LocalizedStringResource(
-        "app.preferences.playback.gapless",
-        defaultValue: "Gapless playback",
-        comment: "Toggle that removes silence between consecutive tracks"
-    )
-    static let gaplessCaption = LocalizedStringResource(
-        "app.preferences.playback.gapless.caption",
-        defaultValue: "Play consecutive tracks with no silence between them.",
-        comment: "Explains the gapless-playback toggle"
-    )
-
-    // MARK: Equalizer pane
-
-    static let defaultPreset = LocalizedStringResource(
-        "app.preferences.equalizer.defaultPreset",
-        defaultValue: "Default preset",
-        comment: "Label for the picker choosing the EQ preset applied at launch"
-    )
-    static let defaultPresetCaption = LocalizedStringResource(
-        "app.preferences.equalizer.defaultPreset.caption",
-        defaultValue: "This preset is applied each time the app launches.",
-        comment: "Explains the default-EQ-preset picker"
-    )
-
-    // MARK: Visualizer pane
-
-    static let defaultMode = LocalizedStringResource(
-        "app.preferences.visualizer.defaultMode",
-        defaultValue: "Default mode",
-        comment: "Label for the picker choosing the visualizer's startup mode"
-    )
-    static let defaultModeCaption = LocalizedStringResource(
-        "app.preferences.visualizer.defaultMode.caption",
-        defaultValue: "Shown when the visualizer first opens.",
-        comment: "Explains the default-visualizer-mode picker"
-    )
-    static let showVisualizer = LocalizedStringResource(
-        "app.preferences.visualizer.show",
-        defaultValue: "Show visualizer",
-        comment: "Toggle that shows or hides the inline spectrum visualizer"
-    )
-    static let showVisualizerCaption = LocalizedStringResource(
-        "app.preferences.visualizer.show.caption",
-        defaultValue: "Show the spectrum visualizer in the player bar and the now-playing view.",
-        comment: "Explains the show-visualizer toggle"
     )
 
     // MARK: Online pane
@@ -211,7 +77,7 @@ enum PreferencesStrings {
     )
     static let onlineLyricsCaption = LocalizedStringResource(
         "app.preferences.online.lyrics.caption",
-        defaultValue: "Fetch lyrics from the internet (LRCLIB) when a track has none embedded.",
+        defaultValue: "Fetch lyrics from the internet (LRCLIB) when a song has none embedded.",
         comment: "Explains the online lyrics toggle"
     )
     static let onlineCovers = LocalizedStringResource(
@@ -226,12 +92,15 @@ enum PreferencesStrings {
     )
     static let onlineDataDisabledHint = LocalizedStringResource(
         "app.preferences.online.data.disabledHint",
-        defaultValue: "Online info is turned off. Enable it in Settings ▸ Online to fetch song, artist and album details.",
+        defaultValue: """
+        Looking things up online is off. Turn it on in Settings ▸ Library to see more about songs, artists \
+        and albums.
+        """,
         comment: "Shown in the Info panel when online info is disabled"
     )
     static let onlineLyricsDisabledHint = LocalizedStringResource(
         "app.preferences.online.lyrics.disabledHint",
-        defaultValue: "Online lyrics are turned off. Enable them in Settings ▸ Online to fetch lyrics.",
+        defaultValue: "Looking up lyrics online is off. Turn it on in Settings ▸ Library.",
         comment: "Shown in the Lyrics panel when online lyrics are disabled"
     )
 
@@ -252,11 +121,6 @@ enum PreferencesStrings {
         defaultValue: "Beta",
         comment: "Update channel option: pre-release builds"
     )
-    static let updateChannelCaption = LocalizedStringResource(
-        "app.preferences.updates.channel.caption",
-        defaultValue: "Beta builds arrive earlier and may be less stable.",
-        comment: "Caption under the software-update channel picker"
-    )
     static let checkForUpdates = LocalizedStringResource(
         "app.preferences.updates.check",
         defaultValue: "Check for Updates…",
@@ -274,16 +138,6 @@ enum PreferencesStrings {
     )
 }
 
-// MARK: - Theme preset
-
-extension PreferencesStrings {
-    static let themePreset = LocalizedStringResource(
-        "app.preferences.general.themePreset",
-        defaultValue: "Accent Color",
-        comment: "Label for the accent-color preset picker in General preferences"
-    )
-}
-
 // MARK: - Interface language
 
 extension PreferencesStrings {
@@ -294,7 +148,7 @@ extension PreferencesStrings {
     )
     static let languageSystem = LocalizedStringResource(
         "app.preferences.general.language.system",
-        defaultValue: "System (Automatic)",
+        defaultValue: "System (automatic)",
         comment: "Language option: follow the language chosen in macOS System Settings"
     )
     static let languageCaption = LocalizedStringResource(
@@ -304,7 +158,7 @@ extension PreferencesStrings {
     )
     static let languageRelaunch = LocalizedStringResource(
         "app.preferences.general.language.relaunch",
-        defaultValue: "Relaunch Now",
+        defaultValue: "Relaunch now",
         comment: "Button that quits MacAMP and opens it again so the new language takes effect"
     )
     static let languageRelaunchHelp = LocalizedStringResource(

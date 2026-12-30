@@ -1,4 +1,4 @@
-// NowPlayingTopBar — the switch between the three faces of the full player, and beside it
+// NowPlayingTopBar — the switch between the four faces of the full player, and beside it
 // what belongs to the face that is up.
 import DesignSystem
 import SwiftUI
@@ -36,6 +36,7 @@ struct NowPlayingTopBar: View {
         if environment.player.offersKaraoke {
             choices.append(.init(.karaoke, MacAMPStrings.sidebarKaraoke, identifier: "nowPlaying.mode.karaoke"))
         }
+        choices.append(.init(.visualizer, VisualizerStrings.title, identifier: "nowPlaying.mode.visualizer"))
         return choices
     }
 
@@ -52,6 +53,8 @@ struct NowPlayingTopBar: View {
                 TimeOfNightMenu()
             case .karaoke:
                 SingersVoiceButton()
+            case .visualizer:
+                FullScreenButton()
             }
             HeaderButton(icon: "xmark", title: MacAMPStrings.playerClose, action: onClose)
                 // Esc, wherever the focus is. Something lying over the player goes first.
@@ -62,7 +65,7 @@ struct NowPlayingTopBar: View {
     }
 
     private var isOnTop: Bool {
-        !nav.showEQOverlay && !nav.showProfileOverlay && !nav.isSearchOpen
+        !nav.showProfileOverlay && !nav.isSearchOpen
     }
 }
 

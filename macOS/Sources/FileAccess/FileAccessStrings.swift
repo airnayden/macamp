@@ -15,7 +15,7 @@ enum FileAccessStrings {
 
     static let title = LocalizedStringResource(
         "app.fileAccess.title",
-        defaultValue: "Music Folders",
+        defaultValue: "Music folders",
         comment: "Header of the pane listing the folders MacAMP imports music from"
     )
     static let description = LocalizedStringResource(
@@ -28,12 +28,12 @@ enum FileAccessStrings {
 
     static let addFolder = LocalizedStringResource(
         "app.fileAccess.addFolder",
-        defaultValue: "Add Folder…",
+        defaultValue: "Add folder…",
         comment: "Button that opens the folder picker to add a library root"
     )
     static let removeFolder = LocalizedStringResource(
         "app.fileAccess.removeFolder",
-        defaultValue: "Remove Folder",
+        defaultValue: "Remove folder",
         comment: "Accessibility label for the button that removes a library root"
     )
     static let refresh = LocalizedStringResource(
@@ -68,7 +68,7 @@ enum FileAccessStrings {
 
     static let emptyTitle = LocalizedStringResource(
         "app.fileAccess.empty.title",
-        defaultValue: "No Music Folders",
+        defaultValue: "No music folders",
         comment: "Title shown when the user has not added any library folders yet"
     )
     static let emptyMessage = LocalizedStringResource(
@@ -86,7 +86,7 @@ enum FileAccessStrings {
     )
     static let statusDenied = LocalizedStringResource(
         "app.fileAccess.status.denied",
-        defaultValue: "No Access",
+        defaultValue: "No access",
         comment: "Accessibility label for a folder the app is not permitted to read"
     )
     static let statusMissing = LocalizedStringResource(

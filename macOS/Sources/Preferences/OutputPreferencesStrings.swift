@@ -11,16 +11,6 @@
 import Foundation
 
 extension PreferencesStrings {
-    static let tabOutput = LocalizedStringResource(
-        "app.preferences.tab.output",
-        defaultValue: "Output",
-        comment: "Preferences tab: audio output device and sample-rate options"
-    )
-    static let outputSubtitle = LocalizedStringResource(
-        "app.preferences.output.subtitle",
-        defaultValue: "Choose where MacAMP sends sound.",
-        comment: "One-line subtitle under the Output preferences pane title"
-    )
     static let outputDevice = LocalizedStringResource(
         "app.preferences.output.device",
         defaultValue: "Output device",
@@ -28,7 +18,7 @@ extension PreferencesStrings {
     )
     static let outputDeviceSystemDefault = LocalizedStringResource(
         "app.preferences.output.device.systemDefault",
-        defaultValue: "System Default",
+        defaultValue: "System default",
         comment: "Output device option: follow whatever device macOS is currently using"
     )
     static let outputDeviceHelp = LocalizedStringResource(
@@ -36,30 +26,10 @@ extension PreferencesStrings {
         defaultValue: "The audio device MacAMP plays through.",
         comment: "Tooltip on the output device picker"
     )
-    static let outputDeviceCaption = LocalizedStringResource(
-        "app.preferences.output.device.caption",
-        defaultValue: "System Default follows whatever device macOS is using. Pick a device to keep MacAMP on it.",
-        comment: "Explains the output device picker's System Default option"
-    )
     static let outputDeviceMissingCaption = LocalizedStringResource(
         "app.preferences.output.device.missing",
         defaultValue: "That device isn't connected, so sound is going to the system default. Plug it back in and MacAMP will return to it.",
         comment: "Notice shown when the chosen output device is unplugged and playback fell back to the system default"
-    )
-    static let outputAutoSampleRate = LocalizedStringResource(
-        "app.preferences.output.autoSampleRate",
-        defaultValue: "Match each track's sample rate",
-        comment: "Toggle that retunes the output device to the sample rate of the track being started"
-    )
-    static let outputAutoSampleRateHelp = LocalizedStringResource(
-        "app.preferences.output.autoSampleRate.help",
-        defaultValue: "Retune the output device when a track starts.",
-        comment: "Tooltip on the automatic sample-rate toggle"
-    )
-    static let outputAutoSampleRateCaption = LocalizedStringResource(
-        "app.preferences.output.autoSampleRate.caption",
-        defaultValue: "Switches the device to a track's own rate when you start that track, avoiding resampling. Gapless album playback keeps the rate already in use, so later tracks in an album are not retuned.",
-        comment: "Explains the automatic sample-rate toggle, including that gapless album playback keeps the current rate"
     )
     static let outputCurrentDevice = LocalizedStringResource(
         "app.preferences.output.current.device",

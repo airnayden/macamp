@@ -19,16 +19,29 @@ struct AssistantProviderLabelTests {
 
     private static func caption(
         _ route: LibraryChatRoute?,
-        models: [String: String] = [:]
+        models: [String: String] = [:],
+        staysHere: Bool = false
     ) -> LocalizedStringResource? {
-        AssistantView.providerCaption(route: route, models: models)
+        AssistantView.providerCaption(route: route, models: models, staysHere: staysHere)
     }
 
-    @Test("the on-device route keeps the shipped Apple Intelligence caption")
+    @Test("the on-device route says that nothing is sent out")
     func onDeviceKeepsItsExistingCaption() throws {
         let resource = try #require(Self.caption(.appleIntelligence))
         #expect(resource.key == AssistantPaneStrings.appleIntelligence.key)
-        #expect(resource.resolved(in: Self.english) == "Enhanced by Apple Intelligence")
+        #expect(resource
+            .resolved(in: Self.english) == "Answered by Apple Intelligence on this Mac. Nothing is sent out.")
+    }
+
+    @Test("a model that runs on this Mac is promised to stay here, and only then")
+    func aLocalModelIsPromisedToStayHere() throws {
+        let route = LibraryChatRoute.connector(id: "ollama", displayName: "Ollama", model: "llama3.2")
+        let here = try #require(Self.caption(route, staysHere: true)).resolved(in: Self.english)
+        let elsewhere = try #require(Self.caption(route)).resolved(in: Self.english)
+
+        #expect(here == "Answered by Ollama on this Mac. Nothing is sent out.")
+        #expect(!elsewhere.contains("Nothing is sent out"))
+        #expect(Self.caption(nil, staysHere: true) == nil)
     }
 
     @Test("a connector route names both the provider and the model it carries")

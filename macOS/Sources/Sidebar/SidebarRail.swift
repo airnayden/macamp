@@ -70,7 +70,7 @@ struct SidebarRail: View {
         RailItem(
             icon: icon,
             title: title,
-            isSelected: nav.sidebar == destination,
+            isSelected: nav.isShowing(destination),
             dropTarget: dropTarget ?? destination.dropTarget
         ) {
             nav.sidebar = destination

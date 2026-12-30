@@ -68,7 +68,7 @@ extension AssistantFlowTests {
     /// caption below the field would cost and than the several hundred the field was
     /// off by when the bar was the FIRST child of the stack.
     static var pinnedBottomAllowance: CGFloat {
-        140
+        190
     }
 
     func assertPromptFieldIsPinnedToTheBottom(

@@ -149,7 +149,7 @@ by SHA-256 — full algorithm in the
 [PlayerCore spec](../PlayerCore/README.md#11-design-system-logic-designsystem)).
 
 - **`ThemedBackground`** ([`Components/ThemedBackground.swift`](../PlayerCore/Sources/DesignSystem/Components/ThemedBackground.swift)) paints the theme's solid/gradient plus a radial accent bloom (`.plusLighter`, suppressed under reduce-transparency); falls back to `canvas`.
-- The [player bar](#7-player-bar) keeps its metal and takes only two lamp colours from the cover (`CoverGlow`): one for the play key, the wave's peaks and the knob's ring, one for the clock and the wave's foot. The change is animated with `motion.expressive`.
+- The [player bar](#7-player-bar) keeps its metal and takes only two lamp colours from the cover (`CoverGlow`): one for the play key, the wave's peaks and the volume, one for the clock and the wave's foot. The change is animated with `motion.expressive`.
 
 ---
 
@@ -174,7 +174,8 @@ by SHA-256 — full algorithm in the
 | [`CoverTile`](Sources/Library/CoverTile.swift) | An album (square) or an artist (round) in a grid, with a play button under the pointer. |
 | [`SmallCovers`](Sources/Library/SmallCovers.swift) | The picture of an artist or an album at the start of a row. |
 | [`FavouriteButton`](Sources/FavouriteButton.swift) | Heart filled(accent)/hollow(textTertiary), plain style. |
-| [`MacAMPToolbarButton`](Sources/MacAMPToolbarButton.swift) | The older toolbar button: SF Symbol, accent tint, accentMuted hover fill (0.15 s), help tooltip. Only on screens that are not redrawn yet. |
+| [`MetalSheet`, `GlassField`](Sources/MetalSheet.swift) | The frame of every sheet: brushed metal, a title, what it is about, and the keys at the lower right; and the line to type in, on black glass. |
+| [`SettingRow`, `SettingSwitch`](Sources/Preferences/SettingsKit.swift) | A setting: words on the left, one control on the right, which moves below the words when there is no room beside them. |
 | [`InlineSpectrumView`](Sources/InlineSpectrumView.swift) | 90×36 compact visualizer, 24 bars, 4 modes, neon colors. |
 | [`ToastView`](Sources/ToastView.swift) | Capsule bubble, accent bg / onAccent, top slide+fade, 2.5 s auto-dismiss. |
 
@@ -182,14 +183,16 @@ by SHA-256 — full algorithm in the
 
 ## 4. App & window structure
 
-[`MacAMPApp.swift`](Sources/MacAMPApp.swift) declares three scenes:
+[`MacAMPApp.swift`](Sources/MacAMPApp.swift) declares two scenes:
 
 - **`Window("MacAMP", id: "main")`** — the primary window.
-- **`Settings`** — the Preferences window.
 - **`MenuBarExtra`** (`.window` style) — the [menu-bar mini player](#8-menu-bar--visualizer).
 
+Settings and Sound have no window of their own: they are screens of the main one (see
+[Detours](#5-main-window-layout)), and ⌘, opens the first.
+
 **Launch:** a **splash** ([`SplashView.swift`](Sources/SplashView.swift), 620×414)
-shows key art + a neon loading bar through phases `loadingLibrary` (0.75 s) →
+shows the MacAMP picture with a segment bar at its foot through phases `loadingLibrary` (0.75 s) →
 `startingEngine` (0.75 s) → fade (0.5 s, easeInEaseOut) before the main window
 expands. Tooltip delay 500 ms; media-key monitoring installed at launch.
 
@@ -233,8 +236,12 @@ round buttons, which stand on the sidebar.
   `revealRightPanel(_:)` with the tier from `\.windowTier`, never the stored flags.
 - **Header** ([`ScreenHeader.swift`](Sources/ScreenHeader.swift)): one row at every
   width. The line beside the name shortens and goes first, then the buttons drop their
-  words. Screens that do not draw their own get one from
-  [`MainWindowToolbar.swift`](Sources/MainWindowToolbar.swift), with their actions.
+  words.
+- **Detours** ([`Detour.swift`](Sources/Detour.swift)): Settings and Sound stand where the
+  chosen screen was and change nothing about what was chosen, so closing one leads back to
+  exactly that, or to the full player if it was opened from there.
+- **Suggestions** ([`Review.swift`](Sources/Assistant/Review.swift)): whatever the assistant
+  proposes opens in the right panel, from any screen, and leaves the panel as it was.
 - **Backdrop** ([`MacAMPBackdrop.swift`](Sources/MacAMPBackdrop.swift)): `.stage` is the
   full artwork behind the main window (`Splash` at night, `SplashDay` by day), `.faint`
   the older tenth-strength wallpaper. Lists darken it only behind words, with
@@ -308,8 +315,6 @@ forms it opens belong to [`SongSheets`](Sources/Songs/SongSheets.swift), one per
 and use [`SongTable`](Sources/Songs/SongTable.swift): rows, picking, menu and the bar for
 picked songs in one view.
 
-[`TrackListRow`](Sources/TrackListRow.swift) is the older row; only the assistant still uses it.
-
 ### Albums and artists ([`Library/`](Sources/Library))
 
 **Albums** ([`AlbumsView`](Sources/Library/AlbumsView.swift)): covers in an adaptive grid. A
@@ -352,7 +357,7 @@ goes through `PlaylistActions.refit`, which does not interrupt the song.
 
 With a filter on, the sides and the dragging are gone: a filtered list has no order to change.
 
-**Organize actions** ([`PlaylistOrganizeActions.swift`](Sources/Playlists/PlaylistOrganizeActions.swift)) — four AI-powered actions on a whole playlist: Suggest a Name, Reorder by Energy, Remove Duplicates, Split by Theme. Gated by `AIFeatureBundle.organization` and offered wherever the whole playlist can be clicked: the sidebar row's menu, the cassette's menu on the shelf, and the playlist's own page. The songs are read from `PlaylistRepository` off-main, so the playlist does not have to be open. Every Organize action produces a proposal reviewed through `ProposalPreviewSheet` before any write. These actions are **NOT** in the song menu — they operate on the whole playlist.
+**Organize actions** ([`PlaylistOrganizeActions.swift`](Sources/Playlists/PlaylistOrganizeActions.swift)) — four AI-powered actions on a whole playlist: Suggest a Name, Reorder by Energy, Remove Duplicates, Split by Theme. Gated by `AIFeatureBundle.organization` and offered wherever the whole playlist can be clicked: the sidebar row's menu, the cassette's menu on the shelf, and the playlist's own page. The songs are read from `PlaylistRepository` off-main, so the playlist does not have to be open. Every Organize action produces a proposal reviewed in `ProposalPanel` before any write. These actions are **NOT** in the song menu — they operate on the whole playlist.
 
 **Reorder by Energy — the gate and the reasons.** The item is the only one that can be present-but-disabled, because its precondition (an analyzed library) is something the listener can fix. The gate reads `AudioAnalysisViewModel.analyzedFraction` against `MixRanking.energyArcCoverage` (0.8), but **treats unmeasured coverage as permissive**: `analyzedFraction` is filled by an asynchronous read and is `0` until it lands, and a `.contextMenu` body evaluated in that window is not rebuilt by the later Observation change — so reading the placeholder as a measurement greys the item out permanently on a fully analyzed library. `hasMeasuredCoverage` is the discriminator, and the menu additionally refreshes coverage on appearance (`.task`, off-main, two `COUNT(*)`s — never synchronous DB I/O on the main thread). The 0.8 threshold itself is unchanged.
 
@@ -362,7 +367,7 @@ When a proposal cannot be produced, the reason is reported rather than collapsed
 
 [`DownloadsView`](Sources/Downloads/DownloadsView.swift) is one screen without tabs: the field for links on top, below it what is on its way, and what has arrived beside that (820 pt and wider) or under it.
 
-**The field for links** ([`DownloadLinkBar`](Sources/Downloads/DownloadLinkBar.swift)) grows with what is pasted, one link per line, up to six lines. **File ▸ Add YouTube Links…** leads to it from any screen (`NavigationModel.asksForDownloadLink`). `DownloadPasteInput.parse(_:)` normalizes each line via `YouTubeURLNormalizer` and drops links that are there twice; what became of the paste is said under the field: links added, duplicates and lines skipped, and which lines were no links. A playlist is only counted at first and asks before anything is queued; longer ones offer their first 500 videos. The menu beside the field sets the format and quality, the same setting as in **Preferences ▸ Downloads**.
+**The field for links** ([`DownloadLinkBar`](Sources/Downloads/DownloadLinkBar.swift)) grows with what is pasted, one link per line, up to six lines. **File ▸ Add YouTube Links…** leads to it from any screen (`NavigationModel.asksForDownloadLink`). `DownloadPasteInput.parse(_:)` normalizes each line via `YouTubeURLNormalizer` and drops links that are there twice; what became of the paste is said under the field: links added, duplicates and lines skipped, and which lines were no links. A playlist is only counted at first and asks before anything is queued; longer ones offer their first 500 videos. The menu beside the field sets the format and quality, the same setting as in **Settings ▸ Downloads**.
 
 Accessibility identifiers: `downloads.link.field`, `.add`, `.busy` (reading a playlist), `.report`, `.known`, `.skipped`, `.playlist`, `.playlistAdd`, `.playlistSkip`, `.dismiss`; `downloads.format`.
 
@@ -386,7 +391,7 @@ Accessibility identifiers: `downloads.history.row.<n>` (title), `.revealButton`;
 
 **Already downloaded:** once the paste is in the queue, the bar looks up in `DownloadHistoryRepository` how many of the links were downloaded before and says so ("You already downloaded N of these"). They are queued all the same.
 
-Downloaded files land in the configured destination folder (default `~/Music/MacAMP Downloads`). That folder is **never** a library root and is never watched. Whether a finished file also enters the library is one switch — **Add finished downloads to my library** in **Preferences ▸ Downloads** (`DownloadPreferences.autoImportEnabled`), which ships **OFF**. With it on, `DownloadLibraryImporter` runs a single `LibraryScanner.scan(.files([url]))` per finished item and ownerless-path visibility (`LibraryVisibility`) makes the result visible to every profile, since the destination belongs to no profile's roots. With it off **no scan runs at all** and the file stays a plain file in that folder until the listener adds the folder as a library root themselves.
+Downloaded files land in the configured destination folder (default `~/Music/MacAMP Downloads`). That folder is **never** a library root and is never watched. Whether a finished file also enters the library is one switch — **Add finished downloads to my library** in **Settings ▸ Downloads** (`DownloadPreferences.autoImportEnabled`), which ships **OFF**. With it on, `DownloadLibraryImporter` runs a single `LibraryScanner.scan(.files([url]))` per finished item and ownerless-path visibility (`LibraryVisibility`) makes the result visible to every profile, since the destination belongs to no profile's roots. With it off **no scan runs at all** and the file stays a plain file in that folder until the listener adds the folder as a library root themselves.
 
 **Player-surface integration:** with auto-import on, a completed download appears in Songs (and any other view covering ownerless paths) as soon as its scan lands; with auto-import off it appears in no view until the folder is added to the library. Either way, once a downloaded file *is* in the library the song row, tag editor, artwork display, EQ, and all other player surfaces treat it identically to any other library file. The "Added to your library" toast is gated on the same decision: `DownloadImportAnnouncement.announces(_:)` reads the importer's `nil` (auto-import off, no scan) as "say nothing", so MacAMP never announces an import that did not happen.
 
@@ -508,7 +513,7 @@ The engine itself is a `LibraryChatEngine` — a struct of two `@Sendable` closu
 
 **Answer first on a proposal turn.** `LibraryChatMessageRow.collapsesActivity(_:)` decides the layout: a turn that FILED A PROPOSAL renders **bubble → proposal card → suggestion links → a collapsed `DisclosureGroup`** holding every lookup caption and intermediate track list ("^[N lookup](inflect: true) behind this answer", `app.assistant.chat.lookups.summary`, identifier `assistant.chat.lookups.<index>`). A 43-track ask runs a dozen lookups, and those are provenance rather than content once a card states the result. A turn with NO proposal keeps the flat activity-first layout deliberately — there the track lists ARE the answer the three-sentence prose rule tells the model not to repeat. The decision is keyed on `proposalIds`, never on the resolver, so applying a proposal cannot spring the machinery back open. The disclosure's summary line is itself the toggle (a plain `Button` inside the label, with a pointing-hand cursor) — SwiftUI's disclosure label is inert, so the chevron used to be the only target.
 
-**A discarded proposal keeps its card.** `AssistantView.chatProposal(_:)` resolves a turn's proposal against `ProposalStore` first and then against `DiscardedProposalStore` ([`Assistant/DiscardedProposalStore.swift`](Sources/Assistant/DiscardedProposalStore.swift)), which `ProposalPreviewSheet` records into immediately before it discards. So pressing **Discard** closes the sheet without leaving the proposal in "Waiting for you" — and the card on the turn that proposed it stays, so the review sheet can be opened again. Re-opening re-files the proposal (`AppEnvironment.restoreDiscardedProposal(_:)`) because `AssistantViewModel.apply` refuses a handle the pending store does not hold. An **applied** proposal is never recorded, so its card still disappears: that playlist now exists. The shadow store is never persisted and is emptied by `LibraryChatViewModel.reset()` along with the download registry and status projection.
+**A discarded proposal keeps its card.** `AssistantView.chatProposal(_:)` resolves a turn's proposal against `ProposalStore` first and then against `DiscardedProposalStore` ([`Assistant/DiscardedProposalStore.swift`](Sources/Assistant/DiscardedProposalStore.swift)), which `ProposalPanel` records into immediately before it discards. So pressing **Skip** closes the panel without leaving the proposal among those that wait — and the card on the turn that proposed it stays, so the suggestion can be opened again. Re-opening re-files the proposal (`AppEnvironment.restoreDiscardedProposal(_:)`) because `AssistantViewModel.apply` refuses a handle the pending store does not hold. An **applied** proposal is never recorded, so its card still disappears: that playlist now exists. The shadow store is never persisted and is emptied by `LibraryChatViewModel.reset()` along with the download registry and status projection.
 
 **Suggestion links** (`LibraryChatSuggestionList`, [`Assistant/LibraryChatSuggestionList.swift`](Sources/Assistant/LibraryChatSuggestionList.swift)) — `match_tracks` answers a batch with the tracks it found AND the songs it could not (`AssistantChatSuggestion`). A miss is not a playable row, so it renders as a link beneath the activity. Two kinds, drawn/spoken/identified apart because they make different promises: a **video** row (`play.rectangle.fill`) opens a `watch?v=` link that `YouTubeLinkResolver.validatedWatchURL` — AIConnectorKit's single sanctioned validator — accepted, and a **search** row (`arrow.up.right.square` plus a visible "search" tag) opens the fallback query this app composes from the miss's own two strings. `destination(for:)` re-runs the validator on every received link even though the enricher already did, so the rendering gate is structural rather than inherited; anything it turns down falls back to the search form. Ten rows show before an expander.
 
@@ -538,7 +543,7 @@ The failure-copy mapping table — what a listener reads for each case:
 | `.consentRequired` | accept consent | "This provider needs your permission to browse your library…" |
 | `.providerFailed(.rateLimited)` — no wait stated | retry | "This provider is limiting requests right now. Try again shortly." |
 | `.providerFailed(.rateLimited)` — with `retryAfter` | retry after | "…Try again in about `<Foundation units format>`." |
-| `.providerFailed(.authExpired)` | sign in again | "…rejected its saved sign-in. Sign in to it again in Preferences ▸ Intelligence…" |
+| `.providerFailed(.authExpired)` | sign in again | "…rejected its saved sign-in. Sign in to it again in Settings ▸ Assistant…" |
 | `.providerFailed(.unreachable)` | check connection | "…could not be reached. Check your connection, then ask again." |
 | `.providerFailed(.timeout)` | retry or shorten | "…did not answer in time. Ask again, or try a shorter request." |
 | `.providerFailed(.httpStatus)` — with code | none | "…answered with an error (`<code>`)." |
@@ -558,55 +563,53 @@ The response **body** remains deliberately unrepresentable in `LibraryChatProvid
 - Leaving the pane and returning offers it again (not "never").
 `LibraryChatConsentTests` pins all three values through identical inputs and demands one answer.
 
-**Waiting for you section** (`AssistantView+PendingProposals.swift`) — reads `ProposalStore.proposals` directly and shows a card at the top of the feed for each pending proposal. Closes the gap that previously left proposals unreachable when their producer (a reset chat, a dismissed sheet, or an MCP client) was gone from screen. Additive and write-free: the card opens the existing `ProposalPreviewSheet` through the existing `AssistantSheet.proposal` case.
+**What waits for a decision** ([`AssistantFeed.swift`](Sources/Assistant/AssistantFeed.swift)) — reads `ProposalStore.proposals` directly, so a suggestion stays in reach when its producer (a reset chat, a closed panel, or an MCP client) is gone from the screen. Suggested playlists and the mixes the assistant keeps up to date are cassettes (`assistant.card.pending.<uuid>`, `assistant.card.mix.<id>`), other changes are cards, and the number beside **Assistant** in the sidebar counts them. Opening one writes nothing.
 
 **Request submission (single-shot, unchanged)** — `AssistantViewModel.submit(text:profileId:)` runs the four-tier ladder off-main. The UI disables the field while a request is in flight.
 
 **Error banner and fall-through notice** — `AssistantStatusView` reads `AssistantViewModel.lastError` (typed failure: `noMatchingTracks`, `generationFailed`, `featureDisabled`) and `lastTierDiagnostic` (tier-level: `connectorUnavailable`, `connectorTimedOut`, `connectorFailed`, `modelFailed`). These are **orthogonal**: both can be set simultaneously. The notice copy is provider-agnostic because `AssistantTierDiagnostic` lives in PlayerCore. A connector predicate returning `false` records `.connectorUnavailable`; an absent or default connector does not.
 
-**Proposal preview sheet** (`ProposalPreviewSheet`, [`Assistant/ProposalPreviewSheet.swift`](Sources/Assistant/ProposalPreviewSheet.swift)) — the review surface shown for every AI proposal before any write. `ProposalPreviewSections` renders the track list with one `Toggle` per row; the toggle writes to an **exclusion set** (everything starts ticked; unticking adds to the excluded set). `PlaylistOrganizeDiff.excluding(trackIds:)` pin-and-reflows the excluded ids out of the proposed order. A running "N of M selected" count drives the Apply button's enabled state (Apply is disabled when the exclusion set equals the full member set). Proposals beyond the preview cap stay included by construction — an id the preview never listed can never enter the exclusion set, so the "tracks past the cap are always included" caption is structurally guaranteed. Accessibility identifier: `assistant.proposalPreview`.
+**The suggestion panel** (`ProposalPanel`, [`Assistant/ProposalPanel.swift`](Sources/Assistant/ProposalPanel.swift)) — shows every AI proposal before any write, in the right panel, and is the only place that calls `apply`. `ProposalPreviewSections` lists the songs with a tick each, which writes to an **exclusion set** (everything starts ticked). `PlaylistOrganizeDiff.excluding(trackIds:)` pin-and-reflows the excluded ids out of the proposed order. The key that saves is off while nothing is ticked. Proposals beyond the preview cap stay included by construction — an id the preview never listed can never enter the exclusion set — and the panel says so. Changes to tags ask once more before any file is written. Several proposals are shown one after another (`NavigationModel.review(_:then:)`). Accessibility identifiers: `assistant.proposalList`, `assistant.applyButton`, `assistant.discardButton`, `assistant.review.close`.
 
 **More Like This** — right-click a track and choose **More Like This (track title — artist)**. The menu item interpolates the seed track's title and artist so multi-selection or a sorted list doesn't leave it ambiguous which song it uses. Routes to `AssistantViewModel.moreLikeSeed(_:profileId:)`.
 
-**Library Health / Hygiene detail** (`HygieneDetailView`, [`Assistant/HygieneDetailView.swift`](Sources/Assistant/HygieneDetailView.swift)) — opened by tapping the "Things worth reviewing" card in `AssistantView`. `HygieneDetailModel` runs three analyzers at open time and maps each finding to pre-built proposals (never in `body`). The sheet has three sections (Duplicates, Genre spellings, Missing tags). Each finding row: display copy + **Review** button (shows the proposal in `ProposalPreviewSheet`). Each section: a **Review All** button which calls `hygieneProposals(for:)` over the whole category in one batch — three hundred untagged tracks produce ONE `.tagChangeSet`, not three hundred. `deconflicted(_:)` keeps only the first `.organize` per playlist in a batch (two competing membership rewrites on the same playlist conflict); the second group surfaces on the next reload. A duplicate finding that survives its own fix (`.playlistCleanups` becomes empty after apply) keeps its row but loses its Review button — the copy says "nothing left for MacAMP to change" — because the two copies are still on disk and this layer cannot propose deleting a file. Accessibility identifiers: `assistant.hygiene.reviewAll.duplicates`, `assistant.hygiene.reviewAll.genreSpellings`, `assistant.hygiene.reviewAll.missingTags`.
+**Library check** (`LibraryCheckView`, [`Assistant/LibraryCheckView.swift`](Sources/Assistant/LibraryCheckView.swift)) — opened from its card on the assistant's screen. `HygieneDetailModel` runs three analyzers at open time and maps each finding to pre-built proposals (never in `body`). It has three sections (Duplicates, Genre spellings, Missing tags). Each finding has a **Look at it** button, which shows the proposal in `ProposalPanel`. Each section has a **Look at all** button which calls `hygieneProposals(for:)` over the whole category in one batch — three hundred untagged tracks produce ONE `.tagChangeSet`, not three hundred. `deconflicted(_:)` keeps only the first `.organize` per playlist in a batch (two competing membership rewrites on the same playlist conflict); the second group surfaces on the next reload. A duplicate finding that survives its own fix (`.playlistCleanups` becomes empty after apply) keeps its row but loses its button — the copy says "nothing left for MacAMP to change" — because the two copies are still on disk and this layer cannot propose deleting a file. Accessibility identifiers: `assistant.hygiene.reviewAll.duplicates`, `assistant.hygiene.reviewAll.genreSpellings`, `assistant.hygiene.reviewAll.missingTags`.
 
 ---
 
-### Preferences ([`PreferencesView.swift`](Sources/PreferencesView.swift))
+### Settings ([`Preferences/`](Sources/Preferences))
 
-`Settings` scene, **860×580 default, user-resizable, minimum content 800×520**. Resizability uses `.windowResizability(.contentMinSize)` plus `SettingsWindowResizable`, which enables the native window's resize controls. Selecting a section preserves the user's window size and updates the window title to the visible pane.
+A screen of the main window ([`SettingsScreen`](Sources/Preferences/SettingsScreen.swift)): the kinds of settings on the left, those of the chosen kind in a metal case beside them. ⌘, and the last row of the sidebar open it, Esc and the button at its top right close it.
 
-**Thirteen sections** — General, Library, Downloads, Playback, Output, Equalizer, Visualizer, Karaoke, Intelligence, Online, Profiles, Updates, Acknowledgments. A native `NavigationSplitView` sidebar uses their existing localized titles and SF Symbols. Rows wrap for longer translations and support keyboard selection. Stable identifiers are `preferences.section.<rawValue>`; the selected detail preserves every existing pane and control.
+**Eight kinds** (`SettingsSection`) — General, Look, Library, Playback, Downloads, Karaoke, Listeners, Assistant. Identifiers: `preferences.section.<rawValue>` for a kind, `preferences.form` for the page, `setting.<id>` for a setting's row.
 
-Layout: native sidebar + detail. The sidebar `List` owns navigation scrolling (`preferences.sidebar`); each detail `Form` independently owns settings-content scrolling (`preferences.form`, or the existing `preferences.tab.intelligence` identifier for Intelligence). The shared pane header remains above its Form. There is no outer scroll view or nested same-direction scroller. The detail fills the space beside the sidebar, including after resize.
+**Every setting is listed in [`SettingsCatalogue.swift`](Sources/Preferences/SettingsCatalogue.swift)** with its name, a line about what it does, and other words it may be looked for by. Rows can only be made from that list, so "Find a setting", which looks through all kinds at once, and the [search panel](#search-search) find every one of them. `SettingsCatalogueTests` holds the list to that.
 
-`PreferenceMetrics`: window minimum **800×520**, sidebar minimum/ideal/maximum **180/200/260 pt**, pane minimum height **380 pt**. Pane styling continues to use the design tokens for typography, spacing, accent, canvas and surfaces. All sections remain reachable at the minimum width without a widening toolbar.
+**Look** ([`LookSettings.swift`](Sources/Preferences/LookSettings.swift)) decides how much of the picture is seen: night or day, how strong the artwork is, the colours taken from the cover, the lights that follow the music, the picture stepping back while a list is looked through ([`BrowsingWatch`](Sources/BrowsingWatch.swift)), and Night drive starting by itself after two minutes without a touch ([`IdleDrive`](Sources/NowPlaying/IdleDrive.swift)).
 
-#### Intelligence pane (Preferences ▸ Intelligence)
+#### Assistant (Settings ▸ Assistant)
 
-`IntelligencePreferencesPane` ([`Preferences/IntelligencePreferencesPane.swift`](Sources/Preferences/IntelligencePreferencesPane.swift)) is the macOS-only surface for the on-device AI assistant feature. Tab icon: `sparkles`. Accessibility identifier: `preferences.tab.intelligence`.
+[`IntelligenceSettings.swift`](Sources/Preferences/IntelligenceSettings.swift) holds everything about the on-device AI assistant. The page is macOS-only.
 
-The pane contains eight sections, rendered in this order by `IntelligencePreferencesPane.body`: Enable, Provider, Playback Control, External Access, **Web & Music Suggestions**, MCP Servers, Feature Bundles, Audio Analysis.
+**The main switch** (`intelligence.masterToggle`) says what the feature does. Below it stands the active tier — either Apple Intelligence readiness (`AssistantAvailabilityProbe`) or the selected connector's own state once one is chosen (`intelligence.availabilityStatus`). The status is read from `AssistantAvailabilityProbe.current(intelligenceEnabled:)` on appear and on every toggle flip — not in `body` — because the reading crosses into the system's language-model service. A fallback caption ("The heuristic tier still answers requests") appears for unavailable reasons other than the user switching the feature off manually.
 
-**Enable section** (`IntelligenceEnableSection`) — the master Intelligence toggle (`intelligence.masterToggle`) with two caption rows explaining what the feature does and what happens when it is off. A live `IntelligenceStatusRow` appears below, reporting the active tier — either Apple Intelligence readiness (`AssistantAvailabilityProbe`) or the selected connector's own state once one is chosen (`intelligence.availabilityStatus`). The status is read from `AssistantAvailabilityProbe.current(intelligenceEnabled:)` on appear and on every toggle flip — not in `body` — because the reading crosses into the system's language-model service. A fallback caption ("The heuristic tier still answers requests") appears for unavailable reasons other than the user switching the feature off manually.
+**Who answers** ([`Preferences/IntelligenceProviderSetting.swift`](Sources/Preferences/IntelligenceProviderSetting.swift)) — the connector picker (`intelligence.connectorPicker`) bound to `AppSettings.selectedConnectorID`. All six entries are always present in `macampMac`: Apple Intelligence (default — picker tag `nil`), Ollama, Anthropic Claude, OpenAI, Claude Subscription, ChatGPT. Selecting a connector triggers `.task(id:)` which calls `provider.reload` to probe the live `ConnectorRegistry` and populate the status row (`intelligence.connectorStatus.<id>`) and the model picker (`intelligence.modelPicker`). The status row contains a **Set up…** button (`intelligence.connectorConfigure`) for credential connectors (opens `IntelligenceConnectorConfigSheet`) and a **Sign in…** button (`intelligence.connectorSignIn`) for OAuth subscription connectors (presents `ClaudeSignInSheet` or `ChatGPTSignInSheet` via `#if MACAMP_EXTERNAL_OAUTH`). A **Refresh** button (`intelligence.connectorRefresh`) re-probes status on demand. The connect-time consent sheet (`IntelligenceConsentSheet`) is presented modally from this section before any non-local connector's first request; it discloses the exact payload budget (`ConnectorPayloadBudget`: 600 characters, 64 genres, 50 artists). The section is `.disabled(!settings.intelligenceEnabled)` — the picker is inert while the master switch is off. Claude Subscription carries a `ClaudeCLICredentialStore` path: if the Claude CLI is signed in on this Mac, `OAuthCredentialEngine` detects and reuses it (displaying "Signed in via Claude CLI"), with a **Stop Using CLI Session** button that suppresses reuse for the life of the process without deleting the CLI's own credential.
 
-**Provider section** (`IntelligenceProviderSection`, [`Preferences/IntelligenceProviderSection.swift`](Sources/Preferences/IntelligenceProviderSection.swift)) — the connector picker (`intelligence.connectorPicker`) bound to `AppSettings.selectedConnectorID`. All six entries are always present in `macampMac`: Apple Intelligence (default — picker tag `nil`), Ollama, Anthropic Claude, OpenAI, Claude Subscription, ChatGPT. Selecting a connector triggers `.task(id:)` which calls `provider.reload` to probe the live `ConnectorRegistry` and populate the status row (`intelligence.connectorStatus.<id>`) and the model picker (`intelligence.modelPicker`). The status row contains a **Set Up…** button (`intelligence.connectorSetup`) for credential connectors (opens `IntelligenceConnectorConfigSheet`) and a **Sign In…** button (`intelligence.connectorSignIn`) for OAuth subscription connectors (presents `ClaudeSignInSheet` or `ChatGPTSignInSheet` via `#if MACAMP_EXTERNAL_OAUTH`). A **Refresh** button (`intelligence.connectorRefresh`) re-probes status on demand. The connect-time consent sheet (`IntelligenceConsentSheet`) is presented modally from this section before any non-local connector's first request; it discloses the exact payload budget (`ConnectorPayloadBudget`: 600 characters, 64 genres, 50 artists). The section is `.disabled(!settings.intelligenceEnabled)` — the picker is inert while the master switch is off. Claude Subscription carries a `ClaudeCLICredentialStore` path: if the Claude CLI is signed in on this Mac, `OAuthCredentialEngine` detects and reuses it (displaying "Signed in via Claude CLI"), with a **Stop Using CLI Session** button that suppresses reuse for the life of the process without deleting the CLI's own credential.
+**What it may do** — one toggle per `AIFeatureBundle`: NL Creation, Auto Mixes, Organization, Rediscovery, Insights, Hygiene. Each toggle has its own caption row. The whole section is `.disabled(!settings.intelligenceEnabled)` — individual bundle switches are inert while the master switch is off. Accessibility identifiers follow the pattern `intelligence.bundleToggle.<rawValue>`.
 
-**Feature bundles section** (`IntelligenceBundlesSection`) — one toggle per `AIFeatureBundle`: NL Creation, Auto Mixes, Organization, Rediscovery, Insights, Hygiene. Each toggle has its own caption row. The whole section is `.disabled(!settings.intelligenceEnabled)` — individual bundle switches are inert while the master switch is off. Accessibility identifiers follow the pattern `intelligence.bundleToggle.<rawValue>`.
+**Playback control** — a single toggle (`intelligence.playbackControl.toggle`) bound to `AppSettings.assistantPlaybackControlEnabled`. **Default ON.** When on, the four control tools (`get_playback_state`, `play_tracks`, `queue_tracks`, `transport`) are registered with the `LibraryToolbox` and the conditional instruction line is added to `LibraryChatInstructions`. When off, those tools are absent from every tier's published list and the instruction line is absent — a model is never told to call a tool it was not given. The caption states the default explicitly rather than hiding it (the rationale: typing "play it" into your own player's chat box is the instruction; the off-switch exists for a read-only assistant). `PlaybackControlWitness` (`macOS/Sources/Assistant/PlaybackControlWitness.swift`) is the `ToolboxPlaybackControlling` conformer that bridges the seam to `PlaybackCoordinator` and is injected at composition root. Accessibility identifier: `intelligence.playbackControl.toggle`.
 
-**Playback control section** (`IntelligencePlaybackControlSection`, [`Preferences/IntelligencePlaybackControlSection.swift`](Sources/Preferences/IntelligencePlaybackControlSection.swift)) — a single toggle (`intelligence.playbackControl.toggle`) bound to `AppSettings.assistantPlaybackControlEnabled`. **Default ON.** When on, the four control tools (`get_playback_state`, `play_tracks`, `queue_tracks`, `transport`) are registered with the `LibraryToolbox` and the conditional instruction line is added to `LibraryChatInstructions`. When off, those tools are absent from every tier's published list and the instruction line is absent — a model is never told to call a tool it was not given. The caption states the default explicitly rather than hiding it (the rationale: typing "play it" into your own player's chat box is the instruction; the off-switch exists for a read-only assistant). `PlaybackControlWitness` (`macOS/Sources/Assistant/PlaybackControlWitness.swift`) is the `ToolboxPlaybackControlling` conformer that bridges the seam to `PlaybackCoordinator` and is injected at composition root. Accessibility identifier: `intelligence.playbackControl.toggle`.
+**Audio analysis** — opt-in background audio-feature extraction (tempo, energy, brightness) that feeds the smart-playlist engine and mix generator. The section shows library coverage ("34% analyzed — 340 of 1,000 tracks"), current pass progress, and pause / resume / stop controls while a pass runs. Idle, it offers **two** start actions: **Analyze library** (`intelligence.analysisStart`) fills only the gaps — it is fingerprint-driven and correctly a no-op at full coverage — and **Re-analyze library** (`intelligence.analysisRescan`) discards every cached `trackAudioFeature` row and measures the whole library again, behind a destructive `confirmationDialog` (`intelligence.analysisRescanConfirm` / `intelligence.analysisRescanCancel`) whose copy states plainly that it decodes every audio file again and can take a long time. The rows are pure derived data, so deletion is the whole of the "force" mode — there is no second staleness rule to keep in step with `AudioFeatureCoverageReader`. Progress, pause, resume and stop behave identically for both passes.
 
-**Audio analysis section** (`AudioAnalysisSettingsSection`) — opt-in background audio-feature extraction (tempo, energy, brightness) that feeds the smart-playlist engine and mix generator. The section shows library coverage ("34% analyzed — 340 of 1,000 tracks"), current pass progress, and pause / resume / stop controls while a pass runs. Idle, it offers **two** start actions: **Analyze Library** (`intelligence.analysisStart`) fills only the gaps — it is fingerprint-driven and correctly a no-op at full coverage — and **Re-analyze Library** (`intelligence.analysisRescan`) discards every cached `trackAudioFeature` row and measures the whole library again, behind a destructive `confirmationDialog` (`intelligence.analysisRescanConfirm` / `intelligence.analysisRescanCancel`) whose copy states plainly that it decodes every audio file again and can take a long time. The rows are pure derived data, so deletion is the whole of the "force" mode — there is no second staleness rule to keep in step with `AudioFeatureCoverageReader`. Progress, pause, resume and stop behave identically for both passes.
+**Music from beyond the library** ([`Preferences/IntelligenceWebSuggestionsSetting.swift`](Sources/Preferences/IntelligenceWebSuggestionsSetting.swift)) — "Suggest music beyond my library" (`intelligence.webSuggestions.toggle`), bound to the `AppSettings` pair `webSuggestionsEnabled` + `webSuggestionsConsented`. **Default OFF, and consent is never derived from enablement:** flipping the switch on presents `IntelligenceWebSuggestionsConsentSheet` first (`intelligence.webSuggestions.consent.{sheet,payload,acceptButton,cancelButton}`), which names both recipients, states that only song titles and artists leave (never files, paths, playlists or listening history), and says plainly that the lookups happen **only while a cloud provider is answering — the on-device assistant is never given them**. Declining leaves both flags off. A sheet of its own (`intelligence.webSuggestions.keys`) has two **optional** Keychain-backed key fields (`intelligence.webSuggestions.keyField.<slot>`, with `…saveKey.<slot>` / `…removeKey.<slot>`) for the search provider and the video Data API: both services run keyless by default, and a key only raises the provider's own rate limit — it changes nothing about what is sent. Keys live in `KeychainSecretStore`, never in `UserDefaults`. The section is `.disabled(!settings.intelligenceEnabled)`.
 
-**Web & Music Suggestions section** (`IntelligenceWebSuggestionsSection`, [`Preferences/IntelligenceWebSuggestionsSection.swift`](Sources/Preferences/IntelligenceWebSuggestionsSection.swift)) — "Suggest music beyond my library" (`intelligence.webSuggestions.toggle`), bound to the `AppSettings` pair `webSuggestionsEnabled` + `webSuggestionsConsented`. **Default OFF, and consent is never derived from enablement:** flipping the switch on presents `IntelligenceWebSuggestionsConsentSheet` first (`intelligence.webSuggestions.consent.{sheet,payload,acceptButton,cancelButton}`), which names both recipients, states that only song titles and artists leave (never files, paths, playlists or listening history), and says plainly that the lookups happen **only while a cloud provider is answering — the on-device assistant is never given them**. Declining leaves both flags off. Below the toggle sit two **optional** Keychain-backed key fields (`intelligence.webSuggestions.keyField.<slot>`, with `…saveKey.<slot>` / `…removeKey.<slot>`) for the search provider and the video Data API: both services run keyless by default, and a key only raises the provider's own rate limit — it changes nothing about what is sent. Keys live in `KeychainSecretStore`, never in `UserDefaults`. The section is `.disabled(!settings.intelligenceEnabled)`.
+`IntelligenceSettings` reads `AppEnvironment` for the coordinator and `AppSettings` for all toggle bindings. It does NOT add a `.onChange` for `intelligenceEnabled` to fire a graph rebuild — `AppEnvironment` owns that via `withObservationTracking`; a change handler would rebuild the graph twice per flip.
 
-`IntelligencePreferencesPane` reads `AppEnvironment` for the coordinator and `AppSettings` for all toggle bindings. It does NOT add a `.onChange` for `intelligenceEnabled` to fire a graph rebuild — `AppEnvironment` owns that via `withObservationTracking`; a change handler would rebuild the graph twice per flip.
+#### External access (Settings ▸ Assistant)
 
-#### External Access section (Preferences ▸ Intelligence ▸ External Access)
+[`IntelligenceExternalAccessSetting.swift`](Sources/Preferences/IntelligenceExternalAccessSetting.swift) surfaces `MCPExternalAccessModel` (`@MainActor @Observable`) to the user.
 
-`ExternalAccessSettingsSection` appears after the Audio Analysis section. It surfaces `MCPExternalAccessModel` (`@MainActor @Observable`) to the user.
-
-The section has four controls and one status row:
+The switch stands on the page; the rest is in a sheet of its own (`intelligence.externalAccess.setUp`):
 
 - **Allow external access** toggle (`intelligence.externalAccess.toggle`) — bound to `AppSettings.externalAccessEnabled`. Off by default. The first time this is turned on, `ExternalAccessDisclosure` is presented modally before the server starts: it explains that MacAMP cannot identify which program connects, and forwards the per-result caps from `ToolProfile.external` (100 rows, 16 KB). The toggle is `.disabled(!settings.intelligenceEnabled)` — external access requires the master switch.
 - **Allow control access** toggle (`intelligence.externalAccess.controlToggle`) — bound to `AppSettings.externalAccessControlEnabled`. **Default OFF.** When off, the four control tools are absent from the MCP tool list entirely — a client that names one receives an unknown-tool error that enumerates only the ten metadata tools, so the control surface cannot be discovered. When on, those four tools are appended to the list and a disclosure caption states plainly that a connected program can start and stop playback. The toggle is only visible when external access is enabled. Accessibility identifiers for the control disclosure: `intelligence.externalAccess.consent.control`.
@@ -624,9 +627,9 @@ The section has four controls and one status row:
 
 **`AIStack`** gained one member: `let externalToolbox: LibraryToolbox`. The toolbox is read at call time through a closure (`MCPToolboxSource.currentToolbox`), never captured — so a profile switch replaces the `AIStack` and the next `tools/call` finds the incoming profile's scope automatically.
 
-#### Updates pane (Preferences ▸ Updates)
+#### Updates (Settings ▸ General)
 
-`UpdatesPreferencesPane` ([`Preferences/GeneralPanes.swift`](Sources/Preferences/GeneralPanes.swift)) is the macOS-only Sparkle surface:
+Two settings in [`GeneralSettings.swift`](Sources/Preferences/GeneralSettings.swift) are the macOS-only Sparkle surface:
 
 - **Update channel** picker — Stable / Beta, bound to `AppSettings.updateChannel`. The value feeds `SparkleUpdaterDelegate.allowedChannels(for:)`: Stable → `[]` (untagged appcast items only), Beta → `["beta"]`. A caption warns that beta builds may be less stable.
 - **Check for Updates…** button — calls `UpdaterModel.checkForUpdates()`, which runs a *verbose* user-initiated check (reports "up to date" and network failures, unlike the silent scheduled one). `.disabled(!updater.canCheckForUpdates)`, mirrored from `SPUUpdater` via KVO. Accessibility identifier: `preferences.updates.checkButton`.
@@ -634,9 +637,9 @@ The section has four controls and one status row:
 
 `MacAMPApp` builds exactly one `SPUStandardUpdaterController` in its `init()` and injects the `UpdaterModel` façade into the environment. `UpdaterModel.preview` is inert (no updater attached), so previews and tests never touch the network.
 
-#### Karaoke pane (Preferences ▸ Karaoke)
+#### Karaoke (Settings ▸ Karaoke)
 
-A dedicated `KaraokePreferencesPane` (replacing the old `KaraokeSettingsSection` inside Playback) contains:
+[`KaraokeSettings.swift`](Sources/Preferences/KaraokeSettings.swift) contains:
 
 - **Toggle** — "Karaoke mode" (`settings.karaoke.toggle`), bound to `AppSettings.karaokeEnabled`.
 - **Quality picker** — Standard (256 kbps AAC) / High (24-bit ALAC), bound to `AppSettings.karaokeQuality`. Applies to new renders only.
@@ -647,20 +650,20 @@ A dedicated `KaraokePreferencesPane` (replacing the old `KaraokeSettingsSection`
 
 The pane is macOS-only. iOS builds compile the `AppSettings` keys for compatibility but the UI is not present.
 
-#### Downloads pane (Preferences ▸ Downloads)
+#### Downloads (Settings ▸ Downloads)
 
-`DownloadsPreferencesPane` ([`Preferences/DownloadsPreferencesPane.swift`](Sources/Preferences/DownloadsPreferencesPane.swift)) configures the YouTube downloader. Tab icon: `arrow.down.circle`. The pane is macOS-only; iOS builds compile the `AppSettings` keys for compatibility but the UI is not present.
+[`DownloadsPreferences.swift`](Sources/Preferences/DownloadsPreferences.swift) configures the YouTube downloader. The page is macOS-only; iOS builds compile the `AppSettings` keys for compatibility but the UI is not present.
 
 - **Destination folder** — `NSOpenPanel`-backed path picker. Default `~/Music/MacAMP Downloads`. A folder that overlaps the karaoke instrumental cache (bidirectionally) or any of MacAMP's own Application Support / Caches locations is rejected. The rejection is enforced by `DownloadsDestinationRejection.reject(_:karaokeCacheDirectory:)`, which runs the three gates in order (app-internal → karaoke-overlap → writability probe) because the writability probe creates the directory and must not create it inside a refused location. The destination is NOT a library root and is never watched.
-- **Add finished downloads to my library** toggle (`preferences.downloads.autoImportToggle`) — bound to `AppSettings.downloads.autoImportEnabled`, **default OFF**. On: each finished item is imported individually via `LibraryScanner.scan(.files([url]))` on its `after_move` path, and a caption says so. Off: nothing is scanned, so a downloaded track lands on disk and appears nowhere in the app — the one failure this switch can cause, and one a listener cannot diagnose, so the off-state notice (`preferences.downloads.autoImportOffCaption`) names both exits: this toggle, or adding that folder in Preferences ▸ Library.
+- **Add finished downloads to my library** toggle (`preferences.downloads.autoImportToggle`) — bound to `AppSettings.downloads.autoImportEnabled`, **default OFF**. On: each finished item is imported individually via `LibraryScanner.scan(.files([url]))` on its `after_move` path, and a caption says so. Off: nothing is scanned, so a downloaded track lands on disk and appears nowhere in the app — the one failure this switch can cause, and one a listener cannot diagnose, so the off-state notice (`preferences.downloads.autoImportOffCaption`) names both exits: this toggle, or adding that folder in Settings ▸ Library.
 - **Simultaneous downloads** Picker (`preferences.downloads.concurrencyPicker`) — bound to `AppSettings.downloads.maxConcurrent`, range 1–4, **default 3**. Controls how many yt-dlp processes run in parallel. The tooltip (`downloadsConcurrencyHelp`) reads "How many downloads transfer at the same time." A caption below (`downloadsConcurrencyCaption`) explains the honest tradeoff: more transfers share your connection and can prompt YouTube to slow down or temporarily refuse requests from your IP; if downloads start failing, set it back to 1; a change applies to downloads that start from now on. Absent ≠ 0: the key is stored as an Optional integer and a missing entry resolves to the default (3) rather than to 0, so an install that predates this key gets the correct default without a migration.
 - **Container** picker — M4A *(default)* / MP3 / Opus / FLAC, bound to `AppSettings.downloads.audioFormat`. Controls the yt-dlp `--audio-format` argument.
 - **Quality** picker — Best *(default)* / High / Medium, bound to `AppSettings.downloads.audioQuality`. Disabled for FLAC (lossless has no quality setting). Note: for YouTube opus sources yt-dlp remuxes (stream-copies) rather than re-encoding, so this setting is inert for those items.
-- **Engine version** row — displays the installed yt-dlp version (`YYYY.MM.DD` tag) and a staleness indicator (stale after 90 days). **Check for Updates** (`preferences.downloads.engineCheckButton`) probes the GitHub Releases API for a newer version. **Update Engine** (`preferences.downloads.engineUpdateButton`) downloads, SHA-256-verifies, swaps, and validates the new binary; it rolls back automatically if the swapped binary fails its own `--version` check. Both buttons are disabled while any download is active (`DownloadToolManager.isUpdateDeferred()`).
+- **Engine version** row — displays the installed yt-dlp version (`YYYY.MM.DD` tag) and a staleness indicator (stale after 90 days). **Check for updates** (`preferences.downloads.engineCheckButton`) probes the GitHub Releases API for a newer version. **Update** (`preferences.downloads.engineUpdateButton`) downloads, SHA-256-verifies, swaps, and validates the new binary; it rolls back automatically if the swapped binary fails its own `--version` check. Both buttons are disabled while any download is active (`DownloadToolManager.isUpdateDeferred()`).
 
-#### Profiles pane (Preferences ▸ Profiles)
+#### Listeners (Settings ▸ Listeners)
 
-Lists profiles with create/edit/delete/switch actions, PIN management, and export/import archive actions. Export writes a `.macampprofile` file via `NSSavePanel`; import reads one via `NSOpenPanel`. Both panels use `#if DEBUG` launch-environment seams (`UITEST_ARCHIVE_EXPORT_DIR`) so XCUITest can drive them without a modal `runModal()` block.
+[`ListenerSettings.swift`](Sources/Preferences/ListenerSettings.swift) shows a card per listener; switching to one or changing one happens on the "Who's listening?" screen, which also asks for the PIN ([`ListenerRequest`](Sources/Profiles/ListenerRequest.swift)). Below it a listener can be saved to a file or read from one. Export writes a `.macampprofile` file via `NSSavePanel`; import reads one via `NSOpenPanel`. Both panels use `#if DEBUG` launch-environment seams (`UITEST_ARCHIVE_EXPORT_DIR`) so XCUITest can drive them without a modal `runModal()` block.
 
 ---
 
@@ -669,7 +672,7 @@ Lists profiles with create/edit/delete/switch actions, PIN management, and expor
 [`PlayerBarView.swift`](Sources/PlayerBarView.swift) — height **114**, one slab of
 brushed metal (`MetalSurface`): black in dark appearance, silver in light. The
 [hi-fi parts](../PlayerCore/Sources/DesignSystem/Components/HiFi) it is built from
-(metal, glass, keys, lamps, knob, wave) live in PlayerCore's design system. From left
+(metal, glass, keys, lamps, faders, wave) live in PlayerCore's design system. From left
 to right ([`Player/`](Sources/Player)):
 
 | Zone | Contents |
@@ -678,13 +681,13 @@ to right ([`Player/`](Sources/Player)):
 | **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | Cover (80 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the full player ([Now playing](#now-playing-nowplaying)) · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
 | **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | previous · **play/pause**, lit in the cover's colour · next. |
 | **Display** ([`PlayerBarDisplay.swift`](Sources/Player/PlayerBarDisplay.swift)) | Black glass in both appearances: elapsed clock · the song's own loudness as a wave to click and drag in, over a ruler in minutes · remaining time · live spectrum ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift), 90×36, when enabled and there is room). |
-| **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the equalizer. The lamp on Sound is lit while the equalizer or the balance is changing the sound. |
-| **Volume** ([`PlayerBarVolume.swift`](Sources/Player/PlayerBarVolume.swift)) | `HiFiKnob`: drag, scroll, or double-click for silence and back. |
+| **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the Sound screen. The lamp on Sound is lit while the equalizer or the balance is changing the sound. |
+| **Volume** ([`PlayerBarVolume.swift`](Sources/Player/PlayerBarVolume.swift)) | A `HiFiFader` under its figure and a key for silence: click it, drag it, or turn the wheel over any part. It is longer in a wider window. |
 
 **Widths.** [`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift) holds every
 measurement as plain numbers and is tested from the minimum window width up. Below
 1320 pt the karaoke and sound keys show an icon instead of their name; below 1060 pt
-the cover, keys and knob shrink. No control is ever dropped. The live spectrum steps
+the cover, keys and volume shrink. No control is ever dropped. The live spectrum steps
 aside when it would squeeze the wave below 170 pt.
 
 **The wave.** `SongWaveViewModel` asks
@@ -701,8 +704,12 @@ carries the "Most Replayed" tooltip.
 **Redraws.** `PlayerBarSeek` is the only part that reads `elapsed`, so the 0.5 s tick
 redraws the wave and its two clocks and nothing else.
 
-**Balance** sits at the foot of the equalizer panel
-([`BalanceRow.swift`](Sources/Player/BalanceRow.swift)), with the rest of the sound.
+**Sound** ([`SoundScreen.swift`](Sources/Player/SoundScreen.swift)) is the screen behind the
+Sound key: what the sound goes through right now on black glass, the ten faders with the
+curve they make and their presets
+([`EqualizerBoard`](Sources/Player/EqualizerBoard.swift)), the filters for headphones
+([`HeadphoneSheet`](Sources/Player/HeadphoneSheet.swift)), balance, crossfeed and gapless
+playback.
 
 **Lettering.** Clocks, ruler and format line use Play (`HiFiFont`), bundled in
 [`Resources/Fonts`](Resources/Fonts) under the SIL Open Font License.
@@ -750,46 +757,36 @@ The inline mic icon on track rows (`trackRow.karaokeRender`, a11y id) schedules 
 
 ### Menu-bar mini player ([`MenuBarView.swift`](Sources/MenuBarView.swift))
 
-300 pt wide, padding `large`, on `surface`: now-playing card (56×56 art + title/artist)
-→ scrubber → transport (previous · play/pause · next) → volume → divider → footer
-(Show MacAMP `macwindow` · Quit `power`).
+A cut-out of the player, 360 pt wide: the MacAMP picture with the song on it, the line being
+sung, and below it the same brushed metal, glass display, keys and slider as at the foot of
+the window. It is made of the player bar's own parts, so whatever is done here is the same
+thing there. At its foot: open the window, quit.
 
-The scrubber carries the **replay heat overlay** (`ScrubberHeatOverlay`) like every
-other MacAMP scrubber, revealed on hover or drag. It names the curve with the
-**`.help` tooltip** form (`scrubberHeatTooltip`), not the visible
-`ScrubberHeatCaption` — this popover carries no text labels at all, so the only
-prose above the scrubber would read as a heading for the popover rather than a
-name for a decoration, and the caption is permanently in the layout by design, so
-its row would grow a summon-and-dismiss utility for text visible only on hover.
-
-`.menuBarExtraStyle(.window)` rebuilds the content on each open, so the overlay's
-`.task(id:)` re-reads exactly one `playSegmentHeat` row per presentation — the
-intended coarse refresh, since the row can only change when a listen flushes.
+It never shows the live spectrum, because opening it must not wake up the audio tap and the
+graphics chip. `.menuBarExtraStyle(.window)` makes the content anew on each opening, so
+everything is read once per opening. Night or day is set on the window itself:
+`preferredColorScheme` does nothing in the window of a menu bar extra.
 
 ### Visualizer
 
-The main window uses [`InlineSpectrumHost`](Sources/InlineSpectrumView.swift)
-in the player bar and expanded player. Each instance draws through
-`InlineSpectrumNSView` and shares the selected mode through the visualizer model.
+The player bar and the full player use [`InlineSpectrumHost`](Sources/InlineSpectrumView.swift).
+Each instance draws through `InlineSpectrumNSView` and shares the selected mode through the
+visualizer model.
 
-[`VisualizerHostView`](Sources/VisualizerHostView.swift) is implemented separately
-and currently has only a preview entry point.
-
-Full-bleed Metal (or projectM) stage with an **auto-hiding HUD** deck (thick-glass
-capsule, `elevation.high`, hides after 2.5 s): a **mode rail**
-(bars/oscilloscope/particles/aurora), optional renderer menu, a windowed↔fill
-presentation toggle, and a full-screen toggle. **Windowed** mode rounds
-(`radii.xLarge`), borders, shadows, and pads the renderer, and adds a bottom accent
-bloom; **fill** mode drops all chrome. An idle overlay (waveform glyph + title +
-message) shows when nothing is playing.
+The full player's fourth face ([`VisualizerFace`](Sources/Visualizer/VisualizerFace.swift)) is
+the sound in lights in front of the MacAMP picture, drawn with Metal
+([`StageShaders`](../PlayerCore/Sources/Visualizer/StageShaders.swift)) in the two colours taken
+from the cover, with a key for each of its kinds (`visualizer.mode.<mode>`) and one for the full
+screen. The keys leave while nothing is touched. The search finds it too: "Show the visualizer".
 
 ---
 
 ## 9. Visual language summary
 
-- **Neon / synthwave accents** power the spectrum and the splash bar — pink `rgb(1.0, 0.22, 0.56)`, cyan `rgb(0.39, 0.82, 1.0)`, purple `rgb(0.68, 0.35, 1.0)` (and the `macAMP` palette). Chrome otherwise stays neutral (`standard` palette) and lets album art supply the color via [theming](#2-album-theming).
-- **Gradients:** splash neon loading bar (pink→purple→cyan, dual glow); visualizer accent bloom (radial `.plusLighter`).
-- **Animation:** hover fills & toggles `quick (0.18)`; transitions `standard (0.30)`; theme changes `expressive (0.5)`; springs for toasts/overlays; spectrum bars use interpolating springs. All respect reduce-motion.
+- **A hi-fi on the MacAMP artwork.** The picture fills the window; what is read or used stands on it as dark glass, brushed metal, keys and lamps ([hi-fi parts](../PlayerCore/Sources/DesignSystem/Components/HiFi)). Gold marks what is chosen, and two colours taken from the cover light what is live.
+- **Night and day.** Black metal over `Splash`, or silver over `SplashDay`. Displays are black glass in both.
+- **Lettering.** The system's own typeface everywhere, Play only on displays. No condensed or slanted faces.
+- **Animation:** hover fills & toggles `quick (0.18)`; transitions `standard (0.30)`; theme changes `expressive (0.5)`; springs for toasts/overlays; spectrum bars use interpolating springs. All respect reduce-motion. Whatever moves for as long as a song plays is handed to Core Animation once, like the bars on the playing song ([`PlayingBars`](Sources/Songs/PlayingBars.swift)): a repeating `symbolEffect` is drawn anew inside the app for every frame and took a quarter of a core.
 - **SF Symbols** (never bundled art): transport `play.fill`/`pause.fill`/`shuffle`/`repeat`(`.1`)/`backward.fill`/`forward.fill`/`speaker.wave.2.fill`; nav `sidebar.leading`/`sidebar.trailing`/`chevron.*`; media `music.note`(`.list`)/`heart`(`.fill`)/`square.stack`/`person.2`; state `exclamationmark.triangle.fill`/`externaldrive.badge.xmark`; actions `plus`/`trash`/`pencil`/`square.and.arrow.up`/`.down`/`magnifyingglass`/`xmark.circle.fill`/`slider.vertical.3`/`waveform`/`gearshape`/`globe`/`macwindow`/`power`.
 
 ---

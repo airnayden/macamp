@@ -1,18 +1,13 @@
-// TagEditorSheet — the macOS tag-editor surface (single + batch).
+// TagEditorSheet — editing what is written in the files of one song or of several.
 //
-// A DesignSystem-tokened `Form` bound to ``TagEditorViewModel``. It edits the
-// nine scalar tag fields plus embedded artwork, supports a batch of N tracks with
-// "(Multiple Values)" placeholders for fields the selection disagrees on, and
-// writes only the fields the user actually changed. When NONE of the selected
-// file(s) can be written the editor shows a "Read-only source" banner and
-// disables Save.
+// Cover on the left, words on the right. It edits the nine scalar tag fields plus embedded
+// artwork, says so where the selected songs disagree, and writes only the fields that were
+// changed; those carry a golden dot. When NONE of the files can be written the sheet says so
+// and everything in it is switched off.
 //
-// All copy flows through ``MacAMPStrings`` (never a bare literal); DATA the user
-// owns (the field text) uses `Text(verbatim:)` only where rendered as a label.
-// Artwork is decoded to a `CGImage` via ImageIO (``AlbumArtImage``, no `NSImage`);
-// the replace flow uses an AppKit open panel (``TagArtworkPanel``) and a Finder
-// drag-on drop. The sheet is a fixed-size macOS panel (header / form / footer),
-// the shell's established sheet shape.
+// DATA the listener owns (the field text) uses `Text(verbatim:)` only where rendered as a
+// label. Artwork is decoded to a `CGImage` via ImageIO (``AlbumArtImage``, no `NSImage`);
+// a new one comes from an AppKit open panel (``TagArtworkPanel``) or is dropped on the old.
 import CoreGraphics
 import DesignSystem
 import Persistence
@@ -31,15 +26,25 @@ struct TagEditorSheet: View {
     @State private var model: TagEditorViewModel?
     @State private var showsResultAlert = false
 
+    private static let coverSide: CGFloat = 148
+
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            content
-            Divider()
-            footer
+        MetalSheet(
+            title: Text(records.count > 1
+                ? MacAMPStrings.tagsEditorTitleMulti(records.count)
+                : MacAMPStrings.tagsEditorTitleSingle),
+            message: records.count == 1 ? Text(verbatim: records[0].displayTitle) : nil,
+            width: 640,
+            identifier: "tags.title"
+        ) {
+            if let model {
+                form(model)
+            } else {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 300)
+            }
+        } keys: {
+            keys
         }
-        .frame(width: 540, height: 600)
         .task { await start() }
         .alert(Text(MacAMPStrings.tagsResultTitle), isPresented: $showsResultAlert) {
             Button { dismiss() } label: { Text(MacAMPStrings.tagsResultDismiss) }
@@ -47,69 +52,8 @@ struct TagEditorSheet: View {
             resultSummary
         }
     }
-}
 
-// MARK: - Chrome (header + footer)
-
-private extension TagEditorSheet {
-    var header: some View {
-        HStack {
-            Text(headerTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            Spacer()
-            autoFillControl
-        }
-        .padding(tokens.spacing.large)
-    }
-
-    @ViewBuilder
-    var autoFillControl: some View {
-        if records.count == 1, let model {
-            if model.isAutoFilling {
-                ProgressView().controlSize(.small)
-            } else {
-                Button { Task { await performAutoFill() } } label: {
-                    Label(MacAMPStrings.tagsAutoFill, systemImage: "wand.and.stars")
-                }
-                .disabled(model.isReadOnly)
-                .help(Text(MacAMPStrings.tagsAutoFillHelp))
-            }
-        }
-    }
-
-    var footer: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Spacer()
-            Button(role: .cancel) { dismiss() } label: {
-                Text(MacAMPStrings.tagsCancel)
-            }
-            .keyboardShortcut(.cancelAction)
-            saveButton
-        }
-        .padding(tokens.spacing.large)
-    }
-
-    @ViewBuilder
-    var saveButton: some View {
-        if model?.phase == .saving {
-            ProgressView().controlSize(.small)
-        } else {
-            Button { Task { await performSave() } } label: {
-                Text(MacAMPStrings.tagsSave)
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(!(model?.canSave ?? false))
-        }
-    }
-
-    var headerTitle: LocalizedStringResource {
-        records.count > 1
-            ? MacAMPStrings.tagsEditorTitleMulti(records.count)
-            : MacAMPStrings.tagsEditorTitleSingle
-    }
-
-    var resultSummary: Text {
+    private var resultSummary: Text {
         guard let model else { return Text(verbatim: "") }
         let failed = model.results.filter(\.isFailure).count
         let succeeded = model.results.count - failed
@@ -117,134 +61,132 @@ private extension TagEditorSheet {
     }
 }
 
-// MARK: - Content
+// MARK: - Keys
 
 private extension TagEditorSheet {
     @ViewBuilder
-    var content: some View {
-        if let model {
-            form(model)
-        } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    var keys: some View {
+        if records.count == 1, let model {
+            MetalButton(MacAMPStrings.tagsAutoFill, icon: "magnifyingglass") { Task { await performAutoFill() } }
+                .disabled(model.isReadOnly || model.isAutoFilling)
+                .help(Text(MacAMPStrings.tagsAutoFillHelp))
+                .accessibilityIdentifier("tags.autoFill")
+            if model.isAutoFilling { ProgressView().controlSize(.small) }
         }
+        Spacer(minLength: 0)
+        if model?.phase == .saving { ProgressView().controlSize(.small) }
+        MetalButton(MacAMPStrings.tagsCancel) { dismiss() }
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("tags.cancel")
+        MetalButton(saveTitle, isMain: true) { Task { await performSave() } }
+            .keyboardShortcut(.defaultAction)
+            .disabled(model?.canSave != true)
+            .accessibilityIdentifier("tags.save")
     }
 
-    func form(_ model: TagEditorViewModel) -> some View {
-        Form {
-            if model.isReadOnly { readOnlyBanner }
-            detailsSection(model)
-            numberingSection(model)
-            artworkSection(model)
-        }
-        .formStyle(.grouped)
-        .disabled(model.phase == .saving)
-    }
-
-    var readOnlyBanner: some View {
-        Section {
-            HStack(alignment: .top, spacing: tokens.spacing.small) {
-                Image(systemName: "lock.fill")
-                    .foregroundStyle(tokens.colors.warning.resolve(scheme))
-                VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                    Text(MacAMPStrings.tagsReadOnlyBadge)
-                        .font(tokens.typography.headline.font)
-                        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                    Text(MacAMPStrings.tagsReadOnlyMessage)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                }
-            }
-        }
-    }
-
-    func detailsSection(_ model: TagEditorViewModel) -> some View {
-        Section {
-            textRow(model, .title, label: MacAMPStrings.tagsFieldTitle)
-            textRow(model, .artist, label: MacAMPStrings.tagsFieldArtist)
-            textRow(model, .album, label: MacAMPStrings.tagsFieldAlbum)
-            textRow(model, .albumArtist, label: MacAMPStrings.tagsFieldAlbumArtist)
-            textRow(model, .genre, label: MacAMPStrings.tagsFieldGenre)
-            textRow(model, .composer, label: MacAMPStrings.tagsFieldComposer)
-        } header: {
-            Text(MacAMPStrings.tagsSectionDetails)
-        }
-    }
-
-    func numberingSection(_ model: TagEditorViewModel) -> some View {
-        Section {
-            textRow(model, .year, label: MacAMPStrings.tagsFieldYear)
-            textRow(model, .trackNumber, label: MacAMPStrings.tagsFieldTrackNumber)
-            textRow(model, .discNumber, label: MacAMPStrings.tagsFieldDiscNumber)
-        } header: {
-            Text(MacAMPStrings.tagsSectionNumbering)
-        }
-    }
-
-    func textRow(
-        _ model: TagEditorViewModel,
-        _ field: TagField,
-        label: LocalizedStringResource
-    ) -> some View {
-        let state = model.form.fields[field]
-        return TextField(text: fieldBinding(model, field), prompt: prompt(state, label: label)) {
-            Text(label)
-        }
-        .font(tokens.typography.body.font)
-        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+    /// Says how much would be written, and only "Save" while that is nothing.
+    var saveTitle: LocalizedStringResource {
+        let count = model?.form.changeCount ?? 0
+        return count == 0 ? MacAMPStrings.tagsSave : MacAMPStrings.tagsSaveChanges(count)
     }
 }
 
-// MARK: - Artwork
+// MARK: - Fields
 
 private extension TagEditorSheet {
-    func artworkSection(_ model: TagEditorViewModel) -> some View {
-        Section {
-            HStack(spacing: tokens.spacing.medium) {
-                artworkThumbnail(model)
-                VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-                    Button { replaceFromPanel(model) } label: {
-                        Text(MacAMPStrings.tagsArtworkReplace)
-                    }
-                    .disabled(model.isReadOnly)
-                    Button(role: .destructive) {
-                        model.removeArtwork()
-                    } label: {
-                        Text(MacAMPStrings.tagsArtworkRemove)
-                    }
-                    .disabled(model.isReadOnly)
-                }
-                Spacer(minLength: 0)
+    func form(_ model: TagEditorViewModel) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if model.isReadOnly {
+                HiFiNotice(text: Text(MacAMPStrings.tagsReadOnlyMessage), kind: .problem)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("tags.readOnly")
             }
-            Text(model.isBatch ? MacAMPStrings.tagsArtworkBatchNote : MacAMPStrings.tagsArtworkDropHint)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        } header: {
-            Text(MacAMPStrings.tagsSectionArtwork)
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            handleArtworkDrop(urls, model: model)
+            HStack(alignment: .top, spacing: 32) {
+                cover(model)
+                fields(model)
+            }
+            .disabled(model.isReadOnly || model.phase == .saving)
         }
     }
 
-    @ViewBuilder
-    func artworkThumbnail(_ model: TagEditorViewModel) -> some View {
-        let side: CGFloat = 80
-        if let image = model.artworkPreview {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(width: side, height: side)
-                .clipShape(RoundedRectangle(cornerRadius: tokens.radii.small))
-        } else {
-            RoundedRectangle(cornerRadius: tokens.radii.small)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
-                .frame(width: side, height: side)
-                .overlay {
-                    Image(systemName: "photo")
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                }
-                .accessibilityLabel(Text(MacAMPStrings.tagsArtworkNone))
+    func fields(_ model: TagEditorViewModel) -> some View {
+        VStack(spacing: 13) {
+            field(model, .title, MacAMPStrings.tagsFieldTitle)
+            HStack(spacing: 12) {
+                field(model, .artist, MacAMPStrings.tagsFieldArtist)
+                field(model, .album, MacAMPStrings.tagsFieldAlbum)
+            }
+            HStack(spacing: 12) {
+                field(model, .albumArtist, MacAMPStrings.tagsFieldAlbumArtist)
+                field(model, .genre, MacAMPStrings.tagsFieldGenre)
+            }
+            field(model, .composer, MacAMPStrings.tagsFieldComposer)
+            HStack(spacing: 12) {
+                field(model, .year, MacAMPStrings.tagsFieldYear)
+                field(model, .trackNumber, MacAMPStrings.tagsFieldTrackNumber)
+                field(model, .discNumber, MacAMPStrings.tagsFieldDiscNumber)
+            }
         }
+    }
+
+    func field(_ model: TagEditorViewModel, _ field: TagField, _ name: LocalizedStringResource) -> some View {
+        let state = model.form.fields[field]
+        return NamedField(name: name, isMarked: state?.isDirty == true) {
+            GlassField(
+                name: Text(name),
+                text: Binding(
+                    get: { model.form.fields[field]?.text ?? "" },
+                    set: { if $0 != model.form.fields[field]?.text ?? "" { model.setField(field, to: $0) } }
+                ),
+                prompt: state?.isMixed == true ? Text(MacAMPStrings.tagsMultipleValues) : nil,
+                isFirst: field == .title && records.count == 1,
+                identifier: "tags.field.\(field)"
+            )
+        }
+    }
+}
+
+// MARK: - Cover
+
+private extension TagEditorSheet {
+    func cover(_ model: TagEditorViewModel) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            picture(model)
+                .dropDestination(for: URL.self) { urls, _ in handleArtworkDrop(urls, model: model) }
+            MetalButton(MacAMPStrings.tagsArtworkReplace) { replaceFromPanel(model) }
+                .accessibilityIdentifier("tags.artwork.choose")
+            if model.artworkPreview != nil || model.isBatch {
+                LinkButton(title: MacAMPStrings.tagsArtworkRemove) { model.removeArtwork() }
+                    .accessibilityIdentifier("tags.artwork.remove")
+            }
+            SettingDetail(Text(model.isBatch ? MacAMPStrings.tagsArtworkBatchNote : MacAMPStrings.tagsArtworkDropHint))
+        }
+        .frame(width: Self.coverSide, alignment: .leading)
+    }
+
+    @ViewBuilder
+    func picture(_ model: TagEditorViewModel) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Group {
+            if let image = model.artworkPreview {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                Image(systemName: "music.note")
+                    .font(.system(size: 34, weight: .medium))
+                    .foregroundStyle(tokens.hifi.textSoft.dark.color.opacity(0.7))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onGlass()
+                    .accessibilityLabel(Text(MacAMPStrings.tagsArtworkNone))
+            }
+        }
+        .frame(width: Self.coverSide, height: Self.coverSide)
+        .clipShape(shape)
+        .overlay(alignment: .topTrailing) {
+            if model.form.artwork != .unchanged { ChangedDot().padding(8) }
+        }
+        .contentShape(shape)
     }
 
     func replaceFromPanel(_ model: TagEditorViewModel) {
@@ -265,7 +207,7 @@ private extension TagEditorSheet {
     }
 }
 
-// MARK: - Lifecycle + bindings
+// MARK: - Lifecycle
 
 private extension TagEditorSheet {
     func start() async {
@@ -298,21 +240,6 @@ private extension TagEditorSheet {
                 icon: "magnifyingglass"
             )
         }
-    }
-
-    func fieldBinding(_ model: TagEditorViewModel, _ field: TagField) -> Binding<String> {
-        Binding(
-            get: { model.form.fields[field]?.text ?? "" },
-            set: { model.setField(field, to: $0) }
-        )
-    }
-
-    /// A mixed batch field prompts "(Multiple Values)"; otherwise the field label.
-    func prompt(_ state: TagFieldState?, label: LocalizedStringResource) -> Text {
-        if state?.isMixed == true {
-            return Text(MacAMPStrings.tagsMultipleValues)
-        }
-        return Text(label)
     }
 }
 

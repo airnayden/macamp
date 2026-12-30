@@ -188,7 +188,8 @@ public enum AssistantNarrationTemplates {
         // stored rows, and converting a corrupt one would trap rather than degrade.
         let minutes = Int(min(seconds / 60, 1_000_000_000))
         guard minutes >= 60 else { return AssistantStrings.narrativeMinutes(minutes: minutes) }
-        return AssistantStrings.narrativeHours(hours: minutes / 60)
+        // To the nearest hour: 26 h 59 min is "about 27 hours", not 26.
+        return AssistantStrings.narrativeHours(hours: (minutes + 30) / 60)
     }
 
     /// See ``AssistantNamingTemplates`` — an unknown-name bucket is skipped.

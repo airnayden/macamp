@@ -17,7 +17,10 @@ extension MacAMPStrings {
     )
     static let lyricsBrowserEmptyMessage = LocalizedStringResource(
         "app.lyrics.browser.emptyMessage",
-        defaultValue: "MacAMP takes them from your music files and from .lrc files beside them. To look up the rest online, run Enrichment in Settings.",
+        defaultValue: """
+        MacAMP takes them from your music files and from .lrc files beside them. To look up the rest online, \
+        use “Fill in missing details” in Settings ▸ Library.
+        """,
         comment: "Empty-state message on the Lyrics browser explaining how lyrics get cached"
     )
     static let lyricsBrowserFindLine = LocalizedStringResource(

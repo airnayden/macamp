@@ -33,7 +33,7 @@ extension MacAMPStrings {
     /// bar and of the mini player's scrubber.
     static let playerMostReplayed = LocalizedStringResource(
         "app.player.mostReplayed",
-        defaultValue: "Most Replayed",
+        defaultValue: "Most replayed",
         comment: "Caption and tooltip naming the replay-heat curve drawn behind the seek scrubber"
     )
 
@@ -51,13 +51,8 @@ extension MacAMPStrings {
     )
     static let eqPreamp = LocalizedStringResource(
         "app.eq.preamp",
-        defaultValue: "Preamp",
+        defaultValue: "Pre-amp",
         comment: "Label for the EQ pre-amplification read-out"
-    )
-    static let eqReset = LocalizedStringResource(
-        "app.eq.reset",
-        defaultValue: "Reset",
-        comment: "Button that flattens every EQ band to 0 dB"
     )
     static let eqBandGain = LocalizedStringResource(
         "app.eq.bandGain",
@@ -69,22 +64,22 @@ extension MacAMPStrings {
 
     static let lyricsEmptyTitle = LocalizedStringResource(
         "app.lyrics.empty.title",
-        defaultValue: "No Lyrics",
+        defaultValue: "No lyrics",
         comment: "Title shown when a track has no resolvable lyrics"
     )
     static let lyricsEmptyMessage = LocalizedStringResource(
         "app.lyrics.empty.message",
-        defaultValue: "Lyrics will appear here when they're available for this track.",
+        defaultValue: "Lyrics will appear here when they're available for this song.",
         comment: "Body shown when a track has no resolvable lyrics"
     )
     static let lyricsFetch = LocalizedStringResource(
         "app.lyrics.fetch",
-        defaultValue: "Fetch Lyrics",
+        defaultValue: "Fetch lyrics",
         comment: "Button that manually triggers an online lyrics search for the current track"
     )
     static let lyricsFetchNoMatch = LocalizedStringResource(
         "app.lyrics.fetch.noMatch",
-        defaultValue: "No lyrics found for this track",
+        defaultValue: "No lyrics found for this song",
         comment: "Status shown after a manual lyrics fetch that completed but matched nothing"
     )
     static let lyricsFetchFailed = LocalizedStringResource(

@@ -157,7 +157,7 @@ extension MacAMPStrings {
     static func downloadsPlaylistAdd(_ count: Int) -> String {
         downloadsInflected(LocalizedStringResource(
             "app.downloads.paste.playlist.add",
-            defaultValue: "Add ^[\(count) Video](inflect: true)",
+            defaultValue: "Add ^[\(count) video](inflect: true)",
             comment: "Button confirming a playlist expansion that fits under the cap"
         ))
     }
@@ -165,14 +165,14 @@ extension MacAMPStrings {
     static func downloadsPlaylistAddCapped(_ count: Int) -> String {
         downloadsInflected(LocalizedStringResource(
             "app.downloads.paste.playlist.addCapped",
-            defaultValue: "Add First ^[\(count) Video](inflect: true)",
+            defaultValue: "Add first ^[\(count) video](inflect: true)",
             comment: "Button confirming a truncated playlist expansion, naming the capped count"
         ))
     }
 
     static let downloadsPlaylistSkip = LocalizedStringResource(
         "app.downloads.paste.playlist.skip",
-        defaultValue: "Skip Playlist",
+        defaultValue: "Skip playlist",
         comment: "Button discarding a held playlist expansion without queueing any of it"
     )
     static let downloadsPlaylistSkipHelp = LocalizedStringResource(

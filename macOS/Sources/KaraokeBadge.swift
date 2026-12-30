@@ -8,7 +8,7 @@
 // clock (the track is waiting in the render queue). The queued clock is the one
 // interactive state — the PARENT hands it a dequeue action for pending items so a
 // click drops the track from the queue. The PARENT owns the O(1) store lookups and
-// hands ``TrackListRow`` plain values — the row never touches the environment, so a
+// hands the row plain values — the row never touches the environment, so a
 // 100k-row list stays cheap to scroll (a hard performance invariant).
 //
 // The gating lives here once (``AppEnvironment/karaokeRowState(filePath:enabled:)``):
@@ -102,7 +102,7 @@ private struct KaraokeRowProgressRing: View {
 /// restrained idiom as ``FavouriteButton`` in the same row. `.plain` style + a
 /// `Rectangle` hit shape so a click fires the render without selecting the row or
 /// triggering its double-click play. The PARENT decides whether it appears (it hands
-/// ``TrackListRow`` the action only for renderable tracks), so this view is a pure
+/// the row the action only for renderable tracks), so this view is a pure
 /// leaf — it never reads the environment.
 struct KaraokeRenderButton: View {
     /// Schedules the on-demand instrumental render for this row's track.
@@ -234,7 +234,7 @@ extension AppEnvironment {
     /// O(1) — a `Set` / dictionary lookup, safe to call for every visible row. When
     /// karaoke is off or no model is bundled it returns `nil` immediately, touching no
     /// observable state, so a disabled build costs nothing at 100k-row scale. The
-    /// PARENT view calls this and passes the result to ``TrackListRow`` as a plain
+    /// PARENT view calls this and passes the result to the row as a plain
     /// value; the row itself never reads the environment.
     func karaokeRowState(filePath: String, enabled: Bool) -> TrackRowKaraokeState? {
         guard enabled, karaokeRender != nil else { return nil }
@@ -266,7 +266,7 @@ extension AppEnvironment {
     /// A render-request closure for a row, or `nil` when the track can't be rendered
     /// (karaoke off, no model bundled, or already ready / rendering) — the exact gate
     /// ``canRequestKaraokeRender(filePath:enabled:)`` uses. The PARENT computes this and
-    /// hands ``TrackListRow`` a plain closure, so the row's inline render button appears
+    /// hands the row a plain closure, so the row's inline render button appears
     /// only for renderable tracks and the row itself never touches the environment.
     func karaokeRenderAction(filePath: String, enabled: Bool) -> (() -> Void)? {
         guard canRequestKaraokeRender(filePath: filePath, enabled: enabled) else { return nil }
@@ -279,7 +279,7 @@ extension AppEnvironment {
     /// item — the current render shows a non-interactive ring and `removePending`
     /// no-ops on it). Reusing `karaokeRowState` keeps the gate DRY and guaranteed
     /// consistent with the displayed state. The PARENT computes this and hands
-    /// ``TrackListRow`` a plain closure, so the row's queued clock removes the track
+    /// the row a plain closure, so the row's queued clock removes the track
     /// from the queue and the row never touches the environment.
     func karaokeDequeueAction(filePath: String, enabled: Bool) -> (() -> Void)? {
         guard karaokeRowState(filePath: filePath, enabled: enabled) == .queued else { return nil }

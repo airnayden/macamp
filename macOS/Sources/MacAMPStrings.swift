@@ -112,23 +112,17 @@ enum MacAMPStrings {
 
     static let notPlaying = LocalizedStringResource(
         "app.player.notPlaying",
-        defaultValue: "Not Playing",
+        defaultValue: "Not playing",
         comment: "Shown in the transport bar when no track is loaded"
     )
 
     // MARK: Settings
 
-    static let preferencesTitle = LocalizedStringResource(
-        "app.preferences.title",
-        defaultValue: "Preferences",
-        comment: "Title of the Settings / Preferences window"
-    )
-
     // MARK: Pending destinations (sidebar items implemented in later tasks)
 
     static let featurePendingTitle = LocalizedStringResource(
         "app.pending.title",
-        defaultValue: "Coming Soon",
+        defaultValue: "Coming soon",
         comment: "Title of the placeholder shown for a sidebar destination not yet built"
     )
     static let featurePendingMessage = LocalizedStringResource(
@@ -141,7 +135,7 @@ enum MacAMPStrings {
 
     static let playlistsEmptyTitle = LocalizedStringResource(
         "app.playlists.empty.title",
-        defaultValue: "No Playlists",
+        defaultValue: "No playlists",
         comment: "Title shown in the playlists pane when there are no playlists"
     )
     static let playlistsEmptyMessage = LocalizedStringResource(
@@ -161,7 +155,7 @@ enum MacAMPStrings {
     )
     static let playlistExportTitle = LocalizedStringResource(
         "app.playlists.export.title",
-        defaultValue: "Export Playlist",
+        defaultValue: "Export playlist",
         comment: "Title of the export options sheet"
     )
     static let playlistExportFormat = LocalizedStringResource(
@@ -191,17 +185,17 @@ enum MacAMPStrings {
     )
     static let playlistUnresolvedTitle = LocalizedStringResource(
         "app.playlists.import.unresolved.title",
-        defaultValue: "Some Tracks Weren't Found",
+        defaultValue: "Some songs weren’t found",
         comment: "Title of the sheet listing imported entries that matched no library track"
     )
     static let playlistUnresolvedMessage = LocalizedStringResource(
         "app.playlists.import.unresolved.message",
-        defaultValue: "These playlist entries couldn't be matched to a track in your library:",
+        defaultValue: "These playlist entries couldn't be matched to a song in your library:",
         comment: "Body explaining the list of unresolved playlist entries after an import"
     )
     static let playlistImportFailedTitle = LocalizedStringResource(
         "app.playlists.import.failed.title",
-        defaultValue: "Import Failed",
+        defaultValue: "Import failed",
         comment: "Title of the alert shown when an imported playlist file can't be read"
     )
     static let playlistImportFailed = LocalizedStringResource(
@@ -247,7 +241,7 @@ enum MacAMPStrings {
     )
     static let panelToggle = LocalizedStringResource(
         "app.panel.toggle",
-        defaultValue: "Toggle Right Panel",
+        defaultValue: "Toggle right panel",
         comment: "Accessibility label for the button that shows or hides the right panel"
     )
 
@@ -325,7 +319,7 @@ extension MacAMPStrings {
 
     static let queueClear = LocalizedStringResource(
         "app.queue.clear",
-        defaultValue: "Clear Queue",
+        defaultValue: "Clear queue",
         comment: "Button that removes every upcoming track from the play queue"
     )
     static let nowPlayingIndicator = LocalizedStringResource(

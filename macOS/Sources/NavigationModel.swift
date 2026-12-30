@@ -75,9 +75,20 @@ public final class NavigationModel {
         didSet {
             if !isApplyingStoredState {
                 store.save(sidebar)
+                leaveDetour()
+                endWelcome()
             }
         }
     }
+
+    /// Settings or Sound, while one of them stands in place of the chosen screen.
+    var detour: Detour?
+    /// Whether closing it leads back to the full player.
+    @ObservationIgnored var returnsToPlayer = false
+    /// A setting the Settings screen should scroll to; taken back once that is done.
+    var soughtSetting: String?
+    /// The pointer rests on a list, so the picture behind it steps back.
+    var isBrowsing = false
 
     /// Which sidebar sections are expanded, keyed by ``SidebarSectionID/rawValue``.
     /// A missing key reads as expanded, so a section introduced by a later build
@@ -113,25 +124,25 @@ public final class NavigationModel {
     /// Whether the Netflix-style profile-switch overlay is presented. Transient
     /// chrome — never persisted, mirroring ``showNowPlayingOverlay``.
     public var showProfileOverlay: Bool
+    /// What it should start with, other than the choice itself.
+    @ObservationIgnored var listenerRequest: ListenerRequest?
 
-    /// Whether the equalizer overlay is presented. Transient chrome.
-    public var showEQOverlay: Bool
-
-    /// The AI proposal awaiting review, or `nil`. Transient chrome.
-    ///
-    /// Lives HERE rather than on the view that raised it because the contextual
-    /// actions fire from three different places — the track context menu, the
-    /// library toolbar and the playlist context menu — and a sheet can only be
-    /// presented by a view that is still on screen when the menu closes. One
-    /// window-level slot means one `.sheet` in ``MainWindowView`` and one review
-    /// surface, instead of a copy per menu.
-    public var pendingProposal: AIProposal?
+    /// The suggestion being looked at, which takes the right panel over until it is saved,
+    /// skipped or closed (see `Review.swift`). It can be opened from the assistant, from the
+    /// menus of songs and playlists, and from the library check.
+    var pendingProposal: AIProposal?
+    /// What follows once it is dealt with, when several stand in line.
+    @ObservationIgnored var nextProposal: (@MainActor () -> AIProposal?)?
 
     /// What is being looked for (see `SearchState`).
     var searchText = ""
     var isSearchOpen = false
     /// The songs found stand in a list of their own, in place of the screen.
     var showsFoundSongs = false
+
+    /// The library was empty when the app was opened, and nothing has been chosen since (see
+    /// `WelcomeScreen`).
+    var isWelcoming = false
 
     /// Whether the Downloads screen should put the cursor into its field for links. Set by
     /// the File menu, which works from any screen; taken back once that is done.
@@ -164,7 +175,6 @@ public final class NavigationModel {
         rightPanelTab = .lyrics
         showNowPlayingOverlay = false
         showProfileOverlay = false
-        showEQOverlay = false
         sidebarVisibility = .all
     }
 
@@ -215,13 +225,16 @@ extension NavigationModel {
         panelTabs.contains(rightPanelTab) ? rightPanelTab : .lyrics
     }
 
-    func panes(_ tier: WindowPanes.Tier) -> WindowPanes {
-        WindowPanes(
+    /// - Parameter behindDetour: how they stand for the screen behind Settings or Sound.
+    func panes(_ tier: WindowPanes.Tier, behindDetour: Bool = false) -> WindowPanes {
+        // Neither Settings nor Sound has anything to say about a song.
+        let hasPanel = detour == nil || behindDetour
+        return WindowPanes(
             tier: tier,
             sidebarOpen: sidebarVisibility == .all,
-            panelOpen: showRightPanel,
+            panelOpen: (showRightPanel || pendingProposal != nil) && hasPanel,
             sidebarFloats: floatsSidebar,
-            panelFloats: floatsRightPanel
+            panelFloats: (floatsRightPanel || pendingProposal != nil) && hasPanel
         )
     }
 
@@ -234,7 +247,9 @@ extension NavigationModel {
     }
 
     func toggleRightPanel(_ tier: WindowPanes.Tier) {
-        if tier == .wide {
+        if pendingProposal != nil {
+            closeReview()
+        } else if tier == .wide {
             showRightPanel.toggle()
         } else {
             floatsRightPanel.toggle()
@@ -243,6 +258,7 @@ extension NavigationModel {
 
     /// Shows the right panel on `tab`, whatever the window's width.
     func revealRightPanel(_ tab: RightPanelTab) {
+        leaveDetour()
         rightPanelTab = tab
         showRightPanel = true
         floatsRightPanel = true
@@ -289,6 +305,8 @@ extension NavigationModel {
     func resetForProfileSwitch(profileId: Int64, folderOwnership: FolderSelectionOwnership) {
         artistDetail = nil
         pickedAlbum = nil
+        closeReview()
+        isWelcoming = false
         store = store.scoped(to: profileId)
         applyStoredSectionExpansion()
         let restored = store.load() ?? .fixed(.allTracks)
@@ -348,7 +366,7 @@ extension NavigationModel {
     /// A no-op for any other destination or while karaoke stays available.
     func reconcileKaraoke(available: Bool) {
         let resolved = sidebar.resolvedForKaraokeAvailability(available)
-        if resolved != sidebar { sidebar = resolved }
+        fallBack(to: resolved)
     }
 }
 
@@ -366,6 +384,6 @@ extension NavigationModel {
     /// an answer it may not have.
     func reconcileAssistant(available: Bool) {
         let resolved = sidebar.resolvedForAssistantAvailability(available)
-        if resolved != sidebar { sidebar = resolved }
+        fallBack(to: resolved)
     }
 }

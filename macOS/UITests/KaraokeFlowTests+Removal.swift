@@ -7,7 +7,7 @@ extension KaraokeFlowTests {
     /// `MacAMPStrings.karaokeReadyRemove` English default, matched as a SUBSTRING so the assertion
     /// holds whichever singular/plural form the inflection resolves to.
     var removeKaraokeVersionLabel: String {
-        "Karaoke Version"
+        "karaoke version"
     }
 
     /// The ready list offers a destructive "Remove Karaoke Version" action. The fixture is

@@ -28,50 +28,50 @@ struct PlaylistUnresolvedSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            Text(MacAMPStrings.playlistUnresolvedTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            Text(MacAMPStrings.playlistUnresolvedMessage)
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            List(model.unresolved, id: \.lineNumber, rowContent: row)
-                .frame(minHeight: 180)
-            addSection
-            if addFailed || !model.failedAdditions.isEmpty {
-                Text(MacAMPStrings.playlistUnresolvedAddFailed)
-                    .font(tokens.typography.callout.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Spacer()
-                Button { dismiss() } label: {
-                    Text(MacAMPStrings.playlistImportDone)
+        MetalSheet(
+            title: MacAMPStrings.playlistUnresolvedTitle,
+            message: MacAMPStrings.playlistUnresolvedMessage,
+            width: 480
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                entries
+                addSection
+                if addFailed || !model.failedAdditions.isEmpty {
+                    HiFiNotice(text: Text(MacAMPStrings.playlistUnresolvedAddFailed), kind: .problem)
                 }
+            }
+        } keys: {
+            MetalButton(MacAMPStrings.playlistImportDone, isMain: model.addableFiles.isEmpty) { dismiss() }
                 .keyboardShortcut(.defaultAction)
                 .disabled(isAdding)
-                .pointingHandCursor()
-            }
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 440)
         // Dismissing forgets the import, which an add still in flight would then
         // write back (and so raise the sheet again): finish the add first.
         .interactiveDismissDisabled(isAdding)
     }
 
-    private func row(_ entry: UnresolvedPlaylistEntry) -> some View {
-        HStack(spacing: tokens.spacing.small) {
-            Text(verbatim: "\(entry.lineNumber)")
-                .font(tokens.typography.timecode.font)
-                .monospacedDigit()
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            Text(verbatim: entry.rawPath)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+    private var entries: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 7) {
+                ForEach(model.unresolved, id: \.lineNumber) { entry in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(verbatim: "\(entry.lineNumber)")
+                            .monospacedDigit()
+                            .foregroundStyle(tokens.hifi.gold.dark.color)
+                            .frame(minWidth: 28, alignment: .trailing)
+                        Text(verbatim: entry.rawPath)
+                            .foregroundStyle(tokens.hifi.text.dark.color)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(Text(verbatim: entry.rawPath))
+                    }
+                }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(12)
         }
+        .frame(height: 190)
+        .onGlass()
     }
 
     /// The offer to add the files that are on this Mac, while there are any.
@@ -79,28 +79,21 @@ struct PlaylistUnresolvedSheet: View {
     private var addSection: some View {
         let fileCount = model.addableFiles.count
         if fileCount > 0 {
-            VStack(alignment: .leading, spacing: tokens.spacing.small) {
+            VStack(alignment: .leading, spacing: 11) {
                 Text(MacAMPStrings.playlistUnresolvedAddable(count: fileCount))
-                    .font(tokens.typography.callout.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: tokens.spacing.small) {
-                    if isAdding {
-                        ProgressView().controlSize(.small)
-                        Text(MacAMPStrings.playlistUnresolvedAdding)
-                            .font(tokens.typography.callout.font)
-                            .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                    }
-                    Spacer()
-                    Button { add(.folders) } label: {
-                        Text(MacAMPStrings.playlistUnresolvedAddFolders(count: model.addableFolders.count))
+                HStack(spacing: 10) {
+                    MetalButton(MacAMPStrings.playlistUnresolvedAddFiles, isMain: true) { add(.files) }
+                    MetalButton(MacAMPStrings.playlistUnresolvedAddFolders(count: model.addableFolders.count)) {
+                        add(.folders)
                     }
                     .help(Text(MacAMPStrings.playlistUnresolvedAddFoldersHelp))
-                    .pointingHandCursor()
-                    Button { add(.files) } label: {
-                        Text(MacAMPStrings.playlistUnresolvedAddFiles)
+                    if isAdding {
+                        ProgressView().controlSize(.small)
+                        SettingDetail(MacAMPStrings.playlistUnresolvedAdding)
                     }
-                    .pointingHandCursor()
                 }
                 .disabled(isAdding)
             }

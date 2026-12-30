@@ -82,6 +82,19 @@ final class SmokeTests: XCTestCase {
         }
     }
 
+    /// The button moves to the edge of the window while the panel is closed.
+    func testRightPanelClosesAndOpensAgain() {
+        let picker = app.descendants(matching: .any)
+            .matching(identifier: "rightPanel.tabPicker").firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        let button = app.buttons["rightPanel.toggle"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.click()
+        XCTAssertTrue(picker.waitForNonExistence(timeout: 10))
+        button.click()
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+    }
+
     func testPlayerBarExists() {
         let bar = app.descendants(matching: .any)
             .matching(identifier: "player.bar").firstMatch

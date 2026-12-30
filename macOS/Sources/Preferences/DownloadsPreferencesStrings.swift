@@ -21,11 +21,6 @@ extension PreferencesStrings {
         defaultValue: "Downloads",
         comment: "Preferences tab: where YouTube downloads are saved and in which format"
     )
-    static let downloadsSubtitle = LocalizedStringResource(
-        "app.preferences.downloads.subtitle",
-        defaultValue: "Choose where downloads are saved and how they sound.",
-        comment: "One-line subtitle under the Downloads preferences pane title"
-    )
 
     // MARK: - Destination
 
@@ -46,7 +41,7 @@ extension PreferencesStrings {
     )
     static let downloadsResetDestination = LocalizedStringResource(
         "app.preferences.downloads.destination.reset",
-        defaultValue: "Reset to Default",
+        defaultValue: "Reset to default",
         comment: "Button that restores the default downloads destination folder"
     )
     static let downloadsResetDestinationHelp = LocalizedStringResource(
@@ -142,11 +137,6 @@ extension PreferencesStrings {
         defaultValue: "Simultaneous downloads",
         comment: "Label for the picker choosing how many downloads transfer at the same time"
     )
-    static let downloadsConcurrencyHelp = LocalizedStringResource(
-        "app.preferences.downloads.concurrency.help",
-        defaultValue: "How many downloads transfer at the same time.",
-        comment: "Tooltip for the picker choosing how many downloads transfer at once"
-    )
     static let downloadsConcurrencyCaption = LocalizedStringResource(
         "app.preferences.downloads.concurrency.caption",
         defaultValue: """
@@ -184,8 +174,8 @@ extension PreferencesStrings {
 
     static let downloadsFormatM4A = LocalizedStringResource(
         "app.preferences.downloads.format.m4a",
-        defaultValue: "M4A (AAC) — no re-encode",
-        comment: "Download format option: AAC in an MP4 container, which YouTube serves natively"
+        defaultValue: "M4A (AAC)",
+        comment: "Download format option: AAC in an MP4 container"
     )
     static let downloadsFormatMP3 = LocalizedStringResource(
         "app.preferences.downloads.format.mp3",
@@ -199,7 +189,7 @@ extension PreferencesStrings {
     )
     static let downloadsFormatFLAC = LocalizedStringResource(
         "app.preferences.downloads.format.flac",
-        defaultValue: "FLAC (Lossless)",
+        defaultValue: "FLAC (lossless)",
         comment: "Download format option: Free Lossless Audio Codec"
     )
     static let downloadsQualityBest = LocalizedStringResource(
@@ -227,7 +217,7 @@ extension PreferencesStrings {
     )
     static let downloadsEngineCheck = LocalizedStringResource(
         "app.preferences.downloads.engine.check",
-        defaultValue: "Check for Updates",
+        defaultValue: "Check for updates",
         comment: "Button that asks the engine's release feed whether a newer build exists"
     )
     static let downloadsEngineCheckHelp = LocalizedStringResource(
@@ -237,7 +227,7 @@ extension PreferencesStrings {
     )
     static let downloadsEngineUpdate = LocalizedStringResource(
         "app.preferences.downloads.engine.update",
-        defaultValue: "Update Engine",
+        defaultValue: "Update engine",
         comment: "Button that downloads and installs the newest download engine"
     )
     static let downloadsEngineUpdateHelp = LocalizedStringResource(

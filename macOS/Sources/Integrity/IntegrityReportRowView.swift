@@ -4,6 +4,8 @@
 // established. A row that simply omitted the checksum line for an MP3 would read
 // as "checked and fine"; saying "not a FLAC stream" out loud is the whole point.
 //
+// The list lies on black glass by day and by night, so the colors are always the dark ones.
+//
 // The leading marker is keyed off the row's readings rather than off
 // `needsAttention` alone, so a definite checksum mismatch and a merely suspicious
 // spectrum are not drawn in the same register — see ``IntegrityRowCopy``.
@@ -16,12 +18,11 @@ struct IntegrityReportRowView: View {
     let row: IntegrityReportRow
 
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(alignment: .top, spacing: tokens.spacing.small) {
+        HStack(alignment: .top, spacing: 10) {
             marker
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
+            VStack(alignment: .leading, spacing: 4) {
                 titleLine
                 reading(
                     label: IntegrityStrings.columnChecksum,
@@ -36,7 +37,7 @@ struct IntegrityReportRowView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, tokens.spacing.xSmall)
+        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("integrity.report.row")
     }
@@ -46,10 +47,10 @@ struct IntegrityReportRowView: View {
 
 private extension IntegrityReportRowView {
     var titleLine: some View {
-        HStack(spacing: tokens.spacing.xxSmall) {
+        HStack(spacing: 4) {
             Text(verbatim: row.title)
-                .font(tokens.typography.body.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(tokens.hifi.text.dark.color)
                 .lineLimit(1)
             availabilityBadge
         }
@@ -62,11 +63,11 @@ private extension IntegrityReportRowView {
             EmptyView()
         case .missing:
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tokens.colors.warning.resolve(scheme))
+                .foregroundStyle(tokens.colors.warning.dark.color)
                 .accessibilityLabel(Text(MacAMPStrings.badgeMissing))
         case .externalOffline:
             Image(systemName: "externaldrive.badge.xmark")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                .foregroundStyle(tokens.hifi.textSoft.dark.color)
                 .accessibilityLabel(Text(MacAMPStrings.badgeOffline))
         }
     }
@@ -78,30 +79,30 @@ private extension IntegrityReportRowView {
         value: LocalizedStringResource,
         severity: IntegritySeverity
     ) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: tokens.spacing.xxSmall) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(label)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                .foregroundStyle(tokens.hifi.textSoft.dark.color)
             Text(value)
                 .foregroundStyle(color(for: severity))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(tokens.typography.caption.font)
+        .font(.system(size: 12.5, weight: .medium))
     }
 
     @ViewBuilder
     var marker: some View {
         switch severity {
         case .bad:
-            markerImage("exclamationmark.octagon.fill", tint: tokens.colors.danger.resolve(scheme))
+            markerImage("exclamationmark.octagon.fill", tint: tokens.colors.danger.dark.color)
         case .caution:
-            markerImage("exclamationmark.triangle.fill", tint: tokens.colors.warning.resolve(scheme))
+            markerImage("exclamationmark.triangle.fill", tint: tokens.colors.warning.dark.color)
         case .good:
             Image(systemName: "checkmark.seal.fill")
-                .foregroundStyle(tokens.colors.success.resolve(scheme))
+                .foregroundStyle(tokens.colors.success.dark.color)
                 .accessibilityHidden(true)
         case .neutral:
             Image(systemName: "minus.circle")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                .foregroundStyle(tokens.hifi.textSoft.dark.color)
                 .accessibilityHidden(true)
         }
     }
@@ -129,10 +130,10 @@ private extension IntegrityReportRowView {
 
     func color(for severity: IntegritySeverity) -> Color {
         switch severity {
-        case .good: tokens.colors.success.resolve(scheme)
-        case .neutral: tokens.colors.textSecondary.resolve(scheme)
-        case .caution: tokens.colors.warning.resolve(scheme)
-        case .bad: tokens.colors.danger.resolve(scheme)
+        case .good: tokens.colors.success.dark.color
+        case .neutral: tokens.hifi.textSoft.dark.color
+        case .caution: tokens.colors.warning.dark.color
+        case .bad: tokens.colors.danger.dark.color
         }
     }
 }

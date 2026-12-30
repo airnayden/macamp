@@ -1,263 +1,300 @@
-// MenuBarView — the macOS menu-bar mini player.
+// MenuBarView — the little player that opens from the menu bar.
 //
-// The content of the `MenuBarExtra` scene (presented with
-// `.menuBarExtraStyle(.window)` in `MacAMPApp`): a compact now-playing card
-// (art thumbnail + title/artist), a seek scrubber with elapsed/remaining
-// read-outs, a centered previous / play-pause / next transport, a quick volume
-// fader, and a footer that brings the main window forward or quits. Everything
-// binds to the shared `PlayerViewModel` from `AppEnvironment`, so playback state
-// stays live without duplicating any transport logic.
+// A cut-out of the player: the MacAMP picture with the song on it, and below it the same
+// brushed metal, glass display, keys and slider as at the foot of the window. It is made of the
+// player bar's own parts, so whatever is done here is the same thing there.
 //
-// This surface shows STATIC now-playing only — never a live spectrum. It never
-// touches `VisualizerViewModel`, so opening the popover does not resume the
-// audio tap / GPU; the visualizer stays power-gated to its own host view.
+// It never shows the live spectrum: opening it must not wake up the audio tap and the
+// graphics chip (see `VisualizerViewModel`).
 //
-// The scrubber carries the replay-heat curve (`ScrubberHeatOverlay`), revealed on
-// hover or drag like every other MacAMP scrubber. It names the curve with the
-// TOOLTIP form (`scrubberHeatTooltip`) rather than a visible caption — not because a
-// row would not fit, but because this popover carries no text labels at all today (card → slider →
-// buttons → slider → footer). The only prose above the scrubber would read as a
-// heading for the popover rather than a name for a decoration, and the caption is
-// permanently in the layout by design, so a ~24 pt row would grow a ~320 pt
-// summon-and-dismiss utility for text visible only while hovering.
-//
-// `.menuBarExtraStyle(.window)` rebuilds this content on each open, so the
-// overlay's `.task(id:)` re-runs and re-reads exactly one `playSegmentHeat` row
-// per presentation. That is the intended coarse refresh, not a leak: the row can
-// only change when a listen flushes, so there is nothing to poll and nothing to
-// keep alive between openings.
-//
+// `.menuBarExtraStyle(.window)` makes this content anew on each opening, so everything is
+// read once per opening and nothing is kept up to date in between.
 import AppKit
 import CoreGraphics
 import DesignSystem
+import Persistence
+import Services
 import SwiftUI
 
-/// The menu-bar mini player shown inside the `MenuBarExtra` window popover.
 struct MenuBarView: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.colorScheme) private var scheme
+    static let width: CGFloat = 360
+    static let edge: CGFloat = 16
 
-    @State private var scrubFraction: Double?
-    @State private var isHoveringScrubber = false
-    @State private var isScrubbing = false
-    @State private var hasHeat = false
-    @State private var artworkImage: CGImage?
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.openWindow) private var openWindow
+
     @State private var hostingWindow: NSWindow?
 
-    private let tokens = DesignTokens.standard
-
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            nowPlaying
-            scrubber
-            transport
-            volumeControl
-            Divider()
-            footer
+        VStack(spacing: 0) {
+            MiniPicture()
+            VStack(spacing: 0) {
+                MiniDisplay()
+                MiniLyrics()
+                PlayerBarTransport(skipKeyWidth: 88, playKeyWidth: 138)
+                    .padding(.top, 14)
+                PlayerBarVolume(arrangement: .line)
+                    .padding(.top, 12)
+                MiniFoot(onOpen: showMainWindow)
+                    .padding(.top, 14)
+            }
+            .padding(.horizontal, Self.edge)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+            .background { MetalSurface() }
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 300)
-        .background(tokens.colors.surface.resolve(scheme))
-        .background(MenuBarWindowAccessor { hostingWindow = $0 })
-        .designTokens(tokens)
-        .task(id: artworkHash) { decodeArtwork() }
-        .onActiveTick(isActive: environment.player.isPlaying, every: 0.5) { tickProgress() }
+        .frame(width: Self.width)
+        .background(MenuBarWindowAccessor { window in
+            hostingWindow = window
+            followAppearance()
+        })
+        .followsCoverColours()
+        .designTokens(settings.designTokens)
+        .onChange(of: settings.appearance) { followAppearance() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(MenuBarStrings.miniPlayer))
     }
-}
 
-// MARK: - Now playing
-
-private extension MenuBarView {
-    var nowPlaying: some View {
-        HStack(spacing: tokens.spacing.small) {
-            ArtworkView(
-                image: artworkImage,
-                cornerRadius: tokens.radii.small,
-                shadow: tokens.elevation.low
-            )
-            .frame(width: 56, height: 56)
-            infoText
-            Spacer(minLength: 0)
+    /// Night or day, as chosen in Settings. `preferredColorScheme` does nothing in the window
+    /// of a menu bar extra.
+    private func followAppearance() {
+        hostingWindow?.appearance = switch settings.appearance {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
         }
     }
 
-    @ViewBuilder
-    var infoText: some View {
-        if let track = environment.player.currentTrack {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                MarqueeText(
-                    text: track.title ?? track.filePath,
-                    font: tokens.typography.headline.font,
-                    color: tokens.colors.textPrimary.resolve(scheme),
-                    isActive: environment.player.isPlaying
-                )
-                if let artist = track.artist, !artist.isEmpty {
-                    MarqueeText(
-                        text: artist,
-                        font: tokens.typography.caption.font,
-                        color: tokens.colors.textSecondary.resolve(scheme),
-                        isActive: environment.player.isPlaying
-                    )
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            Text(MacAMPStrings.notPlaying)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-        }
-    }
-}
-
-// MARK: - Scrubber + transport + volume
-
-private extension MenuBarView {
-    var scrubber: some View {
-        VStack(spacing: tokens.spacing.xSmall) {
-            PlayerSlider(
-                value: seekBinding,
-                label: DesignSystemStrings.seekLabel,
-                onEditingChanged: scrubChanged
-            )
-            .background {
-                ScrubberHeatOverlay(isRevealed: isHeatRevealed) { hasHeat = $0 }
-            }
-            .onHover { isHoveringScrubber = $0 }
-            .scrubberHeatTooltip(hasHeat: hasHeat)
-            HStack {
-                Text(verbatim: PlaybackTime.clock(displayElapsed))
-                Spacer()
-                Text(verbatim: "-" + PlaybackTime.clock(remaining))
-            }
-            .font(tokens.typography.timecode.font)
-            .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
-    }
-
-    var transport: some View {
-        HStack(spacing: tokens.spacing.large) {
-            TransportButton(.previous, size: .small, action: environment.player.previous)
-            TransportButton(
-                environment.player.isPlaying ? .pause : .play,
-                prominence: .prominent,
-                size: .medium,
-                action: environment.player.togglePlayPause
-            )
-            TransportButton(.next, size: .small, action: environment.player.next)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    var volumeControl: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Image(systemName: "speaker.fill")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            PlayerSlider(value: volumeBinding, label: DesignSystemStrings.volumeLabel)
-            Image(systemName: "speaker.wave.3.fill")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
-        .font(tokens.typography.caption.font)
-    }
-}
-
-// MARK: - Footer
-
-private extension MenuBarView {
-    var footer: some View {
-        HStack(spacing: tokens.spacing.medium) {
-            Button(action: showMainWindow) {
-                Label {
-                    Text(MenuBarStrings.show) + Text(verbatim: " MacAMP")
-                } icon: {
-                    Image(systemName: "macwindow")
-                }
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-            }
-            .buttonStyle(.plain)
-
-            Spacer(minLength: 0)
-
-            Button(action: quit) {
-                Label {
-                    Text(MenuBarStrings.quit)
-                } icon: {
-                    Image(systemName: "power")
-                }
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
-// MARK: - Bindings + actions
-
-private extension MenuBarView {
-    var seekBinding: Binding<Double> {
-        Binding(get: { scrubFraction ?? progressFraction }, set: { scrubFraction = $0 })
-    }
-
-    var volumeBinding: Binding<Double> {
-        Binding(
-            get: { Double(environment.player.volume) },
-            set: { environment.player.setVolume(Float($0)) }
-        )
-    }
-
-    var progressFraction: Double {
-        let duration = environment.player.duration
-        guard duration > 0 else { return 0 }
-        return min(1, max(0, environment.player.elapsed / duration))
-    }
-
-    var displayElapsed: Double {
-        if let scrubFraction { return scrubFraction * environment.player.duration }
-        return environment.player.elapsed
-    }
-
-    var remaining: Double {
-        max(0, environment.player.duration - displayElapsed)
-    }
-
-    var isHeatRevealed: Bool {
-        isHoveringScrubber || isScrubbing
-    }
-
-    var artworkHash: String? {
-        environment.player.artwork?.contentHash
-    }
-
-    func scrubChanged(_ editing: Bool) {
-        isScrubbing = editing
-        guard !editing, let fraction = scrubFraction else { return }
-        environment.player.seek(to: fraction * environment.player.duration)
-        scrubFraction = nil
-    }
-
-    func tickProgress() {
-        // `isPlaying` gating lives in `onActiveTick` (incl. one flush tick on
-        // pause); keep only the drag guard so a live scrub isn't overwritten.
-        guard scrubFraction == nil else { return }
-        environment.player.refreshProgress()
-    }
-
-    func decodeArtwork() {
-        artworkImage = AlbumArtImage.decode(environment.player.artwork?.data, maxPixel: 112)
-    }
-
-    func showMainWindow() {
+    private func showMainWindow() {
         hostingWindow?.close()
         NSApp.activate()
         openWindow(id: "main")
     }
+}
 
-    func quit() {
-        NSApp.terminate(nil)
+// MARK: - The song on the picture
+
+private struct MiniPicture: View {
+    static let height: CGFloat = 220
+    /// The whole width of the artwork, of which the bolt is to be seen.
+    private static let artworkWidth: CGFloat = 754
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    @State private var cover: CGImage?
+    @State private var song: TrackRecord?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            coverFace
+            words
+            if let song, song.id == environment.player.currentTrack?.trackID {
+                PlayerBarHeart(track: song)
+            }
+        }
+        .padding(.horizontal, MenuBarView.edge + 2)
+        .padding(.bottom, 15)
+        .frame(width: MenuBarView.width, height: Self.height, alignment: .bottomLeading)
+        .background { picture }
+        .clipped()
+        .task(id: environment.player.artwork?.contentHash) {
+            cover = AlbumArtImage.decode(environment.player.artwork?.data, maxPixel: 116)
+        }
+        .task(id: environment.player.currentTrack?.trackID) { song = environment.playingRecord() }
+    }
+
+    private var picture: some View {
+        let ground = tokens.hifi.stage.resolve(scheme)
+        return ZStack(alignment: .top) {
+            ground
+            if settings.themePreset == .macAMP {
+                Image(scheme == .dark ? "Splash" : "SplashDay")
+                    .resizable()
+                    .frame(width: Self.artworkWidth, height: Self.artworkWidth * StageGeometry.aspect)
+            }
+        }
+        .frame(width: MenuBarView.width, height: Self.height, alignment: .top)
+        // It is larger than what is to be seen of it.
+        .allowsHitTesting(false)
+        .overlay {
+            LinearGradient(
+                stops: [
+                    Gradient.Stop(color: ground.opacity(0), location: 0.3),
+                    Gradient.Stop(color: ground.opacity(0.78), location: 0.78),
+                    Gradient.Stop(color: ground.opacity(0.9), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var coverFace: some View {
+        if let cover {
+            Image(decorative: cover, scale: 1)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 58, height: 58)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .shadow(color: .black.opacity(0.5), radius: 7, y: 4)
+        } else {
+            Image(systemName: environment.player.currentTrack == nil ? "recordingtape" : "music.note")
+                .font(.system(size: 21))
+                .foregroundStyle(tokens.hifi.textSoft.dark.color.opacity(0.6))
+                .frame(width: 58, height: 58)
+                .onGlass(cornerRadius: 6)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let track = environment.player.currentTrack {
+                title(Text(verbatim: track.title ?? track.url.deletingPathExtension().lastPathComponent))
+                if let artist = track.artist, !artist.isEmpty {
+                    Text(verbatim: artist)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                        .lineLimit(1)
+                }
+            } else {
+                title(Text(MacAMPStrings.notPlaying))
+            }
+        }
+        .onArtwork(scheme)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(_ text: Text) -> some View {
+        text
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - The display and the line being sung
+
+private struct MiniDisplay: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let plan = PlayerDisplayLayout(
+            width: MenuBarView.width - 2 * MenuBarView.edge,
+            isCompact: true,
+            duration: environment.player.duration,
+            wantsSpectrum: false
+        )
+        PlayerBarSeek(plan: plan)
+            .padding(.horizontal, plan.padding)
+            .frame(maxWidth: .infinity)
+            .frame(height: PlayerBarLayout.contentHeight)
+            .onGlass()
+    }
+}
+
+/// The line being sung, for songs that have their words with times.
+private struct MiniLyrics: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            // Its height stays between two lines, or everything below would jump.
+            if !environment.lyrics.lines.isEmpty {
+                Text(verbatim: line)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 20)
+                    .id(line)
+                    .transition(.opacity)
+                    .padding(.top, 13)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: line)
+        .background { LyricsClock(interval: 0.25) }
+    }
+
+    private var line: String {
+        let lyrics = environment.lyrics
+        guard let index = lyrics.activeLineIndex, lyrics.lines.indices.contains(index) else { return "" }
+        return lyrics.lines[index].text
+    }
+}
+
+// MARK: - The foot
+
+private struct MiniFoot: View {
+    let onOpen: () -> Void
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
+
+    @State private var next: TrackRef?
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Rectangle()
+                .fill(tokens.hifi.veil.resolve(scheme).opacity(0.14))
+                .frame(height: 1)
+            HStack(spacing: 14) {
+                nextSong.frame(maxWidth: .infinity, alignment: .leading)
+                Button(action: onOpen) {
+                    Text(MenuBarStrings.open)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                        .fixedSize()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .pointingHandCursor()
+                .accessibilityIdentifier("menubar.open")
+                Button { NSApp.terminate(nil) } label: {
+                    Image(systemName: "power")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                        .frame(width: 20, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .pointingHandCursor()
+                .help(Text(MenuBarStrings.quit))
+                .accessibilityLabel(Text(MenuBarStrings.quit))
+                .accessibilityIdentifier("menubar.quit")
+            }
+        }
+        .task(id: UpNextList.Key(environment)) {
+            environment.queue.refresh()
+            next = environment.queue.manualEntries.first ?? environment.queue.upcoming(limit: 1).first
+        }
+    }
+
+    @ViewBuilder
+    private var nextSong: some View {
+        if let next {
+            let title = next.title ?? next.url.deletingPathExtension().lastPathComponent
+            Text(AttributedString(
+                MenuBarStrings.next(title), locale: locale, pointingOut: title, in: tokens.hifi.text.resolve(scheme)
+            ))
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+            .lineLimit(1)
+            .help(Text(verbatim: title))
+        }
     }
 }
 
@@ -302,4 +339,6 @@ private struct MenuBarWindowAccessor: NSViewRepresentable {
 #Preview {
     MenuBarView()
         .environment(AppEnvironment.preview())
+        .environment(AppSettings.preview)
+        .environment(PlayIntent())
 }

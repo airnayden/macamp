@@ -90,7 +90,7 @@ extension PlaylistOrganizeMenu {
             if filed.count > 1 {
                 environment.toast.show(text: String(localized: AIActionStrings.themesProposed(count: filed.count)))
             }
-            nav.pendingProposal = first
+            nav.review(first)
         }
     }
 }
@@ -124,7 +124,7 @@ extension PlaylistOrganizeMenu {
                 environment.toast.show(text: String(localized: reason))
                 return
             }
-            nav.pendingProposal = proposal
+            nav.review(proposal)
         }
     }
 

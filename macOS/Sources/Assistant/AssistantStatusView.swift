@@ -22,49 +22,25 @@ struct AssistantStatusView: View {
     let error: AssistantProposalError?
     let diagnostic: AssistantTierDiagnostic?
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         if let error {
-            failureBanner(error)
+            VStack(alignment: .leading, spacing: 4) {
+                HiFiNotice(text: Text(AssistantErrorCopy.message(for: error)), kind: .problem)
+                if let notice = AssistantErrorCopy.notice(for: diagnostic) { HiFiNotice(text: Text(notice)) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(bannerLabel(error))
+            .accessibilityIdentifier("assistant.errorBanner")
         } else if let notice = AssistantErrorCopy.notice(for: diagnostic) {
-            noticeRow(notice)
+            HiFiNotice(text: Text(notice))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Self.spoken(AssistantPaneStrings.noticeLabel, notice))
+                .accessibilityIdentifier("assistant.providerNotice")
         }
     }
 }
 
-// MARK: - Regions
-
 private extension AssistantStatusView {
-    func failureBanner(_ error: AssistantProposalError) -> some View {
-        HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tokens.colors.danger.resolve(scheme))
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                Text(AssistantErrorCopy.message(for: error))
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let notice = AssistantErrorCopy.notice(for: diagnostic) {
-                    Text(notice)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(tokens.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.danger.resolve(scheme).opacity(bannerFillOpacity))
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(bannerLabel(error))
-        .accessibilityIdentifier("assistant.errorBanner")
-    }
-
     /// Every line the banner draws, spoken as one label.
     ///
     /// The provider note is a SECOND child `Text`, and a composed label must carry it
@@ -74,30 +50,6 @@ private extension AssistantStatusView {
         let spoken = Self.spoken(AssistantPaneStrings.errorBannerLabel, AssistantErrorCopy.message(for: error))
         guard let notice = AssistantErrorCopy.notice(for: diagnostic) else { return spoken }
         return spoken + Text(verbatim: " ") + Text(notice)
-    }
-
-    func noticeRow(_ notice: LocalizedStringResource) -> some View {
-        HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-            Image(systemName: "info.circle")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            Text(notice)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(tokens.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Self.spoken(AssistantPaneStrings.noticeLabel, notice))
-        .accessibilityIdentifier("assistant.providerNotice")
-    }
-
-    var bannerFillOpacity: Double {
-        0.12
     }
 
     /// "<role>: <message>" as one accessibility label.

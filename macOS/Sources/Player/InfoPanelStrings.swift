@@ -14,7 +14,7 @@ enum InfoPanelStrings {
     )
     static let emptyMessage = LocalizedStringResource(
         "app.info.empty.message",
-        defaultValue: "Artist, album, and track info appear here while a track is playing.",
+        defaultValue: "Artist, album, and song info appear here while a song is playing.",
         comment: "Body shown in the info panel when nothing is playing"
     )
     static let noInfo = LocalizedStringResource(
@@ -27,17 +27,17 @@ enum InfoPanelStrings {
 
     static let trackHeading = LocalizedStringResource(
         "app.info.section.track",
-        defaultValue: "About This Track",
+        defaultValue: "About this song",
         comment: "Header for the track-description section of the info panel"
     )
     static let artistHeading = LocalizedStringResource(
         "app.info.section.artist",
-        defaultValue: "About the Artist",
+        defaultValue: "About the artist",
         comment: "Header for the artist-biography section of the info panel"
     )
     static let albumHeading = LocalizedStringResource(
         "app.info.section.album",
-        defaultValue: "About the Album",
+        defaultValue: "About the album",
         comment: "Header for the album-description section of the info panel"
     )
     static let retry = LocalizedStringResource(

@@ -22,14 +22,8 @@ enum LibraryChatStrings {
 
     static let resetTitle = LocalizedStringResource(
         "app.assistant.chat.reset",
-        defaultValue: "New Conversation",
+        defaultValue: "New conversation",
         comment: "Button that clears the conversation and starts a fresh one"
-    )
-
-    static let resetHelp = LocalizedStringResource(
-        "app.assistant.chat.reset.help",
-        defaultValue: "Forget this conversation and start again.",
-        comment: "Tooltip of the button that clears the conversation"
     )
 
     static let listenerLabel = LocalizedStringResource(
@@ -104,8 +98,8 @@ enum LibraryChatStrings {
     static let unavailableOnDevice = LocalizedStringResource(
         "app.assistant.chat.unavailable.onDevice",
         defaultValue: """
-        Your request was answered as a single question instead. \
-        Choose a provider in Preferences ▸ Intelligence to talk about your library.
+        Your request was answered as a single question instead. Choose who answers in Settings ▸ Assistant to \
+        talk about your library.
         """,
         comment: "Explains that the on-device tier cannot converse and points at the provider picker"
     )
@@ -113,15 +107,15 @@ enum LibraryChatStrings {
     static let unavailableProviderCannotChat = LocalizedStringResource(
         "app.assistant.chat.unavailable.provider",
         defaultValue: """
-        The provider you chose can't look things up in your library. \
-        Pick another one in Preferences ▸ Intelligence.
+        The provider you chose can’t look things up in your library. Pick another one in Settings ▸ \
+        Assistant.
         """,
         comment: "Explains that the selected provider cannot call tools and points at the provider picker"
     )
 
     static let unavailableNeedsModel = LocalizedStringResource(
         "app.assistant.chat.unavailable.model",
-        defaultValue: "Choose a model for this provider in Preferences ▸ Intelligence, then ask again.",
+        defaultValue: "Choose a model for this provider in Settings ▸ Assistant, then ask again.",
         comment: "Explains that the selected provider has no model chosen and points at the model picker"
     )
 
@@ -142,22 +136,13 @@ enum LibraryChatStrings {
         comment: "Hint on the card that opens a playlist the assistant proposed during a conversation"
     )
 
-    /// How big the proposed playlist is. Inflected, so one track reads correctly.
-    static func proposalCardSubtitle(count: Int) -> LocalizedStringResource {
-        LocalizedStringResource(
-            "app.assistant.chat.proposal.subtitle",
-            defaultValue: "^[\(count) track](inflect: true) — nothing is saved yet",
-            comment: "Subtitle of a proposed-playlist card, stating its size and that it is not saved"
-        )
-    }
-
     // MARK: The track list a lookup answered with
 
     /// Reveals the rows past the first ten. Inflected, like every other count here.
     static func showAllTracks(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.assistant.chat.rows.showAll",
-            defaultValue: "Show all ^[\(count) track](inflect: true)",
+            defaultValue: "Show all ^[\(count) song](inflect: true)",
             comment: "Button that expands a shortened list of tracks a library lookup found"
         )
     }
@@ -193,15 +178,6 @@ enum LibraryChatStrings {
         )
     }
 
-    /// Marks a row that fell back to a search. Beside the name, never instead of
-    /// it — a listener has to be able to tell a verified video from a guess at a
-    /// glance, and colour alone is not a distinction anyone can rely on.
-    static let suggestionSearchTag = LocalizedStringResource(
-        "app.assistant.chat.suggestions.searchTag",
-        defaultValue: "search",
-        comment: "Small tag marking a row that links to a web search rather than to a specific video"
-    )
-
     static let suggestionVideoHelp = LocalizedStringResource(
         "app.assistant.chat.suggestions.video.help",
         defaultValue: "Open this video on YouTube.",
@@ -227,14 +203,14 @@ enum LibraryChatStrings {
 
     static let webPointerMessage = LocalizedStringResource(
         "app.assistant.chat.webPointer",
-        defaultValue: "Web suggestions need a cloud provider — choose one in Settings ▸ Intelligence.",
+        defaultValue: "Web suggestions need a provider. Choose one in Settings ▸ Assistant.",
         comment: "Notice telling an on-device listener why the web suggestions they turned on are not appearing"
     )
 
     static let webPointerDismiss = LocalizedStringResource(
         "app.assistant.chat.webPointer.dismiss",
         defaultValue: "Dismiss",
-        comment: "Button that hides the notice about web suggestions needing a cloud provider"
+        comment: "Button that hides the notice about web suggestions needing a provider"
     )
 }
 
@@ -318,7 +294,7 @@ extension LibraryChatStrings {
 
     static let toolGetTracks = LocalizedStringResource(
         "app.assistant.chat.tool.getTracks",
-        defaultValue: "Looked up track details",
+        defaultValue: "Looked up song details",
         comment: "Caption for the get_tracks library lookup"
     )
 
@@ -360,7 +336,7 @@ extension LibraryChatStrings {
 
     static let toolMatchTracks = LocalizedStringResource(
         "app.assistant.chat.tool.matchTracks",
-        defaultValue: "Matched a list of tracks against your library",
+        defaultValue: "Matched a list of songs against your library",
         comment: "Caption for the match_tracks library lookup"
     )
 

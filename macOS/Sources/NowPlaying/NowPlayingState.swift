@@ -1,13 +1,13 @@
 // NowPlayingState — how the listener has set up the full player.
 //
-// Which of its three faces is up, whether the deck shows the tape or the cover, what the
+// Which of its four faces is up, whether the deck shows the tape or the cover, what the
 // side panel shows and which time of night it is: chosen once and kept, also over a
 // restart. Whether the controls are awake is only for the moment.
 import Foundation
 import Observation
 
 enum NowPlayingMode: String, CaseIterable {
-    case cassette, drive, karaoke
+    case cassette, drive, karaoke, visualizer
 }
 
 enum NowPlayingTab: String, CaseIterable {
@@ -43,7 +43,7 @@ enum TimeOfNight: String, CaseIterable {
 @Observable
 final class NowPlayingState {
     var mode: NowPlayingMode {
-        didSet { defaults.set(mode.rawValue, forKey: Key.mode) }
+        didSet { if !isLent { defaults.set(mode.rawValue, forKey: Key.mode) } }
     }
 
     /// The cover in the deck's window instead of the cassette.
@@ -61,6 +61,12 @@ final class NowPlayingState {
 
     /// Night drive puts its controls away while nobody touches the pointer.
     private(set) var isAwake = true
+
+    /// The window fills the display, and then the visualizer puts its controls away too.
+    var fillsDisplay = false
+
+    /// The face is only up for now (see `IdleDrive`), so it is not the listener's choice.
+    @ObservationIgnored private var isLent = false
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let patience: Duration
@@ -91,6 +97,18 @@ final class NowPlayingState {
         watch?.cancel()
     }
 
+    /// Shows another face without making it the one that is kept.
+    func lend(_ other: NowPlayingMode) {
+        isLent = true
+        mode = other
+    }
+
+    /// Back to the listener's own, after ``lend(_:)``.
+    func takeBack(_ own: NowPlayingMode) {
+        mode = own
+        isLent = false
+    }
+
     /// The pointer moved, or something else says that somebody is there.
     func stir() {
         lastStir = .now
@@ -104,6 +122,12 @@ final class NowPlayingState {
                 return
             }
         }
+    }
+
+    /// The screen came up or shows another face. The one that is only up for now comes
+    /// without the controls: nobody is there to use them.
+    func turned() {
+        if !isLent { stir() }
     }
 
     /// Puts the controls away at once, when the pointer has left the window.

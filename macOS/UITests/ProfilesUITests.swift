@@ -58,9 +58,9 @@ final class ProfilesUITests: XCTestCase {
         selectProfilesTab()
 
         let exportButton = element("preferences.profiles.exportButton")
-        XCTAssertTrue(exportButton.waitForExistence(timeout: 15), "export entry should exist in the Profiles pane")
+        XCTAssertTrue(exportButton.waitForExistence(timeout: 15), "export entry should exist on the Listeners page")
         let importButton = element("preferences.profiles.importButton")
-        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "import entry should exist in the Profiles pane")
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "import entry should exist on the Listeners page")
 
         exportButton.click()
         XCTAssertTrue(waitForExportedArchive(), "exporting should write a .macampprofile file")
@@ -89,25 +89,10 @@ private extension ProfilesUITests {
         let toggle = element("preferences.profiles.toggle")
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "profiles toggle should be reachable")
         toggle.click()
-        // With only Guest on file, switching profiles on opens the picker straight
-        // away (Req 2) and brings the main window in front of Settings, so Settings
-        // is left open behind it rather than closed. Either the picker or the avatar
-        // proves the switch took; the avatar itself is asserted once the picker is
-        // dismissed.
-        let enabled = NSPredicate { _, _ in self.profileButton.exists || self.overlay.exists }
-        XCTAssertTrue(
-            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: nil)], timeout: 15)
-                == .completed,
-            "the avatar button or the profile picker must appear once profiles are enabled"
-        )
     }
 
+    /// With only Guest on file, switching listeners on leads straight to adding somebody.
     func stepCreateAlex() {
-        ensureOverlayOpen()
-        let createTile = app.buttons["profiles.createTile"]
-        XCTAssertTrue(createTile.waitForExistence(timeout: 15), "create tile should be present")
-        createTile.click()
-
         let nameField = app.textFields["profiles.editor.nameField"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 15), "editor name field should appear")
         nameField.click()
@@ -123,9 +108,14 @@ private extension ProfilesUITests {
         editorPIN.typeText("1234")
 
         app.buttons["profiles.editor.saveButton"].click()
+        XCTAssertTrue(wait(overlay, "exists == false", timeout: 15), "adding somebody should lead back to Settings")
+        app.closeSettings()
     }
 
     func stepSwitchToAlexWithPIN() {
+        XCTAssertTrue(profileButton.waitForExistence(timeout: 15), "the avatar button should show who is listening")
+        profileButton.click()
+        XCTAssertTrue(app.buttons["profiles.createTile"].waitForExistence(timeout: 15), "create tile should be present")
         let alexTile = app.buttons.matching(NSPredicate(format: "label == %@", "Alex")).firstMatch
         XCTAssertTrue(alexTile.waitForExistence(timeout: 15), "Alex's tile should appear after creation")
         alexTile.click()
@@ -193,7 +183,7 @@ private extension ProfilesUITests {
         let toggle = element("preferences.profiles.toggle")
         XCTAssertTrue(toggle.waitForExistence(timeout: 15))
         toggle.click()
-        closeSettingsWindow()
+        app.closeSettings()
         XCTAssertTrue(
             wait(profileButton, "exists == false", timeout: 15),
             "avatar button must disappear when profiles are disabled"
@@ -226,23 +216,6 @@ private extension ProfilesUITests {
 
     func selectProfilesTab() {
         app.selectSettingsSection("profiles")
-    }
-
-    /// Closes the Settings window without any focus/title assumptions: the window
-    /// that hosts the profiles toggle, found by QUERY. Elements from
-    /// `allElementsBoundByIndex` re-resolve by position when used, so a window that
-    /// came to the front in between (as the main window does when profiles are
-    /// switched on) would take the click instead.
-    func closeSettingsWindow() {
-        let settings = app.windows.containing(.any, identifier: "preferences.profiles.toggle").firstMatch
-        guard settings.exists else { return }
-        settings.buttons[XCUIIdentifierCloseWindow].firstMatch.click()
-    }
-
-    func ensureOverlayOpen() {
-        if overlay.waitForExistence(timeout: 5) { return }
-        profileButton.click()
-        XCTAssertTrue(overlay.waitForExistence(timeout: 10), "overlay should open from the avatar button")
     }
 
     func selectSidebarRow(_ rawValue: String) {

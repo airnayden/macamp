@@ -31,34 +31,31 @@ final class ParametricEQFlowTests: XCTestCase {
         if let runID { UserDefaults().removePersistentDomain(forName: "com.example.macamp.uitest.\(runID)") }
     }
 
-    func testEQOverlayHostsTheModeToggle() {
-        let eqToggle = app.descendants(matching: .any)
-            .matching(identifier: "player.eqToggle").firstMatch
-        XCTAssertTrue(eqToggle.waitForExistence(timeout: 30))
-        eqToggle.click()
-
-        let modeToggle = app.descendants(matching: .any)
-            .matching(identifier: "eq.modeToggle").firstMatch
+    /// The Sound key of the player bar opens the Sound screen, and "Tune for your headphones"
+    /// there opens the sheet.
+    private func headphoneSwitch() -> XCUIElement {
+        for identifier in ["player.eqToggle", "sound.headphones"] {
+            let key = element(identifier)
+            XCTAssertTrue(key.waitForExistence(timeout: 30), "\(identifier) should be there")
+            key.click()
+        }
+        let modeToggle = element("eq.modeToggle")
         XCTAssertTrue(modeToggle.waitForExistence(timeout: 15))
-        XCTAssertTrue(modeToggle.isHittable)
+        return modeToggle
     }
 
-    /// Selecting Parametric must reveal the editor. A mode toggle that changes a
-    /// flag and nothing visible would satisfy the assertion above on its own.
-    func testParametricModeRevealsTheEditor() {
-        let eqToggle = app.descendants(matching: .any)
-            .matching(identifier: "player.eqToggle").firstMatch
-        XCTAssertTrue(eqToggle.waitForExistence(timeout: 30))
-        eqToggle.click()
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
 
-        let modeToggle = app.descendants(matching: .any)
-            .matching(identifier: "eq.modeToggle").firstMatch
-        XCTAssertTrue(modeToggle.waitForExistence(timeout: 15))
-        // A segmented `Picker` is an `NSSegmentedControl`, so its segments are
-        // radio buttons rather than buttons — index 1 is Parametric.
-        let parametric = modeToggle.descendants(matching: .radioButton).element(boundBy: 1)
-        XCTAssertTrue(parametric.waitForExistence(timeout: 5))
-        parametric.click()
+    func testTheHeadphoneSheetHostsTheSwitch() {
+        XCTAssertTrue(headphoneSwitch().isHittable)
+    }
+
+    /// Switching it on must reveal the editor. A switch that changes a flag and nothing
+    /// visible would satisfy the assertion above on its own.
+    func testSwitchingItOnRevealsTheEditor() {
+        headphoneSwitch().click()
 
         let importButton = app.descendants(matching: .any)
             .matching(identifier: "eq.parametric.import").firstMatch

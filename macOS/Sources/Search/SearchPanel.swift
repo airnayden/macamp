@@ -17,7 +17,6 @@ struct SearchPanel: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(NavigationModel.self) private var nav
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.colorScheme) private var scheme
 
     @State private var answers = SearchAnswers()
@@ -25,6 +24,7 @@ struct SearchPanel: View {
     @State private var answered = ""
     @State private var picked: String?
     @State private var sheets = SongSheets()
+    @State private var commands: SearchCommandList?
 
     private static let width: CGFloat = 680
     private static let margin: CGFloat = 16
@@ -42,6 +42,14 @@ struct SearchPanel: View {
                 .padding([.horizontal, .bottom], Self.margin)
         }
         .task(id: nav.searchText) { await look() }
+        .onAppear {
+            commands = SearchCommandList(SearchCommands(
+                environment: environment,
+                settings: settings,
+                nav: nav,
+                newPlaylist: onNewPlaylist
+            ))
+        }
         .songSheets(sheets) {}
     }
 
@@ -50,7 +58,7 @@ struct SearchPanel: View {
         return VStack(alignment: .leading, spacing: 0) {
             SearchField(onMove: move, onSubmit: chooseCurrent)
             if groups.isEmpty {
-                if !isLooking { nothing }
+                if !isLooking, commands != nil { nothing }
             } else {
                 list(groups)
             }
@@ -119,22 +127,12 @@ struct SearchPanel: View {
         return SearchGroups.make(
             songs: nav.hasSearchText ? environment.search.results : [],
             answers: nav.hasSearchText ? answers : SearchAnswers(),
-            commands: commands.matching(text)
+            commands: commands?.matching(text) ?? []
         )
     }
 
     private var isLooking: Bool {
         environment.search.isSearching || answered != nav.searchText
-    }
-
-    private var commands: SearchCommands {
-        SearchCommands(
-            environment: environment,
-            settings: settings,
-            nav: nav,
-            newPlaylist: onNewPlaylist,
-            openSettings: { openSettings() }
-        )
     }
 
     /// What was found stays until the next answer is there, so the panel does not flicker

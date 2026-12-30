@@ -1,43 +1,27 @@
-// MacAMPBackdrop — the MacAMP artwork behind the interface.
+// MacAMPBackdrop — the MacAMP artwork behind the interface: night in dark appearance, the
+// same street by day in light.
 //
-// `.stage` is the main window's: the picture at nearly full strength, night in dark
-// appearance and the same street by day in light, with a light wash where the controls
-// stand. Lists put their own soft shade behind each title (`wordShade`), so the picture
-// stays bright everywhere nobody is reading.
+// `.stage` is the main window's: as strong as asked for in Settings, with a light wash where
+// the controls stand. Lists put their own soft shade behind each title (`wordShade`), so
+// the picture stays brighter everywhere nobody is reading.
 //
-// `.faint` is the quiet wash behind the full-window overlays, which carry text straight
-// on it. Keep its two opacities in step with the contrast floors in `ContrastTests`.
+// `.open` is the picture itself, for screens whose words all stand on metal.
 import DesignSystem
 import SwiftUI
 
 struct MacAMPBackdrop: View {
-    enum Strength { case stage, faint }
+    enum Strength { case stage, open }
 
-    var strength: Strength = .faint
+    var strength: Strength = .stage
 
     @Environment(AppSettings.self) private var settings
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if settings.themePreset == .macAMP {
-            picture
+            StagePicture(strength: strength)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder
-    private var picture: some View {
-        switch strength {
-        case .stage:
-            StagePicture()
-        case .faint:
-            Image("Splash")
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .opacity(scheme == .dark ? 0.12 : 0.06)
-                .clipped()
         }
     }
 }
@@ -62,6 +46,11 @@ enum StageGeometry {
 }
 
 private struct StagePicture: View {
+    let strength: MacAMPBackdrop.Strength
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(NavigationModel.self) private var nav
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
 
@@ -73,11 +62,16 @@ private struct StagePicture: View {
                 .resizable()
                 .frame(width: frame.width, height: frame.height)
                 .offset(x: frame.minX, y: frame.minY)
-                .opacity(0.86)
+                .opacity(opacity)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: opacity)
         }
-        .overlay { wash(ground) }
+        .overlay { if strength == .stage { wash(ground) } }
         .background(ground)
         .clipped()
+    }
+
+    private var opacity: Double {
+        strength == .stage ? settings.artworkStrength(whileBrowsing: nav.isBrowsing) : 1
     }
 
     private func wash(_ ground: Color) -> some View {

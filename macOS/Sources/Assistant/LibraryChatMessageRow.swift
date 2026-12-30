@@ -59,19 +59,18 @@ struct LibraryChatMessageRow: View {
     /// off-main, from the `.task` below — never from `body`.
     @State private var tracks = ChatTrackResolver()
 
-    /// Whether the collapsed lookup machinery of a proposal turn is expanded.
+    /// Whether the lookups behind the answer are listed.
     @State private var showsLookups = false
 
     var body: some View {
-        VStack(alignment: message.role == .listener ? .trailing : .leading, spacing: tokens.spacing.xxSmall) {
+        Group {
             switch message.role {
             case .listener:
-                listenerBubble
+                question.frame(maxWidth: .infinity, alignment: .trailing)
             case .assistant:
-                assistantContent
+                answer.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(maxWidth: .infinity, alignment: message.role == .listener ? .trailing : .leading)
         .task(id: message.id) { await resolveTracks() }
     }
 
@@ -88,18 +87,16 @@ struct LibraryChatMessageRow: View {
 // MARK: - The listener's side
 
 private extension LibraryChatMessageRow {
-    var listenerBubble: some View {
+    /// Golden words on metal, like something typed into the machine.
+    var question: some View {
         Text(verbatim: message.text)
-            .font(tokens.typography.body.font)
-            .foregroundStyle(tokens.colors.onAccent.resolve(scheme))
+            .font(.system(size: 14.5, weight: .semibold))
+            .foregroundStyle(tokens.hifi.gold.resolve(scheme))
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, tokens.spacing.small)
-            .padding(.vertical, tokens.spacing.xSmall)
-            .background(
-                RoundedRectangle(cornerRadius: tokens.radii.medium, style: .continuous)
-                    .fill(tokens.colors.accent.resolve(scheme))
-            )
+            .padding(.horizontal, 15)
+            .padding(.vertical, 11)
+            .metalCase(cornerRadius: 10)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Self.spoken(LibraryChatStrings.listenerLabel, Text(verbatim: message.text)))
             .accessibilityIdentifier(Self.bubbleIdentifier(role: .listener, index: index))
@@ -107,143 +104,151 @@ private extension LibraryChatMessageRow {
             // `.combine` above is folded into the bubble's label instead of staying
             // its own element.
             .chatMessageCopyAffordances(for: message, index: index)
+            .padding(.leading, 60)
     }
 }
 
 // MARK: - The assistant's side
 
 private extension LibraryChatMessageRow {
-    @ViewBuilder
-    var assistantContent: some View {
-        if Self.collapsesActivity(message) {
-            if !message.text.isEmpty {
-                assistantBubble
-            }
-            proposalCards
+    var answer: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            if !message.text.isEmpty { words }
+            proposals
+            if !Self.collapsesActivity(message) { trackLists }
             suggestionLists
-            lookupDisclosure
-        } else {
-            activityRows
-            if !message.text.isEmpty {
-                assistantBubble
+            if message.isTruncated { truncationNotice }
+            if let failure = message.failure { failureNotice(failure) }
+            foot
+        }
+        .padding(.horizontal, 17)
+        .padding(.top, 15)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .hiFiCard()
+    }
+
+    var words: some View {
+        Text(Self.styled(message.text))
+            .font(.system(size: Self.wordSize, weight: .medium))
+            .lineSpacing(3)
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Self.spoken(LibraryChatStrings.assistantLabel, Text(Self.styled(message.text))))
+            .accessibilityIdentifier(Self.bubbleIdentifier(role: .assistant, index: index))
+            // Last on purpose — see `question`.
+            .chatMessageCopyAffordances(for: message, index: index)
+    }
+
+    /// Playlists `propose_playlist` filed during this turn. Each opens in the right panel,
+    /// where every other suggestion is decided too. Nothing here can write.
+    var proposals: some View {
+        ForEach(message.proposalIds, id: \.self) { proposalId in
+            if let filed = proposal(proposalId) {
+                ChatProposalRow(proposal: filed) { openProposal(filed) }
             }
-            proposalCards
-        }
-        if message.isTruncated {
-            notice(LibraryChatStrings.truncatedNotice, identifier: "assistant.chat.truncated.\(index)")
-        }
-        if let failure = message.failure {
-            failureBanner(failure)
         }
     }
 
-    /// One row per tool CALL, in call order, each followed by whatever it found.
-    var activityRows: some View {
+    /// What the lookups found, in call order.
+    var trackLists: some View {
         ForEach(Array(message.toolActivity.enumerated()), id: \.offset) { offset, activity in
-            activityRow(activity)
-            LibraryChatTrackList(
-                rows: activity.rows,
-                resolved: tracks.resolved,
-                identifierPrefix: "assistant.chat.tracks.\(index).\(offset)"
-            )
-            suggestionList(activity, offset: offset)
+            trackList(activity, offset: offset)
         }
     }
 
-    /// The suggestion lists alone, in activity order, keeping each activity's own
+    func trackList(_ activity: AssistantChatActivity, offset: Int) -> some View {
+        LibraryChatTrackList(
+            rows: activity.rows,
+            resolved: tracks.resolved,
+            identifierPrefix: "assistant.chat.tracks.\(index).\(offset)"
+        )
+    }
+
+    /// The missing songs, in activity order, keeping each activity's own
     /// identifier position so a UI test addresses the same row either way.
     ///
-    /// Rendered OUTSIDE the disclosure on a proposal turn: a song the library
-    /// lacks is actionable content beside the proposal, not machinery behind it.
+    /// Never among the lookups: a song the library lacks is actionable content, not
+    /// machinery behind the answer.
     var suggestionLists: some View {
         ForEach(Array(message.toolActivity.enumerated()), id: \.offset) { offset, activity in
             suggestionList(activity, offset: offset)
         }
     }
+}
 
-    /// The gathering machinery of a proposal turn — every lookup caption and every
-    /// intermediate track list — folded behind one collapsed row.
-    var lookupDisclosure: some View {
-        DisclosureGroup(isExpanded: $showsLookups) {
-            ForEach(Array(message.toolActivity.enumerated()), id: \.offset) { offset, activity in
-                activityRow(activity)
-                LibraryChatTrackList(
-                    rows: activity.rows,
-                    resolved: tracks.resolved,
-                    identifierPrefix: "assistant.chat.tracks.\(index).\(offset)"
-                )
+// MARK: - What is behind the answer
+
+private extension LibraryChatMessageRow {
+    @ViewBuilder
+    var foot: some View {
+        if !message.toolActivity.isEmpty || Self.canCopy(message) {
+            HStack(spacing: 10) {
+                if !message.toolActivity.isEmpty { lookupsKey }
+                Spacer(minLength: 0)
+                if Self.canCopy(message) { copyKey }
             }
-        } label: {
-            // The summary itself toggles the group: SwiftUI's disclosure label is inert,
-            // so the chevron was the only target and the sentence beside it looked
-            // pressable without being so.
-            Button { showsLookups.toggle() } label: {
-                Text(LibraryChatStrings.lookupSummary(count: message.toolActivity.count))
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .pointingHandCursor()
+            .frame(height: 26)
+            if showsLookups { lookups }
         }
-        .disclosureGroupStyle(.automatic)
-        .tint(tokens.colors.textSecondary.resolve(scheme))
+    }
+
+    var lookupsKey: some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.15)) { showsLookups.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .rotationEffect(.degrees(showsLookups ? 90 : 0))
+                    .accessibilityHidden(true)
+                Text(LibraryChatStrings.lookupSummary(count: message.toolActivity.count))
+                    .font(.system(size: 13, weight: .medium))
+            }
+            .foregroundStyle(tokens.hifi.label.resolve(scheme))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pointingHandCursor()
         .accessibilityIdentifier("assistant.chat.lookups.\(index)")
     }
 
-    func activityRow(_ activity: AssistantChatActivity) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: tokens.spacing.xSmall) {
+    var copyKey: some View {
+        GlyphButton(Self.copyButtonSymbol, LibraryChatStrings.copyMessage) {
+            Self.copy(message)
+            Self.announceCopied(on: environment.toast)
+        }
+        .accessibilityIdentifier(Self.copyButtonIdentifier(role: .assistant, index: index))
+    }
+
+    /// One line per tool CALL, in call order. After a suggested playlist also what each
+    /// found: there the playlist is the answer, and these are only where it came from.
+    var lookups: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(Array(message.toolActivity.enumerated()), id: \.offset) { offset, activity in
+                lookup(activity)
+                if Self.collapsesActivity(message) { trackList(activity, offset: offset) }
+            }
+        }
+    }
+
+    func lookup(_ activity: AssistantChatActivity) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
             Image(systemName: LibraryChatStrings.toolSymbol(for: activity.name))
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
+                .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                .frame(width: 18)
                 .accessibilityHidden(true)
             Self.activityText(activity)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+                .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .font(.system(size: 13, weight: .medium))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Self.spoken(LibraryChatStrings.activityLabel, Self.activityText(activity)))
         .accessibilityIdentifier("assistant.chat.tool.\(activity.name)")
-    }
-
-    var assistantBubble: some View {
-        Text(verbatim: message.text)
-            .font(tokens.typography.body.font)
-            .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, tokens.spacing.small)
-            .padding(.vertical, tokens.spacing.xSmall)
-            .background(
-                RoundedRectangle(cornerRadius: tokens.radii.medium, style: .continuous)
-                    .fill(tokens.colors.surfaceRaised.resolve(scheme))
-            )
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Self.spoken(LibraryChatStrings.assistantLabel, Text(verbatim: message.text)))
-            .accessibilityIdentifier(Self.bubbleIdentifier(role: .assistant, index: index))
-            // Last on purpose — see `listenerBubble`.
-            .chatMessageCopyAffordances(for: message, index: index)
-    }
-
-    /// Cards for playlists `propose_playlist` filed during this turn.
-    ///
-    /// Tapping one opens the EXISTING ``ProposalPreviewSheet`` with its per-track
-    /// checkboxes — the single review surface every other proposal already goes
-    /// through. Nothing here can write.
-    var proposalCards: some View {
-        ForEach(message.proposalIds, id: \.self) { proposalId in
-            if let filed = proposal(proposalId) {
-                AssistantSuggestionCard(
-                    systemImage: "wand.and.stars",
-                    title: Text(verbatim: LibraryChatMessageRow.name(of: filed)),
-                    subtitle: Text(LibraryChatStrings.proposalCardSubtitle(count: filed.affectedCount)),
-                    actionHint: LibraryChatStrings.proposalCardHint,
-                    action: { openProposal(filed) }
-                )
-                .accessibilityIdentifier("assistant.chat.proposal.\(proposalId.uuidString)")
-            }
-        }
     }
 }
 
@@ -265,11 +270,11 @@ extension LibraryChatMessageRow {
         return caption + Text(verbatim: " ") + Text(LibraryChatStrings.toolResultCount(resultCount))
     }
 
-    /// Whether this turn's lookup machinery folds behind the collapsed disclosure.
+    /// Whether what this turn's lookups found folds away together with them.
     ///
     /// A turn that FILED A PROPOSAL is answered by its card — the searches that
     /// gathered the membership are provenance, not content, and a 43-track ask
-    /// renders a dozen of them. A turn with no proposal keeps the flat layout:
+    /// renders a dozen of them. A turn with no proposal shows it:
     /// there the track lists ARE the answer the prose deliberately does not repeat.
     /// Keyed on `proposalIds`, never on the resolver — an applied proposal must
     /// not spring the machinery back open.
@@ -281,63 +286,79 @@ extension LibraryChatMessageRow {
 // MARK: - Notices
 
 private extension LibraryChatMessageRow {
-    func notice(_ text: LocalizedStringResource, identifier: String) -> some View {
-        HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-            Image(systemName: "info.circle")
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .accessibilityHidden(true)
-            Text(text)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(tokens.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Self.spoken(AssistantPaneStrings.noticeLabel, Text(text)))
-        .accessibilityIdentifier(identifier)
+    var truncationNotice: some View {
+        HiFiNotice(text: Text(LibraryChatStrings.truncatedNotice))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Self.spoken(
+                AssistantPaneStrings.noticeLabel,
+                Text(LibraryChatStrings.truncatedNotice)
+            ))
+            .accessibilityIdentifier("assistant.chat.truncated.\(index)")
     }
 
-    func failureBanner(_ failure: LibraryChatFailure) -> some View {
-        HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tokens.colors.danger.resolve(scheme))
-                .accessibilityHidden(true)
-            Text(LibraryChatFailureCopy.message(for: failure))
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(tokens.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                .fill(tokens.colors.danger.resolve(scheme).opacity(0.12))
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Self.spoken(
-            AssistantPaneStrings.errorBannerLabel,
-            Text(LibraryChatFailureCopy.message(for: failure))
-        ))
-        .accessibilityIdentifier("assistant.chat.failure.\(index)")
+    func failureNotice(_ failure: LibraryChatFailure) -> some View {
+        let message = Text(LibraryChatFailureCopy.message(for: failure))
+        return HiFiNotice(text: message, kind: .problem)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Self.spoken(AssistantPaneStrings.errorBannerLabel, message))
+            .accessibilityIdentifier("assistant.chat.failure.\(index)")
     }
 
     /// "<role>: <message>", composed. See the file header.
     static func spoken(_ role: LocalizedStringResource, _ message: Text) -> Text {
         Text(role) + Text(verbatim: ": ") + message
     }
+}
 
-    /// A proposed playlist's name. `.createPlaylist` is the only kind chat can file,
-    /// but the switch stays exhaustive so a future kind is a compile error here.
-    static func name(of proposal: AIProposal) -> String {
+/// A playlist the answer suggests, as a small cassette.
+private struct ChatProposalRow: View {
+    let proposal: AIProposal
+    let onOpen: () -> Void
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        HStack(spacing: 14) {
+            TapeIcon(label: proposal.tapeLabel, width: 66)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                Text(verbatim: SongListStrings.count(proposal.affectedCount))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                HStack(spacing: 7) {
+                    HiFiLamp(isOn: true, size: 6)
+                    Text(AssistantScreenStrings.notSaved)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            MetalButton(AssistantScreenStrings.lookAtIt, action: onOpen)
+                .help(Text(LibraryChatStrings.proposalCardHint))
+                .accessibilityIdentifier("assistant.chat.openProposal")
+        }
+        .padding(12)
+        .background(tokens.hifi.veil.resolve(scheme).opacity(0.06), in: shape)
+        .overlay { shape.strokeBorder(tokens.hifi.veil.resolve(scheme).opacity(0.14), lineWidth: 1) }
+        .contentShape(shape)
+        .onTapGesture(perform: onOpen)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("assistant.chat.proposal.\(proposal.id.uuidString)")
+    }
+
+    /// `.createPlaylist` is the only kind a conversation can file, but the switch stays
+    /// exhaustive so a future kind is a compile error here.
+    private var name: String {
         switch proposal.kind {
         case let .createPlaylist(request): request.name
         case let .rename(_, name): name
-        case .organize, .tagChangeSet: ""
+        case .organize, .tagChangeSet: String(localized: AssistantPaneStrings.pendingUnnamed)
         }
     }
 }

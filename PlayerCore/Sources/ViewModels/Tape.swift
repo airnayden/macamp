@@ -1,14 +1,24 @@
-// Tape — a list of songs as the two sides of a cassette.
+// Tape — a list of songs as a cassette.
 //
-// The deck shows a playlist or an album as a tape: the first half of the playing time is
-// side A, the rest is side B, and no song is cut in two. On a cassette of a given length
-// each side takes as many songs as fit on it, and what fits on neither is left over. Everything the deck says (how
-// much of the side is left, how full each reel is, what turning over plays) comes from
-// here, so it is true to the real list and testable without a screen.
+// On a cassette of a given length each side takes as many songs as fit on it, and what fits
+// on neither is left over. A playlist without one lies on a single side as long as itself,
+// and an album is turned over at half time. No song is ever cut in two. Everything the deck
+// says (how much of the side is left, how full each reel is, what turning over plays) comes
+// from here, so it is true to the real list and testable without a screen.
 import Foundation
 
 public struct Tape: Sendable, Equatable {
     public enum Side: String, Sendable, Equatable { case front, back }
+
+    /// What the songs are put on.
+    public enum Cassette: Sendable, Equatable {
+        /// One side as long as the songs.
+        case oneSide
+        /// Two sides as long as the songs, turned over where half of the time is closest.
+        case halves
+        /// Two sides of so many seconds each.
+        case sides(seconds: Double)
+    }
 
     /// Where the head stands.
     public struct Position: Sendable, Equatable {
@@ -27,6 +37,7 @@ public struct Tape: Sendable, Equatable {
     /// Stands in for a song whose length nobody has measured yet.
     static let unknownLength = 210.0
 
+    public let cassette: Cassette
     /// Start time of every song, plus the end of the last one.
     private let starts: [Double]
     /// Index of the first song on the back, or the number of songs when there is none.
@@ -36,8 +47,8 @@ public struct Tape: Sendable, Equatable {
 
     /// - Parameters:
     ///   - lengths: seconds per song in list order, `nil` where unknown.
-    ///   - side: how many seconds one side takes, `nil` for a tape as long as its songs.
-    public init(lengths: [Double?], side: Double? = nil) {
+    ///   - cassette: what they are put on.
+    public init(lengths: [Double?], on cassette: Cassette = .oneSide) {
         let known = lengths.compactMap(\.self).filter { $0 > 0 }
         let usual = known.isEmpty ? Self.unknownLength : known.reduce(0, +) / Double(known.count)
         var starts = [0.0]
@@ -46,13 +57,18 @@ public struct Tape: Sendable, Equatable {
             let seconds = length.flatMap { $0 > 0 ? $0 : nil } ?? usual
             starts.append((starts.last ?? 0) + seconds)
         }
+        self.cassette = cassette
         self.starts = starts
-        if let side {
-            turnIndex = Self.fill(starts, from: 0, room: side)
-            endIndex = Self.fill(starts, from: turnIndex, room: side)
-        } else {
+        switch cassette {
+        case .oneSide:
+            turnIndex = lengths.count
+            endIndex = lengths.count
+        case .halves:
             turnIndex = Self.turn(starts)
             endIndex = lengths.count
+        case let .sides(room):
+            turnIndex = Self.fill(starts, from: 0, room: room)
+            endIndex = Self.fill(starts, from: turnIndex, room: room)
         }
     }
 
@@ -70,6 +86,7 @@ public struct Tape: Sendable, Equatable {
         starts.count - 1
     }
 
+    /// Whether anything is on the other side.
     public var hasBack: Bool {
         turnIndex < songCount
     }

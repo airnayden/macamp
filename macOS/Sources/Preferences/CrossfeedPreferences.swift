@@ -7,7 +7,7 @@
 //
 // 1. Crossfeed is a LIVE ENGINE PARAMETER, not a launch default. Every write has to
 //    reach `PlaybackEngine.setCrossfeed(enabled:fcut:feedDB:)` on the way past, which
-//    is the same shape as choosing an output device — and `OutputPreferencesPane`'s
+//    is the same shape as choosing an output device — and `PlaybackSettings`'s
 //    device picker already binds to `OutputRoutingModel` rather than to `AppSettings`
 //    for exactly that reason. `AppSettings` has no push mechanism; the seven optional
 //    `onKaraoke…` closures bolted onto it are what happens when one is improvised.

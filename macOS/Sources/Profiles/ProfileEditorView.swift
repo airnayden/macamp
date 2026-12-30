@@ -1,10 +1,5 @@
-// ProfileEditorView — create, edit, and delete a profile on macOS.
-//
-// A fixed-size sheet (header / grouped Form / footer), the shell's established
-// editor shape. `init(profile:)` is the create-vs-edit switch: `nil` → create
-// mode; a non-nil ``ProfileRecord`` → edit mode. Todo 15's overlay presents this
-// as a `.sheet` — create from its "+" tile with `ProfileEditorView()`, edit with
-// `ProfileEditorView(profile: tapped)`.
+// ProfileEditorView — a new listener, or changes to one: picture on the left, words and PIN
+// on the right.
 //
 // Every mutation funnels through ``ProfileManaging`` (`environment.profileService`)
 // — create/update/delete/setPIN/removePIN — never the repository directly. The
@@ -17,12 +12,11 @@ import Services
 import SwiftUI
 
 struct ProfileEditorView: View {
+    /// `nil` for somebody new.
     let profile: ProfileRecord?
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
 
     @State private var name: String
     @State private var lastName: String
@@ -47,15 +41,31 @@ struct ProfileEditorView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            form
-            Divider()
-            footer
+        MetalSheet(title: title, width: 600, identifier: "profiles.editor") {
+            HStack(alignment: .top, spacing: 28) {
+                ProfileEditorAvatarSection(
+                    selectedPreset: $selectedPreset,
+                    avatarImagePath: $avatarImagePath,
+                    originalAvatarImagePath: profile?.avatarImagePath
+                )
+                VStack(alignment: .leading, spacing: 14) {
+                    identity
+                    if !isGuest {
+                        SettingLine()
+                        ProfileEditorPINSection(
+                            newPIN: $newPIN,
+                            removeRequested: $removePINRequested,
+                            hasExistingPIN: hasExistingPIN,
+                            pinError: pinError
+                        )
+                    }
+                }
+            }
+        } keys: {
+            keys
         }
-        .frame(width: 460, height: 680)
-        .background(tokens.colors.canvas.resolve(scheme))
+        .onChange(of: name) { _, _ in nameError = false }
+        .onChange(of: newPIN) { _, _ in pinError = nil }
         .alert(Text(ProfileStrings.editorDeleteConfirmTitle), isPresented: $showDeleteConfirm) {
             Button(String(localized: ProfileStrings.editorDeleteConfirmButton), role: .destructive) {
                 performDelete()
@@ -93,105 +103,71 @@ private extension ProfileEditorView {
     }
 }
 
-// MARK: - Chrome
+// MARK: - Parts
 
 private extension ProfileEditorView {
-    var header: some View {
-        HStack {
-            Text(isEditing ? ProfileStrings.editorEditTitle : ProfileStrings.editorCreateTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .accessibilityIdentifier("profiles.editor")
-            Spacer()
-        }
-        .padding(tokens.spacing.large)
+    var title: LocalizedStringResource {
+        guard let profile else { return ProfileStrings.editorCreateTitle }
+        return ProfileStrings.overlayEditLabel(profileName: profile.shownName)
     }
 
-    var footer: some View {
-        HStack(spacing: tokens.spacing.small) {
-            if canDelete {
-                Button(role: .destructive) { showDeleteConfirm = true } label: {
-                    Text(ProfileStrings.editorDelete)
+    @ViewBuilder
+    var identity: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NamedField(name: ProfileStrings.editorNameLabel) {
+                GlassField(
+                    name: Text(ProfileStrings.editorNameLabel),
+                    text: $name,
+                    isFirst: true,
+                    identifier: "profiles.editor.nameField"
+                )
+                if nameError {
+                    SettingNotice(kind: .warning, text: Text(ProfileStrings.editorNameRequiredError))
                 }
-                .accessibilityIdentifier("profiles.editor.deleteButton")
             }
-            Spacer()
-            Button(role: .cancel) { dismiss() } label: {
-                Text(ProfileStrings.editorCancel)
-            }
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("profiles.editor.cancelButton")
-            Button(action: save) {
-                Text(isEditing ? ProfileStrings.editorSave : ProfileStrings.editorCreate)
-            }
-            .keyboardShortcut(.defaultAction)
-            .accessibilityIdentifier("profiles.editor.saveButton")
-        }
-        .padding(tokens.spacing.large)
-    }
-}
-
-// MARK: - Form sections
-
-private extension ProfileEditorView {
-    var form: some View {
-        Form {
-            identitySection
-            ProfileEditorAvatarSection(
-                selectedPreset: $selectedPreset,
-                avatarImagePath: $avatarImagePath,
-                originalAvatarImagePath: profile?.avatarImagePath
-            )
-            if !isGuest {
-                ProfileEditorPINSection(
-                    newPIN: $newPIN,
-                    removeRequested: $removePINRequested,
-                    hasExistingPIN: hasExistingPIN,
-                    pinError: pinError
+            NamedField(name: ProfileStrings.editorLastNameLabel) {
+                GlassField(
+                    name: Text(ProfileStrings.editorLastNameLabel),
+                    text: $lastName,
+                    prompt: Text(ProfileStrings.editorLastNamePrompt),
+                    identifier: "profiles.editor.lastNameField"
                 )
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .onChange(of: name) { _, _ in nameError = false }
-        .onChange(of: newPIN) { _, _ in pinError = nil }
+        NamedField(name: ProfileStrings.editorBioLabel) {
+            GlassField(
+                name: Text(ProfileStrings.editorBioLabel),
+                text: $bio,
+                prompt: Text(ProfileStrings.editorLastNamePrompt),
+                lines: 2,
+                identifier: "profiles.editor.bioField"
+            )
+        }
     }
 
-    var identitySection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                TextField(text: $name, prompt: Text(ProfileStrings.editorNamePrompt)) {
-                    Text(ProfileStrings.editorNameLabel)
-                }
-                .accessibilityIdentifier("profiles.editor.nameField")
-                if nameError {
-                    Text(ProfileStrings.editorNameRequiredError)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.danger.resolve(scheme))
-                }
-            }
-            TextField(text: $lastName, prompt: Text(ProfileStrings.editorLastNamePrompt)) {
-                Text(ProfileStrings.editorLastNameLabel)
-            }
-            .accessibilityIdentifier("profiles.editor.lastNameField")
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                Text(ProfileStrings.editorBioLabel)
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                TextEditor(text: $bio)
-                    .font(tokens.typography.body.font)
-                    .frame(minHeight: 72)
-                    .accessibilityIdentifier("profiles.editor.bioField")
-            }
-        } header: {
-            Text(ProfileStrings.editorSectionIdentity)
+    @ViewBuilder
+    var keys: some View {
+        if canDelete {
+            MetalButton(ProfileStrings.editorDelete) { showDeleteConfirm = true }
+                .accessibilityIdentifier("profiles.editor.deleteButton")
+            Spacer()
         }
+        MetalButton(ProfileStrings.editorCancel, action: cancel)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("profiles.editor.cancelButton")
+        MetalButton(isEditing ? ProfileStrings.editorSave : ProfileStrings.editorCreate, isMain: true, action: save)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("profiles.editor.saveButton")
     }
 }
 
 // MARK: - Mutations
 
 private extension ProfileEditorView {
+    func cancel() {
+        dismiss()
+    }
+
     func save() {
         let trimmed = trimmedName
         guard !trimmed.isEmpty else {

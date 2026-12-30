@@ -22,7 +22,7 @@ enum PlaylistPageStrings {
 
     static let wholeHint = LocalizedStringResource(
         "app.playlist.cassette.wholeHint",
-        defaultValue: "The tape is as long as the playlist, with half of it on each side.",
+        defaultValue: "The tape is as long as the playlist, all of it on one side.",
         comment: "Explains the choice 'All' of the cassette lengths"
     )
     static let cassetteHint = LocalizedStringResource(

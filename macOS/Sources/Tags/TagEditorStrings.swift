@@ -31,7 +31,7 @@ extension MacAMPStrings {
     /// Sheet title when editing one track.
     static let tagsEditorTitleSingle = LocalizedStringResource(
         "app.tags.title.single",
-        defaultValue: "Edit Tags",
+        defaultValue: "Edit tags",
         comment: "Title of the single-track tag editor sheet"
     )
 
@@ -39,28 +39,10 @@ extension MacAMPStrings {
     static func tagsEditorTitleMulti(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.tags.title.multi",
-            defaultValue: "Edit \(count) Tracks",
+            defaultValue: "Edit ^[\(count) song](inflect: true)",
             comment: "Title of the batch tag editor sheet"
         )
     }
-
-    // MARK: Sections
-
-    static let tagsSectionDetails = LocalizedStringResource(
-        "app.tags.section.details",
-        defaultValue: "Details",
-        comment: "Editor section grouping the textual tag fields"
-    )
-    static let tagsSectionNumbering = LocalizedStringResource(
-        "app.tags.section.numbering",
-        defaultValue: "Numbering",
-        comment: "Editor section grouping year, track and disc numbers"
-    )
-    static let tagsSectionArtwork = LocalizedStringResource(
-        "app.tags.section.artwork",
-        defaultValue: "Artwork",
-        comment: "Editor section for the embedded cover art"
-    )
 
     // MARK: Field labels
 
@@ -81,7 +63,7 @@ extension MacAMPStrings {
     )
     static let tagsFieldAlbumArtist = LocalizedStringResource(
         "app.tags.field.albumArtist",
-        defaultValue: "Album Artist",
+        defaultValue: "Album artist",
         comment: "Tag editor field label for the album artist"
     )
     static let tagsFieldGenre = LocalizedStringResource(
@@ -101,19 +83,19 @@ extension MacAMPStrings {
     )
     static let tagsFieldTrackNumber = LocalizedStringResource(
         "app.tags.field.trackNumber",
-        defaultValue: "Track Number",
+        defaultValue: "Track number",
         comment: "Tag editor field label for the track number"
     )
     static let tagsFieldDiscNumber = LocalizedStringResource(
         "app.tags.field.discNumber",
-        defaultValue: "Disc Number",
+        defaultValue: "Disc number",
         comment: "Tag editor field label for the disc number"
     )
 
     /// Placeholder shown for a batch field whose tracks disagree.
     static let tagsMultipleValues = LocalizedStringResource(
         "app.tags.multipleValues",
-        defaultValue: "(Multiple Values)",
+        defaultValue: "Several values",
         comment: "Placeholder for a batch tag field whose selected tracks hold different values"
     )
 
@@ -121,37 +103,32 @@ extension MacAMPStrings {
 
     static let tagsArtworkReplace = LocalizedStringResource(
         "app.tags.artwork.replace",
-        defaultValue: "Replace…",
+        defaultValue: "Choose picture…",
         comment: "Button that picks a new cover image"
     )
     static let tagsArtworkRemove = LocalizedStringResource(
         "app.tags.artwork.remove",
-        defaultValue: "Remove",
+        defaultValue: "Remove cover",
         comment: "Button that clears the embedded cover art"
     )
     static let tagsArtworkNone = LocalizedStringResource(
         "app.tags.artwork.none",
-        defaultValue: "No Artwork",
+        defaultValue: "No artwork",
         comment: "Caption shown when a track carries no embedded cover art"
     )
     static let tagsArtworkDropHint = LocalizedStringResource(
         "app.tags.artwork.dropHint",
-        defaultValue: "Drag an image here, or click Replace.",
-        comment: "Hint explaining how to set cover art"
+        defaultValue: "Or drop a picture on it.",
+        comment: "Under the button that picks a new cover, below the cover itself"
     )
     static let tagsArtworkBatchNote = LocalizedStringResource(
         "app.tags.artwork.batchNote",
-        defaultValue: "Replacing or removing artwork applies to every selected track.",
+        defaultValue: "The cover changes for all of them.",
         comment: "Note clarifying that batch artwork edits affect all selected tracks"
     )
 
     // MARK: Read-only gating
 
-    static let tagsReadOnlyBadge = LocalizedStringResource(
-        "app.tags.readOnly.badge",
-        defaultValue: "Read-only source",
-        comment: "Badge marking a file whose tags cannot be written"
-    )
     static let tagsReadOnlyMessage = LocalizedStringResource(
         "app.tags.readOnly.message",
         defaultValue: "These files can’t be written — they may be missing, locked, or in a format MacAMP can’t tag.",
@@ -165,6 +142,14 @@ extension MacAMPStrings {
         defaultValue: "Save",
         comment: "Button that writes the edited tags"
     )
+    static func tagsSaveChanges(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.tags.action.saveChanges",
+            defaultValue: "Save ^[\(count) change](inflect: true)",
+            comment: "Button that writes the edited tags; the number is that of the changed fields"
+        )
+    }
+
     static let tagsCancel = LocalizedStringResource(
         "app.tags.action.cancel",
         defaultValue: "Cancel",
@@ -172,7 +157,7 @@ extension MacAMPStrings {
     )
     static let tagsResultTitle = LocalizedStringResource(
         "app.tags.result.title",
-        defaultValue: "Couldn’t Save Some Tracks",
+        defaultValue: "Couldn’t save some songs",
         comment: "Alert title shown when one or more tracks failed to write"
     )
     static let tagsResultDismiss = LocalizedStringResource(
@@ -194,12 +179,12 @@ extension MacAMPStrings {
 
     static let tagsAutoFill = LocalizedStringResource(
         "app.tags.autoFill.button",
-        defaultValue: "Auto-fill from MusicBrainz",
+        defaultValue: "Find details online",
         comment: "Button that fetches missing tag fields from the MusicBrainz online database"
     )
     static let tagsAutoFillHelp = LocalizedStringResource(
         "app.tags.autoFill.help",
-        defaultValue: "Look up this track on MusicBrainz and fill in any empty fields.",
+        defaultValue: "Looks the song up on MusicBrainz and fills in what is empty",
         comment: "Tooltip explaining the Auto-fill button"
     )
     static let tagsAutoFillNoMatch = LocalizedStringResource(

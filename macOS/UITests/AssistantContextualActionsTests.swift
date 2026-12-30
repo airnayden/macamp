@@ -26,7 +26,7 @@ import XCTest
 ///     its actions rewrite the whole playlist and none of them read the clicked song.
 extension AssistantFlowTests {
     /// The plan's happy path: right-click → "More Like …" → a NAMED proposal in
-    /// the same preview sheet, with nothing written until Apply.
+    /// the same panel, with nothing written until Apply.
     func testMoreLikeThisRightClickOpensANamedProposal() {
         launchWithContextualFixture()
         rightClickTrack("Aurora Anthem")
@@ -39,13 +39,13 @@ extension AssistantFlowTests {
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "a contextual proposal must open the same preview sheet a typed request does"
+            "a contextual proposal must open in the same panel as a typed request does"
         )
         XCTAssertTrue(
             app.staticTexts["More Like Aurora Anthem"].waitForExistence(timeout: 15),
             "the proposal must carry a generated, non-empty name"
         )
-        XCTAssertTrue(element("assistant.applyButton").exists, "and be applicable from the sheet")
+        XCTAssertTrue(element("assistant.applyButton").exists, "and be applicable from the panel")
         snap("contextual-more-like-this-proposal")
     }
 
@@ -76,7 +76,7 @@ extension AssistantFlowTests {
     }
 
     /// The playlist path: right-click the PLAYLIST in the sidebar → "Organize…" →
-    /// "Remove Duplicates" → the preview sheet, describing the membership rewrite it
+    /// "Remove Duplicates" → the panel, describing the membership rewrite it
     /// would make.
     ///
     /// Driven from the sidebar rather than from a song row on purpose: the sidebar row

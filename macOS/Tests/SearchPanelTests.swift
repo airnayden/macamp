@@ -105,12 +105,11 @@ struct SearchStateTests {
     func opens() throws {
         let (nav, cleanUp) = try navigation()
         defer { cleanUp() }
-        nav.showEQOverlay = true
         nav.showProfileOverlay = true
 
         nav.openSearch()
 
-        #expect(nav.isSearchOpen && !nav.showEQOverlay && !nav.showProfileOverlay)
+        #expect(nav.isSearchOpen && !nav.showProfileOverlay)
     }
 
     @Test("closing forgets the words, unless the songs found are kept as a list")

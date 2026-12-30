@@ -11,7 +11,7 @@
 // "no server is enabled without stored consent" a property rather than a habit.
 //
 // A view could have held this logic in a `Binding`'s setter, the way
-// ``IntelligenceExternalAccessSection`` holds the single external-access switch.
+// ``IntelligenceExternalAccessSetting`` holds the single external-access switch.
 // It does not, for one reason: that switch is ONE grant with ONE consent record,
 // while this is a grant per row, and the claim under test — "declining leaves the
 // server disabled AND writes nothing" — is a claim about a side effect that did not

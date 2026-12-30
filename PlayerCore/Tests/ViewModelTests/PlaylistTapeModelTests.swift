@@ -56,18 +56,18 @@ struct PlaylistTapeModelTests {
         }.joined(separator: " ")
     }
 
-    @Test("a playlist without a cassette is split in half")
+    @Test("a playlist without a cassette is on one side, with no heading over it")
     func wholeList() async throws {
         let model = try await makeModel(makePlaylist([10, 10, 10, 10]))
         #expect(model.isLoaded)
-        #expect(picture(model) == "A 0 1 B 2 3")
+        #expect(picture(model) == "0 1 2 3")
         #expect(model.playingTime == 2400)
     }
 
-    @Test("a song alone has no side B, and an empty playlist no sides at all")
-    func small() async throws {
-        #expect(try await picture(makeModel(makePlaylist([10]))) == "A 0")
+    @Test("an empty playlist has no sides, on a cassette either")
+    func empty() async throws {
         #expect(try await makeModel(makePlaylist([])).lines.isEmpty)
+        #expect(try await makeModel(makePlaylist([], tape: 60)).lines.isEmpty)
     }
 
     @Test("a cassette shows both sides and what does not fit on them")
@@ -88,6 +88,7 @@ struct PlaylistTapeModelTests {
         await model.finishWriting()
         #expect(try playlists.fetchPlaylist(id: model.playlistId)?.tapeMinutes == 46)
         model.setMinutes(nil)
+        #expect(picture(model) == "0 1 2")
         await model.finishWriting()
         #expect(try playlists.fetchPlaylist(id: model.playlistId)?.tapeMinutes == nil)
         #expect(writes == 2)
@@ -95,7 +96,7 @@ struct PlaylistTapeModelTests {
 
     @Test("a song moves from one side to the other, headings and all")
     func moving() async throws {
-        let model = try await makeModel(makePlaylist([10, 10, 10, 10]))
+        let model = try await makeModel(makePlaylist([10, 10, 10, 10], tape: 46))
         // Lines: A 0 1 B 2 3. The last song goes to the very top, above the heading.
         model.moveLines(from: IndexSet(integer: 5), to: 0)
         #expect(picture(model) == "A 3 0 B 1 2")
@@ -103,7 +104,7 @@ struct PlaylistTapeModelTests {
         model.moveLines(from: IndexSet(integer: 4), to: 6)
         #expect(picture(model) == "A 3 0 B 2 1")
         await model.finishWriting()
-        let other = await makeModel(PlaylistRecord(id: model.playlistId, name: "Mix"))
+        let other = await makeModel(PlaylistRecord(id: model.playlistId, name: "Mix", tapeMinutes: 46))
         #expect(picture(other) == "A 3 0 B 2 1")
         #expect(other.entries == model.entries)
     }
@@ -111,7 +112,7 @@ struct PlaylistTapeModelTests {
     @Test("a move that changes nothing is not written")
     func movingNowhere() async throws {
         var writes = 0
-        let model = try await makeModel(makePlaylist([10, 10])) { writes += 1 }
+        let model = try await makeModel(makePlaylist([20, 10], tape: 46)) { writes += 1 }
         // Song 0 to just below its own heading, song 1 to the end where it is.
         model.moveLines(from: IndexSet(integer: 1), to: 1)
         model.moveLines(from: IndexSet(integer: 3), to: 4)
@@ -128,7 +129,7 @@ struct PlaylistTapeModelTests {
         let model = await makeModel(playlist)
         #expect(model.entries.count == 4)
         try model.remove([#require(model.entries.last).id])
-        #expect(picture(model) == "A 0 1 B 2" || picture(model) == "A 0 B 1 2")
+        #expect(picture(model) == "0 1 2")
         await model.finishWriting()
         #expect(try await playlists.entries(ofPlaylist: model.playlistId) == model.entries)
         #expect(try tracks.fetchTrack(id: first.trackId) != nil)
@@ -136,7 +137,7 @@ struct PlaylistTapeModelTests {
 
     @Test("a filter shows matching songs without sides and lets nothing be moved")
     func filtering() async throws {
-        let model = try await makeModel(makePlaylist([10, 10, 10]))
+        let model = try await makeModel(makePlaylist([10, 10, 10], tape: 60))
         await model.setFilter(.init(text: "1"))
         #expect(picture(model) == "1")
         model.moveLines(from: IndexSet(integer: 0), to: 1)

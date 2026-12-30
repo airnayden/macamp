@@ -287,7 +287,6 @@ private struct AlbumSongRow: View {
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
 
     var body: some View {
@@ -355,10 +354,11 @@ private struct AlbumSongRow: View {
                         .font(.system(size: 12))
                         .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 } else if state.isCurrent {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(CoverGlow.macAMP.glyph(for: scheme).color)
-                        .symbolEffect(.variableColor.iterative.reversing, isActive: state.isPlaying && !reduceMotion)
+                    PlayingBars(
+                        color: CoverGlow.macAMP.glyph(for: scheme).color,
+                        isMoving: state.isPlaying,
+                        size: CGSize(width: 14, height: 12)
+                    )
                 } else {
                     Text(verbatim: song.trackNumber.map(String.init) ?? "")
                         .font(.system(size: 13, weight: .medium).monospacedDigit())

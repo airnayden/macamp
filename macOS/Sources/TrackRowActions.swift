@@ -86,7 +86,7 @@ struct TrackRowActions {
         Task {
             await environment.playlists.addTracks(trackIds, toPlaylist: playlistId)
             environment.toast.show(
-                text: "\(String(localized: MacAMPStrings.menuAddToPlaylist)) \(name)",
+                text: String(localized: SongListStrings.addedToPlaylistToast(name)),
                 icon: "music.note.list"
             )
         }
@@ -120,9 +120,11 @@ struct TrackRowActions {
             )
         }
         environment.toast.show(
-            text: wasFavourite
-                ? "\(String(localized: FavouritesStrings.removedToast)) \"\(name)\""
-                : "\(String(localized: FavouritesStrings.addedToast)) \"\(name)\"",
+            text: String(
+                localized: wasFavourite
+                    ? FavouritesStrings.removedSongToast(name)
+                    : FavouritesStrings.addedSongToast(name)
+            ),
             icon: wasFavourite ? "heart.slash" : "heart.fill"
         )
     }

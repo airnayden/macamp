@@ -148,7 +148,7 @@ struct SidebarFolderRow: View {
             icon: .symbol(node.isMissing ? "folder.badge.questionmark" : node.destination.systemImage),
             title: Text(verbatim: node.name),
             note: node.isMissing ? FolderSidebarStrings.missingBadge : nil,
-            isSelected: nav.sidebar == node.destination,
+            isSelected: nav.isShowing(node.destination),
             place: .tree
         )
         .help(Text(verbatim: node.name))

@@ -1,9 +1,7 @@
 // SidebarImportProgressBar — the sidebar's bottom-pinned import progress strip.
 //
-// Hung on the sidebar List through `.safeAreaInset(edge: .bottom)`, so it pins
-// below every section without overlapping the folder filter field (which sits at
-// the TOP of the Folders section) or any section header, and without joining the
-// List's selection.
+// Stands between the list and the sidebar's foot, so it covers neither a row nor the folder
+// filter field.
 //
 // Visibility is owned ENTIRELY by ``ImportProgressModel/isImporting``, which
 // already carries the zero-work guard: a watcher rescan that resolves no
@@ -91,30 +89,25 @@ struct SidebarImportProgressBar: View {
     var body: some View {
         let state = SidebarImportProgressState(model: progress)
         if state.isVisible {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                ProgressView(value: state.fraction)
-                    .progressViewStyle(.linear)
-                    .tint(tokens.colors.accent.resolve(scheme))
-                Text(SidebarImportProgressStrings.caption(processed: state.processed, total: state.total))
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                if let folderName = state.folderName {
-                    Text(verbatim: folderName)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+            VStack(alignment: .leading, spacing: 7) {
+                SegmentBar(fraction: state.fraction, height: 7)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(SidebarImportProgressStrings.caption(processed: state.processed, total: state.total))
+                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    if let folderName = state.folderName {
+                        Text(verbatim: folderName)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, tokens.spacing.small)
-            .padding(.vertical, tokens.spacing.xSmall)
-            .background(tokens.colors.surface.resolve(scheme))
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(tokens.colors.separator.resolve(scheme))
-                    .frame(height: tokens.spacing.hairline)
-            }
+            .padding(.horizontal, SidebarMetrics.rowEdge + SidebarMetrics.headerInset)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("sidebar.importProgress")
         }

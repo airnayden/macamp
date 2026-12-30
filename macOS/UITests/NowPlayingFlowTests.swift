@@ -7,7 +7,8 @@ final class NowPlayingFlowTests: XCTestCase {
     /// `TapeUITestFixture.playlistName`; the six seeded songs are in it by title.
     private static let tape = "Night Shift"
     private static let first = "Attic Take"
-    /// The first song of the second half, which is where side B begins.
+    /// Three of the songs, of two minutes each, fit on a side of six and a half minutes.
+    private static let minutes = "13"
     private static let firstOfSideB = "Nested Encore"
 
     private var app: XCUIApplication!
@@ -35,10 +36,14 @@ final class NowPlayingFlowTests: XCTestCase {
     }
 
     func testAPlaylistPlaysAsATapeWithTwoSides() {
+        app.launchEnvironment["UITEST_TAPE_MINUTES"] = Self.minutes
         launchWithTape()
         openPlayer()
         element("nowPlaying.tab.tapes").click()
-        let tape = element("nowPlaying.tape")
+        // By name: the assistant's mixes, still empty here, may stand on the shelf before it.
+        let tape = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "nowPlaying.tape", Self.tape)
+        ).firstMatch
         XCTAssertTrue(tape.waitForExistence(timeout: 10), "the playlist should stand on the shelf")
         tape.click()
 

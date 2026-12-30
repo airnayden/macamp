@@ -16,57 +16,41 @@ struct ProfileEditorPINSection: View {
     let hasExistingPIN: Bool
     let pinError: ProfilePINError?
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        Section {
-            if hasExistingPIN {
-                statusRow
+        NamedField(name: hasExistingPIN ? ProfileStrings.editorChangePIN : ProfileStrings.editorSectionPIN) {
+            VStack(alignment: .leading, spacing: 9) {
+                if hasExistingPIN { status }
+                if !removeRequested {
+                    GlassField(
+                        name: Text(hasExistingPIN ? ProfileStrings.editorChangePIN : ProfileStrings.editorSetPIN),
+                        text: $newPIN,
+                        prompt: Text(hasExistingPIN ? ProfileStrings.editorPINStatusSet : ListenerStrings.noPIN),
+                        isSecret: true,
+                        identifier: "profiles.editor.pinField"
+                    )
+                    if let pinError {
+                        SettingNotice(kind: .warning, text: Text(ProfileStrings.pinErrorMessage(for: pinError)))
+                    } else {
+                        SettingDetail(ProfileStrings.editorPINPrompt)
+                    }
+                }
             }
-            if !removeRequested {
-                entryField
-            }
-            if let pinError {
-                Text(ProfileStrings.pinErrorMessage(for: pinError))
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.danger.resolve(scheme))
-            }
-        } header: {
-            Text(ProfileStrings.editorSectionPIN)
         }
     }
-}
 
-// MARK: - Rows
-
-private extension ProfileEditorPINSection {
-    var statusRow: some View {
-        HStack {
-            Text(removeRequested ? ProfileStrings.editorPINWillRemove : ProfileStrings.editorPINStatusSet)
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            Spacer()
+    private var status: some View {
+        HStack(spacing: 10) {
+            SettingDetail(removeRequested ? ProfileStrings.editorPINWillRemove : ProfileStrings.editorPINStatusSet)
+            Spacer(minLength: 0)
             if removeRequested {
-                Button { removeRequested = false } label: {
-                    Text(ProfileStrings.editorKeepPIN)
-                }
+                MetalButton(ProfileStrings.editorKeepPIN) { removeRequested = false }
             } else {
-                Button(role: .destructive) {
+                MetalButton(ProfileStrings.editorRemovePIN) {
                     removeRequested = true
                     newPIN = ""
-                } label: {
-                    Text(ProfileStrings.editorRemovePIN)
                 }
                 .accessibilityIdentifier("profiles.editor.removePINButton")
             }
         }
-    }
-
-    var entryField: some View {
-        SecureField(text: $newPIN, prompt: Text(ProfileStrings.editorPINPrompt)) {
-            Text(hasExistingPIN ? ProfileStrings.editorChangePIN : ProfileStrings.editorSetPIN)
-        }
-        .accessibilityIdentifier("profiles.editor.pinField")
     }
 }

@@ -25,13 +25,13 @@ extension PreferencesStrings {
 
     static let browsingConsentAccept = LocalizedStringResource(
         "app.preferences.intelligence.browsing.accept",
-        defaultValue: "Allow Browsing",
+        defaultValue: "Allow browsing",
         comment: "Button accepting the library-browsing disclosure"
     )
 
     static let browsingConsentCancel = LocalizedStringResource(
         "app.preferences.intelligence.browsing.cancel",
-        defaultValue: "Not Now",
+        defaultValue: "Not now",
         comment: "Button declining the library-browsing disclosure"
     )
 
@@ -57,7 +57,7 @@ extension PreferencesStrings {
 
     static let browsingConsentNamesItem = LocalizedStringResource(
         "app.preferences.intelligence.browsing.payload.names",
-        defaultValue: "Track titles, artist names and album names from your library.",
+        defaultValue: "Song titles, artist names and album names from your library.",
         comment: "Payload item: the track metadata a library lookup can return"
     )
 
@@ -89,7 +89,7 @@ extension PreferencesStrings {
     static let browsingConsentReversible = LocalizedStringResource(
         "app.preferences.intelligence.browsing.reversible",
         defaultValue:
-        "Choose Apple Intelligence in Preferences ▸ Intelligence at any time to keep everything on this Mac.",
+        "Choose Apple Intelligence in Settings ▸ Assistant at any time to keep everything on this Mac.",
         comment: "States how to stop using a cloud provider for conversations"
     )
 

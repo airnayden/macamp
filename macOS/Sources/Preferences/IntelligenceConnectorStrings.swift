@@ -29,37 +29,12 @@ import Foundation
 extension PreferencesStrings {
     // MARK: Provider section chrome
 
-    static let intelligenceProviderSection = LocalizedStringResource(
-        "app.preferences.intelligence.provider",
-        defaultValue: "Provider",
-        comment: "Header of the section choosing which AI provider answers requests"
-    )
-    static let intelligenceProviderCaption = LocalizedStringResource(
-        "app.preferences.intelligence.provider.caption",
-        defaultValue: "Apple Intelligence answers on this Mac. Any other provider receives your request over the network.",
-        comment: "Explains that only the default provider keeps requests on-device"
-    )
-    static let intelligenceProviderLabel = LocalizedStringResource(
-        "app.preferences.intelligence.provider.label",
-        defaultValue: "Answered by",
-        comment: "Label of the picker choosing which AI provider answers requests"
-    )
     /// The `nil` selection: the shipped default, on-device, zero network.
     /// The picker's no-provider entry once Apple Intelligence is retired.
     static let intelligenceProviderNone = LocalizedStringResource(
         "app.preferences.intelligence.provider.none",
         defaultValue: "None (built-in matcher)",
         comment: "Provider picker entry meaning no AI provider: requests are matched on this Mac without a language model"
-    )
-    static let intelligenceProviderCaptionRetired = LocalizedStringResource(
-        "app.preferences.intelligence.provider.caption.retired",
-        defaultValue: "A local Ollama server keeps everything on this Mac. Other providers receive your request over the network.",
-        comment: "Explains which providers keep requests on-device, after Apple Intelligence was retired"
-    )
-    static let intelligenceAppleIntelligenceRetired = LocalizedStringResource(
-        "app.preferences.intelligence.provider.appleIntelligenceRetired",
-        defaultValue: "Apple Intelligence is no longer available as a provider and will be removed in a future update.",
-        comment: "Footnote under the provider picker announcing that the Apple Intelligence option was retired"
     )
     /// DEPRECATED: only shown while Apple Intelligence is still a selectable provider.
     static let intelligenceProviderDefault = LocalizedStringResource(
@@ -103,7 +78,7 @@ extension PreferencesStrings {
     /// its status row opens a login rather than a credential sheet.
     static let intelligenceConnectorSignIn = LocalizedStringResource(
         "app.preferences.intelligence.provider.signIn",
-        defaultValue: "Sign In…",
+        defaultValue: "Sign in…",
         comment: "Button beside the provider picker that opens the selected provider's sign-in flow"
     )
     static let intelligenceConnectorSignInHelp = LocalizedStringResource(
@@ -117,11 +92,6 @@ extension PreferencesStrings {
         "app.preferences.intelligence.provider.signIn.done",
         defaultValue: "Done",
         comment: "Button dismissing the provider sign-in sheet"
-    )
-    static let intelligenceConnectorStatusLabel = LocalizedStringResource(
-        "app.preferences.intelligence.provider.status",
-        defaultValue: "Provider status",
-        comment: "Label of the row reporting the selected provider's state"
     )
     static let intelligenceConnectorChecking = LocalizedStringResource(
         "app.preferences.intelligence.provider.checking",
@@ -189,7 +159,7 @@ extension PreferencesStrings {
     static func connectorReadyModels(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.preferences.intelligence.provider.status.ready.models",
-            defaultValue: "Ready — \(count.formatted()) models available.",
+            defaultValue: "Ready. Models available: \(count.formatted()).",
             comment: "Provider status: reachable, with the number of models it listed"
         )
     }

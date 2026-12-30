@@ -155,10 +155,10 @@ struct LibraryChatFailureCopyTests {
         #expect(Self.rendered(challenge) != Self.rendered(ConnectorFailure.authExpired))
     }
 
-    @Test("an expired sign-in points at the pane that can fix it")
-    func anExpiredSignInPointsAtPreferences() {
+    @Test("an expired sign-in points at the page that can fix it")
+    func anExpiredSignInPointsAtTheSettings() {
         let sentence = Self.rendered(ConnectorFailure.authExpired)
-        #expect(sentence.contains("Intelligence"))
+        #expect(sentence.contains("Settings ▸ Assistant"))
         #expect(sentence != Self.rendered(LibraryChatFailure.answerFailed))
     }
 

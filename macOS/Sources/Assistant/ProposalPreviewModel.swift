@@ -1,4 +1,5 @@
-// ProposalPreviewModel — the sheet's data and its apply state machine.
+// ProposalPreviewModel — the data of a suggestion being looked at, and its apply state
+// machine.
 //
 // WHY A MODEL AND NOT `@State` IN THE VIEW: resolving titles is a bounded database
 // read that must run off the main actor, and the apply path has three outcomes the
@@ -20,7 +21,7 @@
 //
 // `AssistantViewModel.apply` removes a proposal only after the routed write returns,
 // so every throwing path leaves it in the store. This model mirrors that: a failure
-// sets ``failure`` and returns `false`, the sheet stays open, and the listener can
+// sets ``failure`` and returns `false`, the panel stays open, and the listener can
 // retry or discard. Nothing here ever calls `discard` on a failure.
 //
 // ── SELECTION IS AN EXCLUSION SET, NOT AN INCLUSION SET ────────────────────────
@@ -28,7 +29,7 @@
 // Every track starts ticked, so the natural encoding is "which ones did the listener
 // untick" — an empty ``excludedTrackIds`` is the default state and costs nothing,
 // whereas materialising an inclusion set would mean building a 500-element `Set` for
-// a sheet nobody has touched yet. It also makes the truncation rule fall out for
+// a panel nobody has touched yet. It also makes the truncation rule fall out for
 // free: an id the preview never listed can never be unticked, so it stays included
 // exactly as ``AIProposal/excluding(trackIds:)`` documents.
 import Foundation
@@ -47,8 +48,13 @@ final class ProposalPreviewModel {
     /// proposal ceiling (`ToolResultBudget.proposalIdentifierLimit`), so a draft filed
     /// at the maximum still shows every title it named.
     static let maxResolvedIds = 500
+    /// Ceiling on rows drawn per list. ``maxResolvedIds`` is higher, so a capped list is
+    /// always capped by choice rather than by a missing title.
+    static let maxRows = 100
 
-    private(set) var titles: [Int64: String] = [:]
+    private(set) var songs: [Int64: TrackRecord] = [:]
+    /// How lively the songs are, `0...1`, as far as they have been measured.
+    private(set) var energies: [Int64: Double] = [:]
     private(set) var currentPlaylistName: String?
     private(set) var isLoading = false
     private(set) var isApplying = false
@@ -59,7 +65,7 @@ final class ProposalPreviewModel {
     private(set) var excludedTrackIds: Set<Int64> = []
 
     func title(for trackId: Int64) -> String? {
-        titles[trackId]
+        songs[trackId].map(Self.displayTitle)
     }
 }
 
@@ -113,11 +119,12 @@ extension ProposalPreviewModel {
     /// Resolves display titles for everything the sheet lists, plus the current name
     /// a rename would replace. Runs once per presented proposal.
     func load(_ proposal: AIProposal, database: AppDatabase) async {
-        guard !isLoading, titles.isEmpty, currentPlaylistName == nil else { return }
+        guard !isLoading, songs.isEmpty, currentPlaylistName == nil else { return }
         isLoading = true
         defer { isLoading = false }
         await loadCurrentName(proposal, database: database)
-        await loadTitles(proposal, database: database)
+        await loadSongs(proposal, database: database)
+        await loadEnergies(database: database)
     }
 
     /// Applies the proposal — NARROWED to the ticked tracks — and reports whether the
@@ -184,7 +191,7 @@ extension ProposalPreviewModel {
 
 private extension ProposalPreviewModel {
     func loadCurrentName(_ proposal: AIProposal, database: AppDatabase) async {
-        guard case let .rename(playlistId, _) = proposal.kind else { return }
+        guard let playlistId = proposal.playlistId else { return }
         let repository = PlaylistRepository(database)
         let record = try? await Task.detached(priority: .utility) {
             try repository.fetchPlaylist(id: playlistId)
@@ -192,13 +199,13 @@ private extension ProposalPreviewModel {
         currentPlaylistName = record?.name
     }
 
-    func loadTitles(_ proposal: AIProposal, database: AppDatabase) async {
+    func loadSongs(_ proposal: AIProposal, database: AppDatabase) async {
         let requested = Self.previewTrackIds(for: proposal)
         let bounded = Array(requested.prefix(Self.maxResolvedIds))
         isTruncated = requested.count > bounded.count
         guard !bounded.isEmpty else { return }
         let repository = TrackRepository(database)
-        var resolved: [Int64: String] = [:]
+        var resolved: [Int64: TrackRecord] = [:]
         for batch in stride(from: 0, to: bounded.count, by: Self.idsPerBatch) {
             let upper = min(batch + Self.idsPerBatch, bounded.count)
             let chunk = Array(bounded[batch ..< upper])
@@ -207,10 +214,19 @@ private extension ProposalPreviewModel {
                 trackIds: chunk
             ) else { continue }
             for (trackId, row) in rows {
-                resolved[trackId] = Self.displayTitle(for: row)
+                resolved[trackId] = row.track
             }
         }
-        titles = resolved
+        songs = resolved
+    }
+
+    func loadEnergies(database: AppDatabase) async {
+        let ids = Array(songs.keys)
+        guard !ids.isEmpty else { return }
+        let found = try? await database.writer.read { db in
+            try TrackAudioFeatureRecord.fetchAll(db, keys: ids)
+        }
+        energies = Dictionary((found ?? []).map { ($0.trackId, $0.energy) }, uniquingKeysWith: { $1 })
     }
 
     /// Every id the SHEET lists, de-duplicated and order-preserving. Never what
@@ -228,14 +244,28 @@ private extension ProposalPreviewModel {
         }
     }
 
-    static func displayTitle(for row: ProfileScopedTrack) -> String {
-        let title = row.track.title ?? URL(fileURLWithPath: row.track.filePath).lastPathComponent
-        guard let artist = row.track.artistName, !artist.isEmpty else { return title }
-        return "\(title) — \(artist)"
+    static func displayTitle(for song: TrackRecord) -> String {
+        guard let artist = song.artistName, !artist.isEmpty else { return song.displayTitle }
+        return "\(song.displayTitle) — \(artist)"
     }
 
     static func deduplicated(_ trackIds: [Int64]) -> [Int64] {
         var seen = Set<Int64>()
         return trackIds.filter { seen.insert($0).inserted }
+    }
+}
+
+extension AIProposal {
+    /// The playlist it would change, if it changes one.
+    var playlistId: Int64? {
+        switch kind {
+        case let .organize(playlistId, _), let .rename(playlistId, _): playlistId
+        case .createPlaylist, .tagChangeSet: nil
+        }
+    }
+
+    /// The colours of its cassette, the same wherever it is shown.
+    var tapeLabel: TapeLabel {
+        .label(forPlaylist: playlistId ?? Int64(id.uuid.0))
     }
 }

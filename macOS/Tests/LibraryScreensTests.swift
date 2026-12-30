@@ -108,7 +108,7 @@ struct PlaylistActionsTests {
     @Test("what does not fit on the cassette is only played when it is asked for")
     func cut() {
         // Two songs of ten minutes on each side, one left over.
-        let tape = Tape(lengths: Array(repeating: 600, count: 5), side: 1380)
+        let tape = Tape(lengths: Array(repeating: 600, count: 5), on: .sides(seconds: 1380))
 
         #expect(PlaylistActions.cut(tape, from: 0).songs == 0 ..< 4)
         #expect(PlaylistActions.cut(tape, from: 3).start == 3)

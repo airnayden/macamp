@@ -147,7 +147,7 @@ private struct KaraokeKeyProgress: View {
     }
 }
 
-/// Opens the equalizer. Its lamp says that something there is changing the sound, which
+/// Opens the Sound screen, and closes it again. Its lamp says that something there is changing the sound, which
 /// is the one thing worth knowing before opening it.
 private struct SoundKey: View {
     let width: CGFloat?
@@ -158,7 +158,7 @@ private struct SoundKey: View {
 
     var body: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.3)) { nav.showEQOverlay.toggle() }
+            nav.toggleSound()
         } label: {
             LampKeyLabel(
                 name: MacAMPStrings.playerSound,

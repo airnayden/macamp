@@ -32,21 +32,22 @@ struct IntegrityReportSheet: View {
     @State private var model: IntegrityReportViewModel?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            Text(IntegrityStrings.sheetTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            status
-            reportList
-            Text(IntegrityStrings.caveat)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-            actions
+        MetalSheet(title: IntegrityStrings.sheetTitle, width: 560, identifier: "integrity.reportSheet") {
+            VStack(alignment: .leading, spacing: 14) {
+                status
+                reportList
+                SettingDetail(IntegrityStrings.caveat)
+            }
+        } keys: {
+            if let model, model.isRunning {
+                MetalButton(IntegrityStrings.stop) { model.cancel() }
+                    .help(Text(IntegrityStrings.stopHelp))
+                    .accessibilityIdentifier("integrity.report.stop")
+            }
+            MetalButton(IntegrityStrings.done, isMain: true) { dismiss() }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("integrity.report.done")
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 560, height: 520)
-        .accessibilityIdentifier("integrity.reportSheet")
         .task { await verify() }
     }
 }
@@ -57,18 +58,25 @@ private extension IntegrityReportSheet {
     @ViewBuilder
     var status: some View {
         if let model {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
+            VStack(alignment: .leading, spacing: 7) {
                 if model.isRunning {
-                    ProgressView(value: model.progressFraction)
-                        .accessibilityIdentifier("integrity.report.progress")
-                    Text(IntegrityStrings.progress(completed: model.completedCount, total: model.totalCount))
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+                    HStack(spacing: 12) {
+                        SegmentBar(fraction: model.progressFraction, height: 8)
+                            .accessibilityElement()
+                            .accessibilityLabel(Text(IntegrityStrings.progress(
+                                completed: model.completedCount, total: model.totalCount
+                            )))
+                            .accessibilityIdentifier("integrity.report.progress")
+                        Text(IntegrityStrings.progress(completed: model.completedCount, total: model.totalCount))
+                            .font(.system(size: 12.5, weight: .medium).monospacedDigit())
+                            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                            .fixedSize()
+                    }
                     currentTitle(model)
                 } else {
                     Text(Self.summary(checked: model.rows.count, concerns: model.concernCount))
-                        .font(tokens.typography.body.font)
-                        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(tokens.hifi.text.resolve(scheme))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("integrity.report.summary")
                 }
@@ -80,10 +88,7 @@ private extension IntegrityReportSheet {
     /// behind an `if` so the row keeps its identity — and its height — for the
     /// whole pass, instead of the layout jumping on every file boundary.
     func currentTitle(_ model: IntegrityReportViewModel) -> some View {
-        Text(verbatim: model.currentTitle ?? "")
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-            .lineLimit(1)
+        SettingDetail(Text(verbatim: model.currentTitle ?? " ")).lineLimit(1)
     }
 
     static func summary(checked: Int, concerns: Int) -> LocalizedStringResource {
@@ -101,39 +106,25 @@ private extension IntegrityReportSheet {
             LazyVStack(alignment: .leading, spacing: 0) {
                 let rows = model?.rows ?? []
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    IntegrityReportRowView(row: row)
-                    if index < rows.count - 1 {
-                        Divider()
+                    if index > 0 {
+                        Rectangle().fill(tokens.hifi.veil.dark.color.opacity(0.1)).frame(height: 1)
                     }
+                    IntegrityReportRowView(row: row)
                 }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(tokens.colors.surface.resolve(scheme).opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous))
+        .frame(height: 300)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .onGlass()
         .accessibilityIdentifier("integrity.report.list")
     }
 }
 
-// MARK: - Actions
+// MARK: - The run
 
 private extension IntegrityReportSheet {
-    var actions: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Spacer()
-            if let model, model.isRunning {
-                Button { model.cancel() } label: { Text(IntegrityStrings.stop) }
-                    .help(IntegrityStrings.stopHelp)
-                    .pointingHandCursor()
-                    .accessibilityIdentifier("integrity.report.stop")
-            }
-            Button { dismiss() } label: { Text(IntegrityStrings.done) }
-                .keyboardShortcut(.defaultAction)
-                .pointingHandCursor()
-                .accessibilityIdentifier("integrity.report.done")
-        }
-    }
-
     /// Builds the run on first appearance and drives it.
     ///
     /// `run()` refuses re-entry, so a second `.task` firing (a re-appearance that

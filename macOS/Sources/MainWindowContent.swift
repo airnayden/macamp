@@ -5,12 +5,23 @@ import ViewModels
 // MARK: - Content
 
 extension MainWindowView {
+    /// What was chosen in the sidebar, or the songs that were searched for.
     @ViewBuilder
-    var contentPane: some View {
+    var chosenScreen: some View {
         if nav.showsFoundSongs {
             SearchResultsView()
         } else {
             destinationContent
+        }
+    }
+
+    /// Settings or Sound, in front of it.
+    @ViewBuilder
+    var detourScreen: some View {
+        switch nav.detour {
+        case let .settings(section): SettingsScreen(section: section)
+        case .sound: SoundScreen()
+        case nil: EmptyView()
         }
     }
 
@@ -124,8 +135,8 @@ extension MainWindowView {
 
     /// Placeholder for a destination whose detail cannot be resolved right now.
     func pendingContent(for destination: SidebarDestination) -> some View {
-        StateView(
-            systemImage: destination.systemImage,
+        EmptyScreen(
+            icon: destination.systemImage,
             title: MacAMPStrings.featurePendingTitle,
             message: MacAMPStrings.featurePendingMessage
         )

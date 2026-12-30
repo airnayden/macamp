@@ -17,38 +17,14 @@ extension KaraokeFlowTests {
         element("player.bar")
     }
 
-    /// The conditional cap picker, detected via its "Maximum size" row label. macOS exposes a
-    /// Settings row label as the element `value` (not `label`); use a typed `staticTexts` query —
-    /// `descendants(.any)` predicate queries are pathologically slow and time out here.
+    /// How large the finished versions may get; only there while they are limited.
     var capPicker: XCUIElement {
-        let predicate = NSPredicate(format: "value == %@ OR label == %@", capPickerLabel, capPickerLabel)
-        return app.staticTexts.matching(predicate).firstMatch
+        element("preferences.karaoke.limitSize")
     }
 
-    /// The "Limit cache size" prune switch — the only Settings switch that is NOT the enable toggle
-    /// (its label renders as a sibling `StaticText`, so it carries no identifier of its own).
+    /// Whether they are limited at all.
     var pruneToggle: XCUIElement {
-        let predicate = NSPredicate(format: "identifier != %@", "preferences.karaoke.toggle")
-        return app.switches.matching(predicate).firstMatch
-    }
-
-    /// The Settings form's scroll view — scoped to the window hosting the karaoke enable toggle.
-    var settingsScrollView: XCUIElement {
-        let window = app.windows.containing(.switch, identifier: "preferences.karaoke.toggle").firstMatch
-        return window.descendants(matching: .any).matching(identifier: "preferences.form").firstMatch
-    }
-
-    /// Scrolls the Settings form until `element` is hittable. The Karaoke pane is taller than the
-    /// window, so lower sections (prune) start scrolled out and macOS does not auto-scroll on
-    /// click. Scroll-wheel deltas try both signs; a swipe fallback covers views that ignore them.
-    func revealInSettings(_ element: XCUIElement) {
-        let scrollView = settingsScrollView
-        for delta in [-120.0, -120.0, 240.0, 240.0] where !element.isHittable {
-            scrollView.scroll(byDeltaX: 0, deltaY: delta)
-        }
-        for _ in 0 ..< 3 where !element.isHittable {
-            scrollView.swipeUp()
-        }
+        element("preferences.karaoke.limit")
     }
 
     /// True while ANY of the five per-state karaoke buttons is present — used to assert the button
@@ -157,19 +133,6 @@ extension KaraokeFlowTests {
     /// The existing callers name the Karaoke section; selection uses its stable ID.
     func selectPreferencesTab(_ title: String) {
         app.selectSettingsSection(title.lowercased())
-    }
-
-    /// Closes the Settings window without any focus/title assumptions: find the window hosting the
-    /// karaoke toggle and click its standard close button.
-    func closeSettingsWindow() {
-        for window in app.windows.allElementsBoundByIndex {
-            let toggle = window.descendants(matching: .any)
-                .matching(identifier: "preferences.karaoke.toggle").firstMatch
-            if toggle.exists {
-                window.buttons[XCUIIdentifierCloseWindow].firstMatch.click()
-                return
-            }
-        }
     }
 
     /// The enclosing sidebar OUTLINE CELL for a row identifier. Selection must be driven from

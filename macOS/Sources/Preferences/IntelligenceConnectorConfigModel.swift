@@ -326,7 +326,7 @@ final class IntelligenceConnectorConfigModel {
 
     /// Whether `url` addresses this machine. Names only — no DNS lookup, because a
     /// consent decision must not depend on the network it is deciding about.
-    private static func isLoopback(_ url: URL) -> Bool {
+    static func isLoopback(_ url: URL) -> Bool {
         guard let host = url.host()?.lowercased() else { return false }
         return ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
     }

@@ -232,7 +232,8 @@ private struct PlaylistTile: View {
             face: CassetteFace(
                 title: item.playlist.name,
                 detail: item.playlist.tapeMinutes.map(PlaylistPageStrings.type) ?? "",
-                label: .label(forPlaylist: item.playlist.id)
+                label: .label(forPlaylist: item.playlist.id),
+                hasTwoSides: item.playlist.tapeMinutes != nil
             ),
             side: .front,
             played: 0,

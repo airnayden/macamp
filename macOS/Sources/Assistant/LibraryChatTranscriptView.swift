@@ -1,12 +1,10 @@
 // LibraryChatTranscriptView — the conversation, and the notice that explains why
 // there is not one.
 //
-// The transcript REPLACES the suggestion feed only once a conversation has started.
-// Auto-mixes, Rediscover and Library Health are not removed and not moved: with no
-// messages the pane is byte-for-byte what it was, and "New Conversation" puts it
-// back. Nothing about the one-shot request path changes either — the same field
-// sends both, which is why there is no mode switch to get wrong.
+// It takes the place of the suggestions only once a conversation has started; "New
+// conversation" brings them back.
 import DesignSystem
+import Services
 import SwiftUI
 import ViewModels
 
@@ -27,12 +25,14 @@ struct LibraryChatTranscriptView: View {
     var hooks: ChatSuggestionHooks = .inert
 
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
+
+    /// Lines much longer than this are hard to read.
+    private static let width: CGFloat = 700
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: tokens.spacing.small) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
                         LibraryChatMessageRow(
                             message: message,
@@ -49,7 +49,10 @@ struct LibraryChatTranscriptView: View {
                         respondingRow
                     }
                 }
-                .padding(tokens.spacing.large)
+                .frame(maxWidth: Self.width, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, ScreenMetrics.inset + 8)
+                .padding(.vertical, 10)
             }
             .accessibilityIdentifier("assistant.chat.transcript")
             // The transcript is append-only between resets, so the count changing is
@@ -67,14 +70,16 @@ struct LibraryChatTranscriptView: View {
 
 private extension LibraryChatTranscriptView {
     var respondingRow: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        HStack(spacing: 10) {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityHidden(true)
             Text(LibraryChatStrings.respondingLabel)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+                .font(.system(size: 14, weight: .medium))
         }
+        .padding(.horizontal, 18)
+        .frame(height: 48)
+        .hiFiCard()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(LibraryChatStrings.respondingLabel))
         .accessibilityIdentifier("assistant.chat.responding")
@@ -92,34 +97,12 @@ private extension LibraryChatTranscriptView {
 struct LibraryChatNoticeView: View {
     let availability: LibraryChatAvailability
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         if let message = Self.message(for: availability) {
-            HStack(alignment: .top, spacing: tokens.spacing.xSmall) {
-                Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
-                    .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-                    Text(LibraryChatStrings.unavailableTitle)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                    Text(message)
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(tokens.spacing.xSmall)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: tokens.radii.small, style: .continuous)
-                    .fill(tokens.colors.surfaceRaised.resolve(scheme))
-            )
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(LibraryChatStrings.unavailableTitle) + Text(verbatim: ": ") + Text(message))
-            .accessibilityIdentifier("assistant.chat.unavailable")
+            HiFiNotice(text: Text(message))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(LibraryChatStrings.unavailableTitle) + Text(verbatim: ": ") + Text(message))
+                .accessibilityIdentifier("assistant.chat.unavailable")
         }
     }
 
@@ -128,7 +111,7 @@ struct LibraryChatNoticeView: View {
     static func message(for availability: LibraryChatAvailability) -> LocalizedStringResource? {
         switch availability {
         case .ready, .intelligenceOff, .consentRequired:
-            // `.intelligenceOff` is the pane's existing disabled StateView, and
+            // `.intelligenceOff` is a screen of its own, and
             // `.consentRequired` is answered by offering the sheet, not by prose.
             nil
         case .appleIntelligenceUnavailable:

@@ -9,7 +9,7 @@
 // sheet, and a second control added to this section later inherits the refusal
 // instead of having to remember to ask.
 //
-// ``IntelligenceExternalAccessSection`` holds the equivalent single-grant gate in a
+// ``IntelligenceExternalAccessSetting`` holds the equivalent single-grant gate in a
 // `Binding`'s setter, and that would have been the closer precedent by shape. It is
 // NOT followed here for one reason: the claim this pane has to make — "declining
 // leaves both records unwritten" — is a claim about a side effect that did not

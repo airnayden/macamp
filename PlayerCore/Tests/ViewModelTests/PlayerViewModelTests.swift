@@ -55,6 +55,22 @@ struct PlayerViewModelTests {
         #expect(model.balance == -0.5)
     }
 
+    @Test func muteBringsBackHowLoudItWas() {
+        let model = PlayerViewModel(coordinator: PlaybackCoordinator.fake(), artworkProvider: FakeArtworkProvider())
+        model.setVolume(0.3)
+        model.toggleMute()
+        #expect(model.volume == 0)
+        model.toggleMute()
+        #expect(model.volume == 0.3)
+    }
+
+    @Test func outOfASilenceFromBeforeItComesBackAtHalf() {
+        let model = PlayerViewModel(coordinator: PlaybackCoordinator.fake(), artworkProvider: FakeArtworkProvider())
+        model.setVolume(0)
+        model.toggleMute()
+        #expect(model.volume == 0.5)
+    }
+
     @Test func allowingTheNetworkLooksTheCurrentCoverUpAgain() async {
         let provider = FakeArtworkProvider(responses: [
             .init(artist: "Artist", album: ""): ArtworkResult(data: Data([1]), contentHash: "abc", source: .cache),

@@ -352,7 +352,7 @@ final class MusicBrainzStubURLProtocol: URLProtocol {
 
 @Suite("MusicBrainzClientLookupTests", .serialized)
 struct MusicBrainzClientLookupTests {
-    @Test("lookup asks for five candidates and returns the duration-nearest one")
+    @Test("lookup asks for many candidates and returns the duration-nearest one")
     func lookupPicksNearestCandidate() async throws {
         MusicBrainzStubURLProtocol.install(json: MusicBrainzCandidateFixtures.fiveCandidates)
         defer { MusicBrainzStubURLProtocol.reset() }
@@ -365,7 +365,7 @@ struct MusicBrainzClientLookupTests {
         )
         let match = try #require(result)
         #expect(match.title == "Album Version")
-        #expect(MusicBrainzStubURLProtocol.firstQuery["limit"] == "5")
+        #expect(MusicBrainzStubURLProtocol.firstQuery["limit"] == "25")
     }
 
     @Test("lookup without a duration returns the first (search-ranked) candidate")
@@ -379,7 +379,7 @@ struct MusicBrainzClientLookupTests {
     }
 
     /// `.zero` disables the limiter's sleep — the shared 1 req/sec gate itself is
-    /// untouched, and a limit-5 search is still exactly ONE request.
+    /// untouched, and a search for many is still exactly ONE request.
     private static func makeClient() -> MusicBrainzClient {
         MusicBrainzClient(
             session: MusicBrainzStubURLProtocol.makeSession(),

@@ -75,27 +75,13 @@ private enum TableFixture {
 struct LibraryChatSuggestionTableTests {
     // MARK: The heading
 
-    @Test("the heading appears for any row at all, and its subtitle only where songs can be picked")
-    func theHeadingFollowsTheRowsAndTheSubtitleFollowsTheSurface() throws {
+    @Test("the heading appears for any row at all, under the key it has always had")
+    func theHeadingFollowsTheRows() throws {
         let rows = try TableFixture.linkable([TableFixture.video("dQw4w9WgXcQ"), TableFixture.search()])
 
         #expect(LibraryChatSuggestionList.showsHeader(rows))
         #expect(!LibraryChatSuggestionList.showsHeader([]))
-
-        // The subtitle explains how to PICK, so it follows the download surface: with
-        // no handler there is nothing to pick and the sentence would name controls
-        // that are not drawn.
-        #expect(LibraryChatSuggestionList.showsHeaderSubtitle(rows, isEnabled: true))
-        #expect(!LibraryChatSuggestionList.showsHeaderSubtitle(rows, isEnabled: false))
-        #expect(!LibraryChatSuggestionList.showsHeaderSubtitle([], isEnabled: true))
-
-        // The heading is the constant this surface has always drawn — deliberately NOT
-        // re-keyed for the table, so nothing already translated is orphaned.
         #expect(LibraryChatStrings.suggestionsHeader.key == "app.assistant.chat.suggestions.header")
-        #expect(
-            LibraryChatStrings.suggestionsTableSubtitle.key
-                == "app.assistant.chat.suggestions.table.subtitle"
-        )
     }
 
     // MARK: Every row carries a tick
@@ -303,10 +289,9 @@ struct LibraryChatSuggestionTableTests {
         )
     }
 
-    @Test("the two browser buttons say different words, because they make different promises")
+    @Test("the two kinds of link explain themselves differently, because they make different promises")
     func theBrowserButtonNamesItsPromise() {
-        #expect(SuggestionLinkKind.video.actionLabel.key == "app.assistant.chat.suggestions.open")
-        #expect(SuggestionLinkKind.search.actionLabel.key == "app.assistant.chat.suggestions.search")
+        #expect(SuggestionLinkKind.video.help.key != SuggestionLinkKind.search.help.key)
         #expect(LibraryChatStrings.suggestionDownloadAction.key == "app.assistant.chat.download.row")
         #expect(
             LibraryChatStrings.suggestionDownloadRowLabel(name: "Marrow").key

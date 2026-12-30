@@ -234,6 +234,7 @@ extension EnvironmentValues {
 /// The square that picks a song without leaving the others.
 struct SongCheckbox: View {
     let isOn: Bool
+    var name: LocalizedStringResource = SongListStrings.select
     let action: () -> Void
 
     @Environment(\.designTokens) private var tokens
@@ -259,8 +260,8 @@ struct SongCheckbox: View {
         }
         .buttonStyle(.plain)
         .pointingHandCursor()
-        .help(Text(SongListStrings.select))
-        .accessibilityLabel(Text(SongListStrings.select))
+        .help(Text(name))
+        .accessibilityLabel(Text(name))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

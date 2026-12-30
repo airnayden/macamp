@@ -40,7 +40,7 @@ extension PreferencesStrings {
 
     static let mcpConsentAccept = LocalizedStringResource(
         "app.preferences.intelligence.mcp.consent.accept",
-        defaultValue: "Enable Server",
+        defaultValue: "Enable server",
         comment: "Button accepting the MCP server trust disclosure"
     )
 
@@ -52,7 +52,7 @@ extension PreferencesStrings {
 
     static let mcpConsentCancel = LocalizedStringResource(
         "app.preferences.intelligence.mcp.consent.cancel",
-        defaultValue: "Not Now",
+        defaultValue: "Not now",
         comment: "Button declining the MCP server trust disclosure"
     )
 
@@ -103,7 +103,7 @@ extension PreferencesStrings {
 
     static let mcpConsentReversibleNote = LocalizedStringResource(
         "app.preferences.intelligence.mcp.consent.reversible",
-        defaultValue: "Switch this server off again at any time in Preferences ▸ Intelligence.",
+        defaultValue: "Switch this server off again at any time in Settings ▸ Assistant.",
         comment: "Note stating how to withdraw the grant this disclosure requests"
     )
 

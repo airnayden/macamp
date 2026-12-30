@@ -1,10 +1,10 @@
 import XCTest
 
-/// XCUITest coverage for the library-health card and the findings sheet it opens.
+/// XCUITest coverage for the library-health card and the findings it opens.
 ///
 /// The card used to be inert — it counted findings and offered no way to see them.
-/// These tests drive the whole repaired path end to end: card → findings sheet →
-/// per-finding Review → proposal preview → Apply → the library actually changed.
+/// These tests drive the whole repaired path end to end: card → findings →
+/// one finding → what would change → Apply → the library actually changed.
 ///
 /// Runs against the hermetic launch-environment-seeded app (temp database +
 /// throwaway `UserDefaults` suite via `AppEnvironment.liveForUITesting()`), so it
@@ -50,7 +50,7 @@ final class HygieneFlowTests: XCTestCase {
     }
 
     /// The whole repaired path. Ends on a change the LIBRARY can be asked about, not
-    /// on a sheet that closed.
+    /// on a panel that closed.
     func testHygieneCardOpensItsFindingsAndAppliesADuplicateCleanup() {
         app.launch()
         openAssistantPane()
@@ -62,26 +62,18 @@ final class HygieneFlowTests: XCTestCase {
 
         card.click()
         XCTAssertTrue(
-            element("assistant.hygiene.sheet").waitForExistence(timeout: 15),
-            "pressing the card should open the findings sheet; on screen: \(visibleLabels())"
+            element("assistant.hygiene.list").waitForExistence(timeout: 15),
+            "pressing the card should list the findings; on screen: \(visibleLabels())"
         )
-        XCTAssertTrue(
-            element("assistant.hygiene.reviewAll.duplicates").waitForExistence(timeout: 15),
-            "the planted duplicate should give the Duplicates section a Review All affordance"
-        )
-        XCTAssertTrue(
-            element("assistant.hygiene.reviewAll.gaps").exists,
-            "and the untagged fixture tracks should give the Missing tags section one too"
-        )
-        snap("hygiene-sheet")
+        snap("hygiene-list")
 
         let review = element("assistant.hygiene.finding.\(Self.duplicateFindingIndex).review")
-        XCTAssertTrue(review.waitForExistence(timeout: 10), "the duplicate finding should offer its own Review")
+        XCTAssertTrue(review.waitForExistence(timeout: 10), "the duplicate finding should open with a click")
         review.click()
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 20),
-            "Review should hand the finding to the proposal preview"
+            "which should open what would be changed in the panel"
         )
         XCTAssertTrue(
             element("assistant.proposalTrack.3.included").waitForExistence(timeout: 10),
@@ -92,28 +84,49 @@ final class HygieneFlowTests: XCTestCase {
         let apply = element("assistant.applyButton")
         XCTAssertTrue(apply.isEnabled, "a duplicate cleanup is a membership rewrite and must be applicable")
         apply.click()
-        XCTAssertTrue(waitForDisappearance(of: "assistant.proposalList"), "a successful apply should close the preview")
+        XCTAssertTrue(
+            waitForDisappearance(of: "assistant.proposalList"),
+            "a successful apply should put the panel away"
+        )
 
-        // The findings sheet re-runs the pass after an apply. The duplicate ROW stays
+        // The list re-runs the pass after an apply. The duplicate ROW stays
         // — two copies are still on disk, and this layer cannot propose deleting one —
         // but it is no longer ACTIONABLE, because the playlist no longer plays it
         // twice. That is a statement about the database, re-derived from it.
         XCTAssertTrue(
-            waitForDisappearance(of: "assistant.hygiene.reviewAll.duplicates"),
-            "with the membership fixed, the Duplicates section must stop offering a change"
+            waitForDisappearance(of: "assistant.hygiene.finding.\(Self.duplicateFindingIndex).review"),
+            "with the membership fixed, the duplicate must stop offering a change"
         )
-        XCTAssertFalse(
-            element("assistant.hygiene.finding.\(Self.duplicateFindingIndex).review").exists,
-            "and the duplicate row must stop offering one too"
-        )
-        snap("hygiene-sheet-after-apply")
+        snap("hygiene-list-after-apply")
 
         element("assistant.hygiene.closeButton").click()
         assertPlaylistLostItsRedundantEntry()
     }
 
+    /// The rows stand edge to edge, and the card behind them is drawn in slices that reach
+    /// beyond each row. Those must not take the clicks meant for its neighbours.
+    func testAFindingOpensWhereverItIsClicked() {
+        app.launch()
+        openAssistantPane()
+        let card = element("assistant.card.hygiene")
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        card.click()
+        let finding = element("assistant.hygiene.finding.\(Self.duplicateFindingIndex).review")
+        XCTAssertTrue(finding.waitForExistence(timeout: 15))
+
+        for height in [0.12, 0.5, 0.88] {
+            finding.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).click()
+            XCTAssertTrue(
+                element("assistant.review.close").waitForExistence(timeout: 10),
+                "a click at \(height) of the row's height should open it"
+            )
+            element("assistant.review.close").click()
+            XCTAssertTrue(waitForDisappearance(of: "assistant.review.close"))
+        }
+    }
+
     /// The bundle gate is unchanged by the card gaining an action: with library
-    /// hygiene switched off the card is absent, so the sheet is unreachable.
+    /// hygiene switched off the card is absent, so the findings are unreachable.
     func testHygieneCardIsAbsentWhenTheHygieneBundleIsOff() {
         app.launchArguments += ["-\(Self.hygieneKey)", AssistantFlowTests.xmlPlistBool(false)]
         app.launch()
@@ -125,7 +138,7 @@ final class HygieneFlowTests: XCTestCase {
             "the assistant pane itself must still render"
         )
         XCTAssertFalse(element("assistant.card.hygiene").exists, "the library-health card must be gone")
-        XCTAssertFalse(element("assistant.hygiene.sheet").exists, "and its sheet must be unreachable")
+        XCTAssertFalse(element("assistant.hygiene.list").exists, "and its findings must be unreachable")
         snap("hygiene-card-absent")
     }
 }

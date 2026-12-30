@@ -5,33 +5,34 @@ import SwiftUI
 import ViewModels
 
 extension MainWindowView {
-    /// Layout tuned from Instruments data — revalidate with a hitch trace before
-    /// restructuring. The panes are ZStack siblings sliding via an animated
-    /// clipped frame around FIXED-width content (only platform-view origins move
-    /// per frame), never structurally inserted (rebuild cost) and never `.offset`
-    /// or `.overlay` hosted (both broke AX/XCUITest hit-point resolution). The
-    /// detail's padding animates in sync: releasing it in a single instant reflow
-    /// produced one 50-80 ms hitch frame per toggle, while the animated reflow
-    /// costs ~2-4 ms per frame — affordable since the spectrum view stopped
-    /// re-entering window layout (see `InlineSpectrumNSView`).
-    var mainSplit: some View {
-        let panes = nav.panes(tier)
-        return ZStack(alignment: .leading) {
-            detailColumn
-                .padding(.leading, panes.leading)
-                .padding(.trailing, panes.trailing)
-            if panes.isSidebarOverContent || panes.isPanelOverContent {
-                // A click beside a pane that lies over the list puts it away.
-                Color.black.opacity(0.001)
-                    .onTapGesture(perform: closeFloatingPanes)
-                    .accessibilityHidden(true)
-            }
-            sidebarPane(panes)
-            rightPane(panes)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+    @ViewBuilder
+    var screens: some View {
+        if nav.showsWelcome {
+            takingFiles(WelcomeScreen()).transition(.opacity)
+        } else {
+            mainSplit
         }
-        .animation(.easeOut(duration: 0.15), value: panes.isSidebarOverContent)
-        .animation(.easeOut(duration: 0.15), value: panes.isPanelOverContent)
+    }
+
+    /// How it stays smooth is written down in ``PaneSplit``. The panes are always in the
+    /// window, sliding behind a clipped frame around content of a FIXED width: putting them
+    /// in and taking them out would cost a rebuild in the middle of the slide, and an
+    /// `.offset` or `.overlay` breaks where VoiceOver and the UI tests find things.
+    var mainSplit: some View {
+        PaneSplit(
+            panes: nav.panes(tier),
+            screenPanes: nav.panes(tier, behindDetour: true),
+            hasFront: nav.detour != nil,
+            onTapBeside: closeFloatingPanes,
+            screen: takingFiles(
+                chosenScreen
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tellsWhenBrowsed(settings.dimsWhileBrowsing && nav.detour == nil)
+            ),
+            front: front,
+            sidebar: sidebarPane,
+            panel: rightPane
+        )
     }
 
     private func closeFloatingPanes() {
@@ -41,14 +42,14 @@ extension MainWindowView {
 
     /// The full sidebar and its strip of icons both stay in the window; one of them is
     /// always out of sight. Taking the list out and putting it back would lose where it
-    /// was scrolled to and cost a rebuild in the middle of the slide.
+    /// was scrolled to.
     private func sidebarPane(_ panes: WindowPanes) -> some View {
         let isFull = panes.showsFullSidebar
         return ZStack(alignment: .topLeading) {
             fullSidebar
                 .frame(width: WindowPanes.sidebarWidth)
                 .opacity(isFull ? 1 : 0)
-                .allowsHitTesting(isFull && paneTransitionCount == 0)
+                .allowsHitTesting(isFull)
                 .hiddenFromAssistants(while: !isFull)
                 .disabled(!isFull)
             SidebarRail(onSearch: nav.openSearch, onToggle: toggleSidebar)
@@ -80,6 +81,8 @@ extension MainWindowView {
                 onRemoveFolder: { rootId in removeFolder(rootId: rootId) },
                 onNewPlaylist: startNewPlaylist
             )
+            // Below the list and not on it, where it would cover the last rows.
+            SidebarImportProgressBar(progress: environment.libraryFolders.importProgress)
             SidebarFoot(isRail: false)
                 .padding(.horizontal, 12)
                 .padding(.top, 6)
@@ -100,29 +103,29 @@ extension MainWindowView {
             .paneSurface(edge: .leading, isOverContent: panes.isPanelOverContent)
             .frame(width: visible ? WindowPanes.panelWidth : 0, alignment: .leading)
             .clipped()
-            .allowsHitTesting(visible && paneTransitionCount == 0)
+            .allowsHitTesting(visible)
             .hiddenFromAssistants(while: !visible)
             .disabled(!visible)
     }
 
-    private var detailColumn: some View {
-        VStack(spacing: 0) {
-            if !showsOwnHeader { contentHeader }
-            contentPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { if !showsOwnHeader { UnpaintedScreenShade() } }
+    @ViewBuilder
+    private var front: some View {
+        if nav.detour != nil {
+            takingFiles(detourScreen.frame(maxWidth: .infinity, maxHeight: .infinity))
+                // How it comes in is up to `PaneSplit`, which waits until it is built.
+                .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.easeOut(duration: 0.2))))
         }
-        .background { FileDropArea(isTargeted: $isDropTargeted, onDrop: handleDrop) }
-        .overlay { dropOverlay.animation(.easeInOut(duration: 0.15), value: isDropTargeted) }
+    }
+
+    /// Songs and folders can be dropped anywhere on it.
+    private func takingFiles(_ content: some View) -> some View {
+        content
+            .background { FileDropArea(isTargeted: $isDropTargeted, onDrop: handleDrop) }
+            .overlay { dropOverlay.animation(.easeInOut(duration: 0.15), value: isDropTargeted) }
     }
 
     private func toggleSidebar() {
-        paneTransitionCount += 1
-        withAnimation(.easeOut(duration: 0.15)) {
-            nav.toggleSidebar(tier)
-        } completion: {
-            paneTransitionCount -= 1
-        }
+        nav.toggleSidebar(tier)
     }
 
     @ViewBuilder
@@ -141,21 +144,6 @@ extension MainWindowView {
                 .allowsHitTesting(false)
                 .transition(.opacity)
         }
-    }
-}
-
-/// A calm ground for the screens that still draw straight on the backdrop. They were
-/// made for a picture at a tenth of its strength.
-private struct UnpaintedScreenShade: View {
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(tokens.hifi.panel.resolve(scheme).opacity(scheme == .dark ? 0.78 : 0.86))
-            .padding(.horizontal, ScreenMetrics.inset)
-            .padding(.bottom, -12)
-            .accessibilityHidden(true)
     }
 }
 

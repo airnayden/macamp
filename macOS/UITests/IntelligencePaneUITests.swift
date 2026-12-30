@@ -44,7 +44,7 @@ final class IntelligencePaneUITests: XCTestCase {
     func testIntelligenceToggleSurvivesARelaunch() {
         openIntelligenceTab()
         let toggle = intelligenceToggle
-        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "the Intelligence pane should host the feature switch")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "the Assistant page should host the feature switch")
         XCTAssertTrue(isOn(toggle), "Intelligence ships on")
         snapshot("todo-21-intelligence-pane")
 
@@ -70,9 +70,9 @@ final class IntelligencePaneUITests: XCTestCase {
     func testAnalysisControlsAreDisabledWhileIntelligenceIsOff() {
         openIntelligenceTab()
         let toggle = intelligenceToggle
-        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "the Intelligence pane should host the feature switch")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "the Assistant page should host the feature switch")
         let start = element("intelligence.analysisStart")
-        XCTAssertTrue(start.waitForExistence(timeout: 15), "the analysis section should host a start button")
+        XCTAssertTrue(start.waitForExistence(timeout: 15), "the page should host a start button for the analysis")
         XCTAssertTrue(start.isEnabled, "analysis should be startable while Intelligence is on")
 
         toggle.click()
@@ -139,7 +139,7 @@ private extension IntelligencePaneUITests {
     }
 
     var intelligenceToggle: XCUIElement {
-        app.switches.matching(identifier: "intelligence.masterToggle").firstMatch
+        element("intelligence.masterToggle")
     }
 
     /// The first connector `makeConnectorRegistry` registers, in both builds — its
@@ -154,6 +154,7 @@ private extension IntelligencePaneUITests {
 
     /// Opens the provider popup and picks the first registered connector.
     func selectFirstConnector(in picker: XCUIElement) -> Bool {
+        app.scrollSettings(to: picker)
         picker.click()
         let entry = app.menuItems[Self.firstConnectorName]
         guard entry.waitForExistence(timeout: 10) else { return false }

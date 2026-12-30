@@ -9,17 +9,24 @@ struct SearchCommand: Identifiable {
     let title: String
     let detail: String
     let run: @MainActor () -> Void
+    private let named: [String]
+    /// Those of the name, of the explanation, and others it is found by.
+    private let words: [String]
 
     init(
         _ id: String,
         _ title: LocalizedStringResource,
         _ detail: LocalizedStringResource,
+        words: [LocalizedStringResource?] = [],
         run: @escaping @MainActor () -> Void
     ) {
         self.id = id
         self.title = String(localized: title)
         self.detail = String(localized: detail)
         self.run = run
+        named = self.title.searchWords
+        let others = words.compactMap { $0.map { String(localized: $0) } }
+        self.words = ([self.title, self.detail] + others).joined(separator: " ").searchWords
     }
 
     /// The commands that have every word looked for, or the start of it, in their name or
@@ -29,11 +36,26 @@ struct SearchCommand: Identifiable {
         func has(_ own: [String]) -> Bool {
             words.allSatisfy { word in own.contains { $0.hasPrefix(word) } }
         }
-        let named = commands.filter { has($0.title.searchWords) }
+        let named = commands.filter { has($0.named) }
         let names = Set(named.map(\.id))
-        return named + commands.filter {
-            !names.contains($0.id) && has($0.title.searchWords + $0.detail.searchWords)
-        }
+        return named + commands.filter { !names.contains($0.id) && has($0.words) }
+    }
+}
+
+/// The commands for one opening of the panel, each made once: with all the settings there are
+/// some hundred texts to look up, far too many for every letter that is typed.
+@MainActor
+final class SearchCommandList {
+    private let commands: SearchCommands
+    private lazy var suggested = commands.suggested
+    private lazy var all = commands.all
+
+    init(_ commands: SearchCommands) {
+        self.commands = commands
+    }
+
+    func matching(_ text: String) -> [SearchCommand] {
+        text.searchWords.isEmpty ? suggested : SearchCommand.matching(text, in: all)
     }
 }
 
@@ -45,19 +67,15 @@ struct SearchCommands {
     let settings: AppSettings
     let nav: NavigationModel
     let newPlaylist: @MainActor () -> Void
-    let openSettings: @MainActor () -> Void
-
-    func matching(_ text: String) -> [SearchCommand] {
-        guard !text.searchWords.isEmpty else { return all.filter { Self.suggested.contains($0.id) } }
-        return SearchCommand.matching(text, in: all)
-    }
 
     /// Offered before anything is typed.
-    private static let suggested = ["download", "playlist", "drive", "sound"]
+    var suggested: [SearchCommand] {
+        [download, playlist, drive, sound]
+    }
 
-    private var all: [SearchCommand] {
-        [download, playlist, drive, player, sound, crossfeed, lyrics, addFolder, profile, preferences]
-            + karaoke + screens
+    var all: [SearchCommand] {
+        [download, playlist, drive, player, visualizer, sound, crossfeed, lyrics, addFolder, profile, preferences]
+            + karaoke + screens + single
     }
 
     private var download: SearchCommand {
@@ -72,22 +90,27 @@ struct SearchCommands {
     }
 
     private var drive: SearchCommand {
-        SearchCommand("drive", SearchStrings.drive, SearchStrings.driveDetail) {
-            nav.nowPlaying.mode = .drive
-            withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay = true }
-        }
+        SearchCommand("drive", SearchStrings.drive, SearchStrings.driveDetail) { openPlayer(.drive) }
     }
 
     private var player: SearchCommand {
-        SearchCommand("player", SearchStrings.player, SearchStrings.playerDetail) {
-            nav.nowPlaying.mode = .cassette
-            withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay = true }
+        SearchCommand("player", SearchStrings.player, SearchStrings.playerDetail) { openPlayer(.cassette) }
+    }
+
+    private var visualizer: SearchCommand {
+        SearchCommand("visualizer", SearchStrings.visualizer, SearchStrings.visualizerDetail) {
+            openPlayer(.visualizer)
         }
+    }
+
+    private func openPlayer(_ mode: NowPlayingMode) {
+        nav.nowPlaying.mode = mode
+        withAnimation(.easeInOut(duration: 0.3)) { nav.showNowPlayingOverlay = true }
     }
 
     private var sound: SearchCommand {
         SearchCommand("sound", SearchStrings.sound, SearchStrings.soundDetail) {
-            withAnimation(.easeInOut(duration: 0.3)) { nav.showEQOverlay = true }
+            nav.openSound()
         }
     }
 
@@ -119,7 +142,17 @@ struct SearchCommands {
     }
 
     private var preferences: SearchCommand {
-        SearchCommand("settings", SearchStrings.settings, SearchStrings.settingsDetail, run: openSettings)
+        SearchCommand("settings", SearchStrings.settings, SearchStrings.settingsDetail) { nav.openSettings(.general) }
+    }
+
+    /// Every single setting, which opens its page where it is.
+    private var single: [SearchCommand] {
+        Setting.all.map { setting in
+            SearchCommand(
+                "setting.\(setting.id)", setting.title, SearchStrings.settingDetail,
+                words: [setting.detail, setting.words]
+            ) { nav.openSetting(setting) }
+        }
     }
 
     private var hasKaraoke: Bool {

@@ -26,7 +26,7 @@ final class WebSuggestionsChatUITests: XCTestCase {
     /// than imported: the UITest target links no app code.
     private static let criteriaGenre = "Scripted Criteria Genre"
     private static let criteriaPlaylistName = "Scripted Criteria 150"
-    private static let truncationCaption = "Only the first tracks are listed here."
+    private static let truncationCaption = "Only the first songs are listed here."
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -71,31 +71,33 @@ extension WebSuggestionsChatUITests {
             card.waitForExistence(timeout: 120),
             "the materialised criteria proposal should reach the transcript as a card"
         )
-        XCTAssertTrue(
-            waitUntil("the card names the proposed playlist", timeout: 20) {
-                Self.combinedText(card).contains(Self.criteriaPlaylistName)
-            },
-            "the card should name the proposal, got: \(Self.combinedText(card))"
-        )
+        let words = card.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@",
+                Self.criteriaPlaylistName,
+                Self.criteriaPlaylistName
+            )
+        ).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "the card should name the proposal")
         snap("t12i-criteria-card")
 
         card.click()
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "tapping the card should open the review sheet"
+            "clicking the card should open the suggestion"
         )
         let rows = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "assistant.proposalTrack.")
         )
         XCTAssertTrue(
-            waitUntil("the sheet finishes resolving its rows", timeout: 60) { rows.count == 100 },
-            "the review sheet should draw exactly the 100-row preview cap, drew \(rows.count)"
+            waitUntil("the panel finishes resolving its rows", timeout: 60) { rows.count == 100 },
+            "the panel should draw exactly the 100-row preview cap, drew \(rows.count)"
         )
         XCTAssertTrue(
             waitUntil("the header states the whole membership", timeout: 20) {
                 Self.combinedText(self.element("assistant.proposalSelectionCount")).contains("150")
             },
-            "the header badge should still count all 150 proposed tracks"
+            "the line under its name should still count all 150 proposed tracks"
         )
         XCTAssertFalse(
             containsText(Self.truncationCaption),

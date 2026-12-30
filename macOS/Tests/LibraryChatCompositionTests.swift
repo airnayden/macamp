@@ -123,7 +123,7 @@ struct LibraryChatCompositionTests {
         _ = try await filer.fileCreatePlaylistProposal(
             ToolboxPlaylistProposal(profileId: ProfileRecord.guestID, name: "Shared", trackIds: [1])
         )
-        // The same store `AssistantViewModel` and `ProposalPreviewSheet` already use.
+        // The same store `AssistantViewModel` and `ProposalPanel` already use.
         #expect(intelligence.assistant.proposals.latest?.id == intelligence.proposals.latest?.id)
     }
 

@@ -40,4 +40,20 @@ enum FavouritesStrings {
         defaultValue: "Removed from Favourites",
         comment: "Toast shown after a track is removed from favourites"
     )
+
+    static func addedSongToast(_ title: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.favourites.toast.addedSong",
+            defaultValue: "Added “\(title)” to Favourites",
+            comment: "Toast shown after one song is added to favourites; the value is its title"
+        )
+    }
+
+    static func removedSongToast(_ title: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.favourites.toast.removedSong",
+            defaultValue: "Removed “\(title)” from Favourites",
+            comment: "Toast shown after one song is removed from favourites; the value is its title"
+        )
+    }
 }

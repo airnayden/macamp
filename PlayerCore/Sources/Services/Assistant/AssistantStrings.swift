@@ -169,7 +169,7 @@ public enum AssistantStrings {
     static func narrativeWindow7Days(plays: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "assistant.narrative.template.window7Days",
-            defaultValue: "You played \(plays) tracks in the last 7 days.",
+            defaultValue: "You played \(plays) songs in the last 7 days.",
             comment: "Opening line of the listening narrative for the 7-day window; the argument is a play count"
         )
     }
@@ -177,7 +177,7 @@ public enum AssistantStrings {
     static func narrativeWindow30Days(plays: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "assistant.narrative.template.window30Days",
-            defaultValue: "You played \(plays) tracks in the last 30 days.",
+            defaultValue: "You played \(plays) songs in the last 30 days.",
             comment: "Opening line of the listening narrative for the 30-day window; the argument is a play count"
         )
     }
@@ -185,7 +185,7 @@ public enum AssistantStrings {
     static func narrativeWindow12Months(plays: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "assistant.narrative.template.window12Months",
-            defaultValue: "You played \(plays) tracks in the last 12 months.",
+            defaultValue: "You played \(plays) songs in the last 12 months.",
             comment: "Opening line of the listening narrative for the 12-month window; the argument is a play count"
         )
     }
@@ -193,7 +193,7 @@ public enum AssistantStrings {
     static func narrativeWindowAllTime(plays: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "assistant.narrative.template.windowAllTime",
-            defaultValue: "You have played \(plays) tracks in total.",
+            defaultValue: "You have played \(plays) songs in total.",
             comment: "Opening line of the listening narrative for the all-time window; the argument is a play count"
         )
     }

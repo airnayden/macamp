@@ -53,7 +53,8 @@ struct LibraryFolderCoordinatorTests {
         harness.coordinator.refreshLibrary()
         await harness.coordinator.waitForIdle()
 
-        #expect(harness.probe.callCount > probesBeforeRefresh)
+        // The probe runs in the background at a low priority, and `waitForIdle` does not cover it.
+        #expect(await harness.probe.isCalled(moreThan: probesBeforeRefresh))
         #expect(harness.scanner.directoryPaths == [root.standardizedFileURL.path])
         #expect(harness.contentRefreshCount == 1)
         #expect(harness.toast.activeToast?.text == String(localized: FileAccessStrings.libraryRefreshed))
@@ -219,6 +220,14 @@ private final class RecordingAccessProbe: FileAccessProbing, @unchecked Sendable
 
     var callCount: Int {
         lock.withLock { calls }
+    }
+
+    func isCalled(moreThan count: Int) async -> Bool {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while callCount <= count, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return callCount > count
     }
 
     func status(of _: URL) -> FolderAccessStatus {

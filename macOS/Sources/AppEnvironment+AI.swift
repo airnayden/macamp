@@ -29,7 +29,7 @@
 // mutable state for exactly that reason. So a provider, model or host change is a
 // change to the graph's SHAPE, and ``observeIntelligenceToggle(settings:)`` tracks
 // those keys alongside the master toggle so selecting one rebuilds in place. That is
-// what lets `IntelligencePreferencesPane` keep its no-`.onChange` contract: the
+// what lets `IntelligenceSettings` keep its no-`.onChange` contract: the
 // binding alone is the trigger.
 //
 // Selection, registration and credential plumbing live in
@@ -316,7 +316,7 @@ extension AppEnvironment {
             _ = settings.intelligenceEnabled
             // Connector routing is graph SHAPE, not state inside the graph, so it is
             // tracked here rather than pushed from the pane — which is what preserves
-            // `IntelligencePreferencesPane`'s no-`.onChange` contract.
+            // `IntelligenceSettings`'s no-`.onChange` contract.
             //
             // `selectedConnectorModels` is read WHOLE rather than through
             // `selectedModel(for:)`: the dictionary is the single stored property

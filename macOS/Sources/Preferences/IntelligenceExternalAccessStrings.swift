@@ -14,23 +14,10 @@ import Foundation
 extension PreferencesStrings {
     // MARK: Section
 
-    static let externalAccessSection = LocalizedStringResource(
-        "app.preferences.intelligence.external.section",
-        defaultValue: "External Access",
-        comment: "Heading of the section that lets other programs on this Mac read the library"
-    )
-
     static let externalAccessToggle = LocalizedStringResource(
         "app.preferences.intelligence.external.toggle",
         defaultValue: "Allow AI tools on this Mac to read your library",
         comment: "The switch that starts or stops the local server other programs connect to"
-    )
-
-    static let externalAccessCaption = LocalizedStringResource(
-        "app.preferences.intelligence.external.caption",
-        defaultValue:
-        "Off by default. When on, MacAMP answers questions from AI tools running on this Mac only.",
-        comment: "Caption under the external-access switch"
     )
 
     static let externalAccessReviewCaption = LocalizedStringResource(
@@ -38,12 +25,6 @@ extension PreferencesStrings {
         defaultValue:
         "A connected tool can suggest a playlist. Nothing is saved until you review and apply it here.",
         comment: "Caption stating that an externally proposed playlist still needs in-app review"
-    )
-
-    static let externalAccessNeedsIntelligence = LocalizedStringResource(
-        "app.preferences.intelligence.external.needsIntelligence",
-        defaultValue: "Turn Intelligence features on to allow external access.",
-        comment: "Caption explaining that the master Intelligence switch gates external access"
     )
 
     static let externalAccessPortLabel = LocalizedStringResource(
@@ -62,12 +43,6 @@ extension PreferencesStrings {
         "app.preferences.intelligence.external.address",
         defaultValue: "Address",
         comment: "Label for the read-only address an external tool should be pointed at"
-    )
-
-    static let externalAccessStatusLabel = LocalizedStringResource(
-        "app.preferences.intelligence.external.status",
-        defaultValue: "Status",
-        comment: "Label for the row reporting whether the local server is serving"
     )
 
     static let externalAccessStatusStopped = LocalizedStringResource(
@@ -121,7 +96,7 @@ extension PreferencesStrings {
 
     static let externalAccessConsentNamesItem = LocalizedStringResource(
         "app.preferences.intelligence.external.consent.payload.names",
-        defaultValue: "Track titles, artist names and album names from your library.",
+        defaultValue: "Song titles, artist names and album names from your library.",
         comment: "Payload item: the track metadata an external lookup can return"
     )
 
@@ -160,19 +135,19 @@ extension PreferencesStrings {
 
     static let externalAccessConsentReversible = LocalizedStringResource(
         "app.preferences.intelligence.external.consent.reversible",
-        defaultValue: "Turn this off in Preferences ▸ Intelligence at any time to close the connection.",
+        defaultValue: "Turn this off in Settings ▸ Assistant at any time to close the connection.",
         comment: "States how to stop allowing external access"
     )
 
     static let externalAccessConsentAccept = LocalizedStringResource(
         "app.preferences.intelligence.external.consent.accept",
-        defaultValue: "Allow External Access",
+        defaultValue: "Allow external access",
         comment: "Button accepting the external-access disclosure"
     )
 
     static let externalAccessConsentCancel = LocalizedStringResource(
         "app.preferences.intelligence.external.consent.cancel",
-        defaultValue: "Not Now",
+        defaultValue: "Not now",
         comment: "Button declining the external-access disclosure"
     )
 

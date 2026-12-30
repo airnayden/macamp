@@ -8,7 +8,7 @@
 ///
 /// `VizUniforms` below MUST stay byte-compatible with the Swift `VizUniforms`
 /// in `MetalRenderer.swift`. Buffer bindings: bars=0, waveform=1, particles=2,
-/// uniforms=3 (bound to both the vertex and fragment stages).
+/// uniforms=3 (bound to both the vertex and fragment stages), peaks=4.
 enum MetalShaders {
     static let source = """
     #include <metal_stdlib>
@@ -21,8 +21,10 @@ enum MetalShaders {
         uint barCount;
         uint waveCount;
         uint particleCount;
+        float scale;
         float4 accent;
         float4 background;
+        float4 accentLow;
     };
 
     struct VizParticle {

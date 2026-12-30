@@ -17,8 +17,16 @@ public extension SignalPathModel {
     ///
     /// ``SignalPathModel/unknownToken`` when nothing at all is known.
     var sourceFormat: String {
-        let parts = [codecToken, sourceSampleRateToken, sourceBitDepthToken, sourceBitrateToken]
-            .filter { $0 != Self.unknownToken }
+        joined([codecToken, sourceSampleRateToken, sourceBitDepthToken, sourceBitrateToken])
+    }
+
+    /// The codec and the sample rate alone, for where ``sourceFormat`` does not fit.
+    var shortSourceFormat: String {
+        joined([codecToken, sourceSampleRateToken])
+    }
+
+    private func joined(_ tokens: [String]) -> String {
+        let parts = tokens.filter { $0 != Self.unknownToken }
         return parts.isEmpty ? Self.unknownToken : parts.joined(separator: " · ")
     }
 
@@ -65,9 +73,7 @@ public extension SignalPathModel {
 
     /// The format the processing chain is wired at, e.g. `"44.1 kHz · 2 ch"`.
     var connectionFormat: String {
-        let parts = [connectionSampleRateToken, connectionChannelToken]
-            .filter { $0 != Self.unknownToken }
-        return parts.isEmpty ? Self.unknownToken : parts.joined(separator: " · ")
+        joined([connectionSampleRateToken, connectionChannelToken])
     }
 
     /// The sample rate the processing chain is wired at.

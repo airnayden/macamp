@@ -95,6 +95,14 @@ enum SongListStrings {
         comment: "Toast after songs were dropped on the play queue"
     )
 
+    static func addedToPlaylistToast(_ name: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.songs.toast.addedToPlaylist",
+            defaultValue: "Added to “\(name)”",
+            comment: "Toast shown after songs are added to a playlist; the value is its name"
+        )
+    }
+
     static func selected(_ count: Int) -> String {
         inflected(LocalizedStringResource(
             "app.songs.selected",

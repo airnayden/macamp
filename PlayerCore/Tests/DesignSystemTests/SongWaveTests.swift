@@ -86,29 +86,4 @@ struct SongWaveTests {
         #expect(spot.upperBound - spot.lowerBound <= 0.25 + 1e-9)
         #expect(spot.contains(0.505))
     }
-
-    // MARK: Knob
-
-    @Test("the pointer sweeps from the lower left to the lower right")
-    func knobAngles() {
-        #expect(HiFiKnobGeometry.angle(for: 0) == -135)
-        #expect(HiFiKnobGeometry.angle(for: 0.5) == 0)
-        #expect(HiFiKnobGeometry.angle(for: 1) == 135)
-        #expect(HiFiKnobGeometry.angle(for: 4) == 135)
-    }
-
-    @Test("only silence leaves the ring dark")
-    func knobMarks() {
-        #expect(HiFiKnobGeometry.litMarks(for: 0) == 0)
-        #expect(HiFiKnobGeometry.litMarks(for: 0.001) == 1)
-        #expect(HiFiKnobGeometry.litMarks(for: 1) == HiFiKnobGeometry.markCount)
-    }
-
-    @Test("up and right turn it up, down and left turn it down, and it stops at the ends")
-    func knobDrag() {
-        #expect(HiFiKnobGeometry.value(from: 0.5, translation: CGSize(width: 0, height: -40)) == 0.75)
-        #expect(HiFiKnobGeometry.value(from: 0.5, translation: CGSize(width: -40, height: 0)) == 0.25)
-        #expect(HiFiKnobGeometry.value(from: 0.5, translation: CGSize(width: 900, height: 0)) == 1)
-        #expect(HiFiKnobGeometry.value(from: 0.5, translation: CGSize(width: 0, height: 900)) == 0)
-    }
 }

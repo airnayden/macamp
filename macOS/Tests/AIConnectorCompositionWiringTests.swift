@@ -10,7 +10,7 @@
 //    the connector predicate and the local-only build makes zero network calls.
 //  * A SELECTION REBUILDS THE GRAPH. Provider, model and Ollama host are read inside
 //    `withObservationTracking`, so changing one rebuilds in place — which is what
-//    lets `IntelligencePreferencesPane` keep its no-`.onChange` contract.
+//    lets `IntelligenceSettings` keep its no-`.onChange` contract.
 //  * A REPLACED GRAPH STOPS TALKING. Its `ConnectorSession` is cancelled first, so
 //    the outgoing listener's route performs no further provider work.
 //

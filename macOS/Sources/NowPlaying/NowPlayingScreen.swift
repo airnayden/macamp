@@ -1,6 +1,7 @@
-// NowPlayingScreen — the full player: the cassette deck, Night drive and the karaoke stage.
+// NowPlayingScreen — the full player: the cassette deck, Night drive, the karaoke stage and
+// the visualizer.
 //
-// All three stand on the same city, which fills the window and moves with the music. The
+// All four stand on the same city, which fills the window and moves with the music. The
 // player bar stays where it is, in front of this, so everything it can do still works. It
 // is always night here: the glass, the lamps and the city are made for the dark, whatever
 // the rest of the app looks like.
@@ -30,7 +31,7 @@ struct NowPlayingScreen: View {
             }
             LyricsClock()
             face(mode)
-                .padding(.bottom, mode == .drive ? 0 : PlayerBarLayout.height)
+                .padding(.bottom, mode == .drive || !nav.nowPlayingShowsControls ? 0 : PlayerBarLayout.height)
             NowPlayingTopBar(onClose: onClose)
                 .opacity(nav.nowPlayingShowsControls ? 1 : 0)
                 .allowsHitTesting(nav.nowPlayingShowsControls)
@@ -53,11 +54,18 @@ struct NowPlayingScreen: View {
         .onAppear {
             hasFocus = true
             state.isBusy = { [weak nav] in
-                NowPlayingScreen.somethingIsOpen || nav?.showEQOverlay == true || nav?.showProfileOverlay == true
+                NowPlayingScreen.somethingIsOpen || nav?.showProfileOverlay == true
             }
+            state.turned()
+        }
+        .onChange(of: mode) { _, _ in state.turned() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { _ in
+            state.fillsDisplay = true
             state.stir()
         }
-        .onChange(of: mode) { _, _ in state.stir() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in
+            state.fillsDisplay = false
+        }
         .onChange(of: nav.nowPlayingShowsControls) { _, isShown in
             if !isShown { NSCursor.setHiddenUntilMouseMoves(true) }
         }
@@ -92,10 +100,13 @@ struct NowPlayingScreen: View {
             }
             .transition(.opacity)
         case .drive:
-            DriveLine(isRaised: nav.nowPlayingShowsControls)
+            DriveLine(controlsAreUp: nav.nowPlayingShowsControls, scene: nav.nowPlaying.timeOfNight.scene(hour: hour))
                 .transition(.opacity)
         case .karaoke:
             GeometryReader { proxy in KaraokeStage(size: proxy.size) }
+                .transition(.opacity)
+        case .visualizer:
+            VisualizerFace()
                 .transition(.opacity)
         }
     }
@@ -115,7 +126,7 @@ struct NowPlayingScreen: View {
 
     /// A menu or a popover: the bar it hangs on must not slide away under it. With
     /// VoiceOver the controls never go at all, since there is no pointer to bring them back.
-    private static var somethingIsOpen: Bool {
+    static var somethingIsOpen: Bool {
         RunLoop.main.currentMode == .eventTracking
             || NSWorkspace.shared.isVoiceOverEnabled
             || NSApp.windows.contains { $0.isVisible && ($0.parent != nil || $0.isSheet) }
@@ -124,9 +135,14 @@ struct NowPlayingScreen: View {
 
 extension NavigationModel {
     /// Whether the full player's controls and the player bar are there. Only Night drive
-    /// ever puts them away.
+    /// ever puts them away, and the visualizer where it fills the display.
     var nowPlayingShowsControls: Bool {
-        !showNowPlayingOverlay || nowPlaying.mode != .drive || nowPlaying.isAwake
+        guard showNowPlayingOverlay, !nowPlaying.isAwake else { return true }
+        return switch nowPlaying.mode {
+        case .drive: false
+        case .visualizer: !nowPlaying.fillsDisplay
+        case .cassette, .karaoke: true
+        }
     }
 }
 
@@ -166,6 +182,12 @@ private struct NightStage: View {
                 .opacity(mode == .karaoke ? 1 : 0)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: mode)
             }
+            // The picture steps back behind the lights of the visualizer.
+            .overlay {
+                ground
+                    .opacity(mode == .visualizer ? 0.42 : 0)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: mode)
+            }
             .overlay {
                 LinearGradient(
                     stops: [
@@ -182,12 +204,17 @@ private struct NightStage: View {
 }
 
 /// The one line of Night drive: what is being sung, at the foot of the window.
+///
+/// The player bar comes up where the line stands, and above the bar is the MacAMP name. So the
+/// line makes room until the controls are gone again. With VoiceOver they never go, and it stays.
 private struct DriveLine: View {
-    let isRaised: Bool
+    let controlsAreUp: Bool
+    let scene: NightScene
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.designTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
 
     var body: some View {
         let ground = tokens.hifi.stage.dark.color
@@ -220,8 +247,48 @@ private struct DriveLine: View {
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: environment.lyrics.activeLineIndex)
         .padding(.horizontal, NowPlayingLayout.edge)
-        .padding(.bottom, isRaised ? PlayerBarLayout.height + 12 : 26)
+        .padding(.bottom, controlsAreUp && hasVoiceOver ? PlayerBarLayout.height + 12 : 26)
+        .opacity(controlsAreUp && !hasVoiceOver ? 0 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsAreUp)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            MottoShade(scene: scene)
+                .opacity(isSung ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: isSung)
+        }
         .allowsHitTesting(false)
+    }
+
+    /// Whether the song has timed words at all. Between two of them the motto stays away.
+    private var isSung: Bool {
+        environment.lyrics.lyrics?.isSynced == true
+    }
+}
+
+/// The picture has a motto of its own where the words of the song stand. It gives way to them.
+private struct MottoShade: View {
+    let scene: NightScene
+
+    /// Fades out to the sides and downwards. At the top it ends quickly: the name stands there.
+    private static let sides: [Gradient.Stop] = [
+        .init(color: .clear, location: 0), .init(color: .black, location: 0.17),
+        .init(color: .black, location: 0.83), .init(color: .clear, location: 1),
+    ]
+    private static let height: [Gradient.Stop] = [
+        .init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+        .init(color: .black, location: 0.6), .init(color: .clear, location: 1),
+    ]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let picture = StageGeometry.frame(in: proxy.size)
+            let scale = picture.width / NightPicture.size.width
+            let motto = NightPicture.motto
+            LinearGradient(colors: scene.water.map(\.color), startPoint: .top, endPoint: .bottom)
+                .mask(LinearGradient(stops: Self.sides, startPoint: .leading, endPoint: .trailing))
+                .mask(LinearGradient(stops: Self.height, startPoint: .top, endPoint: .bottom))
+                .frame(width: motto.width * scale, height: motto.height * scale)
+                .position(x: picture.minX + motto.midX * scale, y: picture.minY + motto.midY * scale)
+        }
     }
 }

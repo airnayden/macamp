@@ -3,7 +3,7 @@
 // These lock the scan-on-add and reconcile-on-remove contract that the three
 // fixed import links drive end to end:
 //
-//   * Link A — PreferencesView builds `LibraryAccessController` with a real
+//   * Link A — the Settings screen builds `LibraryAccessController` with a real
 //     `onRootsChanged` that calls `LibraryWatchService.updateRoots(_:)`.
 //   * Link B — `AppEnvironment.live()` constructs & retains the one
 //     `LibraryWatchService` (scanner + `AvailabilityReconciler` + roots store).

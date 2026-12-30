@@ -112,7 +112,7 @@ enum StatsStrings {
         LocalizedStringResource(
             "app.stats.caption.rawHorizon",
             defaultValue: """
-            Per-track and time-of-day detail covers plays since \(month); \
+            Per-song and time-of-day detail covers plays since \(month); \
             artist and genre totals are all-time.
             """,
             comment: "Explains that some all-time figures only reach back to the month detailed history begins"

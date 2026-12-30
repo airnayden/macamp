@@ -28,21 +28,21 @@ struct ReplayGainWriteSheet: View {
     @State private var isWriting = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.medium) {
-            Text(ReplayGainTagStrings.sheetTitle)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            summary
-            skipLines
-            Text(ReplayGainTagStrings.unmeasuredNote)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-                .fixedSize(horizontal: false, vertical: true)
-            actions
+        MetalSheet(title: ReplayGainTagStrings.sheetTitle, width: 440, identifier: "loudness.writeTagsSheet") {
+            VStack(alignment: .leading, spacing: 12) {
+                summary
+                skipLines
+                SettingDetail(ReplayGainTagStrings.unmeasuredNote)
+            }
+        } keys: {
+            MetalButton(ReplayGainTagStrings.cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("loudness.writeTagsCancel")
+            MetalButton(ReplayGainTagStrings.confirm, isMain: true, action: write)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!plan.canConfirm || isWriting)
+                .accessibilityIdentifier("loudness.writeTagsConfirm")
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 420)
-        .accessibilityIdentifier("loudness.writeTagsSheet")
     }
 }
 
@@ -53,8 +53,8 @@ private extension ReplayGainWriteSheet {
         Text(plan.canConfirm
             ? ReplayGainTagStrings.fileCount(plan.eligibleCount)
             : ReplayGainTagStrings.nothingEligible)
-            .font(tokens.typography.body.font)
-            .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(tokens.hifi.text.resolve(scheme))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("loudness.writeTagsSummary")
     }
@@ -62,12 +62,9 @@ private extension ReplayGainWriteSheet {
     @ViewBuilder
     var skipLines: some View {
         if !plan.skipped.isEmpty {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
+            VStack(alignment: .leading, spacing: 7) {
                 ForEach(plan.skipped, id: \.reason) { skip in
-                    Text(Self.message(for: skip))
-                        .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                        .fixedSize(horizontal: false, vertical: true)
+                    HiFiNotice(text: Text(Self.message(for: skip)))
                 }
             }
             .accessibilityIdentifier("loudness.writeTagsSkipped")
@@ -85,22 +82,6 @@ private extension ReplayGainWriteSheet {
             ReplayGainTagStrings.skipMP4Family(skip.count)
         case .formatNotVerified:
             ReplayGainTagStrings.skipUnverified(skip.count)
-        }
-    }
-
-    var actions: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Spacer()
-            Button(role: .cancel) { dismiss() } label: {
-                Text(ReplayGainTagStrings.cancel)
-            }
-            .pointingHandCursor()
-            .accessibilityIdentifier("loudness.writeTagsCancel")
-            Button(action: write) { Text(ReplayGainTagStrings.confirm) }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!plan.canConfirm || isWriting)
-                .pointingHandCursor()
-                .accessibilityIdentifier("loudness.writeTagsConfirm")
         }
     }
 }

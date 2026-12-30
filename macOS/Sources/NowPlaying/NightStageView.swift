@@ -3,7 +3,8 @@
 // The city's towers are an equalizer, the sun, the bolt and the hotel sign follow the
 // bass, and the car's tail lights the beat (see `StageLights`). Every light is a layer
 // whose picture was painted beforehand (see `NightPicture`), so a frame of music changes a
-// few opacities and nothing is drawn. With reduced motion the lights stay on, evenly.
+// few opacities and nothing is drawn. With reduced motion, or when Settings say so, the lights
+// stay on, evenly.
 //
 // It is also what notices that somebody moved the pointer: it lies under everything and
 // covers the whole window, so nothing on top can hide the pointer from it.
@@ -21,6 +22,7 @@ struct NightStageView: NSViewRepresentable {
     let onPointer: (NightStagePointer) -> Void
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
     @Environment(\.coverGlow) private var glow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -33,7 +35,7 @@ struct NightStageView: NSViewRepresentable {
 
     func updateNSView(_ view: NightStageNSView, context _: Context) {
         view.onPointer = onPointer
-        view.moves = !reduceMotion
+        view.moves = settings.lightsFollowMusic && !reduceMotion
         view.isListening = environment.player.isPlaying
         view.setInset(inset, animated: !reduceMotion)
         view.show(scene, glow: glow)

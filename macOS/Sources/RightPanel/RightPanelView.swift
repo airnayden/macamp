@@ -1,5 +1,6 @@
 // RightPanelView — the panel on the right of the window: the words of the playing song or
-// everything about it, what comes next, and on the album screens the picked album.
+// everything about it, what comes next, and on the album screens the picked album. While a
+// suggestion is being looked at, all of it is that suggestion.
 import DesignSystem
 import SwiftUI
 
@@ -8,6 +9,16 @@ struct RightPanelView: View {
     @Environment(\.windowTier) private var tier
 
     var body: some View {
+        if let proposal = nav.pendingProposal {
+            ProposalPanel(proposal: proposal)
+                .id(proposal.id)
+                .frame(width: WindowPanes.panelWidth)
+        } else {
+            tabbed
+        }
+    }
+
+    private var tabbed: some View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 header

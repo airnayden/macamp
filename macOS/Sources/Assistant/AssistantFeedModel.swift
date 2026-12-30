@@ -16,6 +16,14 @@ import Foundation
 import Observation
 import Services
 
+struct AssistantFeedSources: Equatable {
+    let profileId: Int64
+    let hasAssistant: Bool
+    /// The mixes are playlists too, and MacAMP may still be making them.
+    let playlistsRevision: Int
+    let checksLibrary: Bool
+}
+
 @MainActor
 @Observable
 final class AssistantFeedModel {
@@ -31,6 +39,8 @@ final class AssistantFeedModel {
     /// or the pass failed). `0` is a real answer — "your library looks tidy" — and
     /// must stay distinguishable from "not measured".
     private(set) var hygieneFindingCount: Int?
+    /// The same findings by kind; a kind without any is missing.
+    private(set) var hygieneKinds: [HygieneDetailModel.SectionKind: Int] = [:]
 
     private(set) var isLoading = false
 
@@ -38,41 +48,53 @@ final class AssistantFeedModel {
         autoMixes.isEmpty && rediscovery.isEmpty && hygieneFindingCount == nil
     }
 
+    /// Reads everything again.
+    ///
+    /// Whoever cancels a reading has started another one, which may well finish first. A
+    /// cancelled reading therefore changes nothing: it has found nothing only because it was
+    /// stopped, and would put that in the place of what the other one found.
+    ///
+    /// - Returns: whether a mix was made or filled anew, which changes the playlists.
+    @discardableResult
     func load(
         profileId: Int64,
         generated: (any GeneratedPlaylistProviding)?,
         hygiene: (any LibraryHygieneProviding)?
-    ) async {
+    ) async -> Bool {
         isLoading = true
-        defer { isLoading = false }
-        await loadGeneratedPlaylists(profileId: profileId, generated: generated)
+        let madeMixes = await loadGeneratedPlaylists(profileId: profileId, generated: generated)
         await loadHygieneCount(profileId: profileId, hygiene: hygiene)
+        if !Task.isCancelled { isLoading = false }
+        return madeMixes
     }
 }
 
 // MARK: - Sources
 
 private extension AssistantFeedModel {
-    func loadGeneratedPlaylists(profileId: Int64, generated: (any GeneratedPlaylistProviding)?) async {
+    func loadGeneratedPlaylists(profileId: Int64, generated: (any GeneratedPlaylistProviding)?) async -> Bool {
         guard let generated else {
             assign(autoMixes: [], rediscovery: [])
-            return
+            return false
         }
-        _ = try? await generated.refreshIfStale(profileId: profileId)
+        let made = await (try? generated.refreshIfStale(profileId: profileId)) ?? []
         let summaries = await (try? generated.generatedPlaylists(profileId: profileId)) ?? []
+        guard !Task.isCancelled else { return !made.isEmpty }
         assign(
             autoMixes: summaries.filter { $0.kind != .rediscovery },
             rediscovery: summaries.filter { $0.kind == .rediscovery }
         )
+        return !made.isEmpty
     }
 
     func loadHygieneCount(profileId: Int64, hygiene: (any LibraryHygieneProviding)?) async {
         guard let hygiene else {
-            set(hygieneFindingCount: nil)
+            set(findings: nil)
             return
         }
         let findings = try? await hygiene.findings(profileId: profileId, limit: Self.hygieneLimit)
-        set(hygieneFindingCount: findings?.count)
+        guard !Task.isCancelled else { return }
+        set(findings: findings)
     }
 
     /// Observation notifies on a same-value write, so every mirror is equality-guarded
@@ -86,7 +108,9 @@ private extension AssistantFeedModel {
         if rediscovery != newRediscovery { rediscovery = newRediscovery }
     }
 
-    func set(hygieneFindingCount newCount: Int?) {
-        if hygieneFindingCount != newCount { hygieneFindingCount = newCount }
+    func set(findings: [HygieneFinding]?) {
+        if hygieneFindingCount != findings?.count { hygieneFindingCount = findings?.count }
+        let kinds = HygieneDetailModel.SectionKind.counts(of: findings ?? [])
+        if hygieneKinds != kinds { hygieneKinds = kinds }
     }
 }

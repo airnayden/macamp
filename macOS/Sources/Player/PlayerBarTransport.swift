@@ -1,4 +1,5 @@
-// PlayerBarTransport — previous, play / pause, next.
+// PlayerBarTransport — previous, play / pause, next. In the player bar and in the little
+// player in the menu bar.
 //
 // Stateless: it reads and drives `environment.player` only, so it re-renders when
 // playback starts or stops and never on the 0.5 s progress ticker. Shuffle, repeat and
@@ -7,7 +8,8 @@ import DesignSystem
 import SwiftUI
 
 struct PlayerBarTransport: View {
-    let layout: PlayerBarLayout
+    let skipKeyWidth: CGFloat
+    let playKeyWidth: CGFloat
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(PlayIntent.self) private var playIntent
@@ -44,7 +46,7 @@ struct PlayerBarTransport: View {
         }
         .buttonStyle(HiFiKeyStyle(
             tone: .live,
-            width: layout.playKeyWidth,
+            width: playKeyWidth,
             height: PlayerBarLayout.transportKeyHeight
         ))
         .pointingHandCursor()
@@ -62,7 +64,7 @@ struct PlayerBarTransport: View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 15, weight: .semibold))
         }
-        .buttonStyle(HiFiKeyStyle(width: layout.skipKeyWidth, height: PlayerBarLayout.transportKeyHeight))
+        .buttonStyle(HiFiKeyStyle(width: skipKeyWidth, height: PlayerBarLayout.transportKeyHeight))
         .pointingHandCursor()
         .help(Text(help))
         .accessibilityLabel(Text(label))

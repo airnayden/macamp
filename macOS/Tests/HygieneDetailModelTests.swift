@@ -162,7 +162,7 @@ struct HygieneDetailModelTests {
         #expect(!model.hasPendingReview)
     }
 
-    /// The sheet has no other way to learn that a proposal was applied: the preview
+    /// The screen has no other way to learn that a proposal was applied: the panel
     /// reports nothing back, and `apply` is the only thing that removes a proposal
     /// from the store.
     @Test("consumeDidApply reports true only after a filed proposal has left the store")
@@ -181,9 +181,40 @@ struct HygieneDetailModelTests {
         #expect(!model.consumeDidApply(from: store))
     }
 
+    @Test("ending a review takes back what was not decided, and reports what was")
+    func settleTakesBackTheUndecided() {
+        let model = HygieneDetailModel()
+        let store = ProposalStore()
+        let decided = HygieneFixtures.organize(playlistId: 7, proposedTrackIds: [1])
+        let undecided = HygieneFixtures.organize(playlistId: 8, proposedTrackIds: [2])
+        let elsewhere = HygieneFixtures.organize(playlistId: 9, proposedTrackIds: [3])
+        store.add(elsewhere)
+
+        model.enqueue([decided, undecided], into: store)
+        #expect(model.isReviewing(decided.id))
+        #expect(!model.isReviewing(elsewhere.id))
+        #expect(!model.isReviewing(nil))
+        store.remove(decided)
+
+        #expect(model.settle(in: store))
+        #expect(store.proposals.map(\.id) == [elsewhere.id]) // the chat's own are left alone
+        #expect(!model.hasPendingReview)
+        #expect(!model.settle(in: store))
+    }
+
+    @Test("a review closed without a decision leaves the findings as they are")
+    func settleWithoutADecisionIsNoNews() {
+        let model = HygieneDetailModel()
+        let store = ProposalStore()
+        model.enqueue([HygieneFixtures.organize(playlistId: 7, proposedTrackIds: [1])], into: store)
+
+        #expect(!model.settle(in: store))
+        #expect(store.proposals.isEmpty)
+    }
+
     // MARK: Loading
 
-    @Test("a switched-off bundle loads to an empty sheet rather than an error")
+    @Test("a switched-off bundle loads to an empty screen rather than an error")
     func nilProviderLoadsEmpty() async {
         let model = HygieneDetailModel()
 
@@ -194,7 +225,7 @@ struct HygieneDetailModelTests {
         #expect(!model.isLoading)
     }
 
-    @Test("a failing pass loads to an empty sheet rather than an error")
+    @Test("a failing pass loads to an empty screen rather than an error")
     func failingPassLoadsEmpty() async {
         let model = HygieneDetailModel()
 

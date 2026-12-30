@@ -56,6 +56,7 @@ public extension AppEnvironment {
         environment.connectDownloads(settings: settings)
         environment.connectFolderSort(settings: settings)
         environment.connectOnlineCovers(settings: settings)
+        environment.connectNewSongs(settings: settings)
         environment.connectOutputRouting(settings: settings)
         environment.connectCrossfeed()
         return environment

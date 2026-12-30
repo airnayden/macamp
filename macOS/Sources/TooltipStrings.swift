@@ -19,12 +19,12 @@ extension MacAMPStrings {
     )
     static let helpNext = LocalizedStringResource(
         "app.tooltip.next",
-        defaultValue: "Next Track",
+        defaultValue: "Next song",
         comment: "Hover tooltip for the skip-forward button in the transport bar"
     )
     static let helpPrevious = LocalizedStringResource(
         "app.tooltip.previous",
-        defaultValue: "Previous Track",
+        defaultValue: "Previous song",
         comment: "Hover tooltip for the skip-back button in the transport bar"
     )
     static let helpShuffle = LocalizedStringResource(
@@ -44,42 +44,32 @@ extension MacAMPStrings {
     )
     static let helpRightPanel = LocalizedStringResource(
         "app.tooltip.rightPanel",
-        defaultValue: "Toggle Right Panel",
+        defaultValue: "Toggle right panel",
         comment: "Hover tooltip for the toolbar button that shows or hides the right panel"
     )
     static let helpToggleSidebar = LocalizedStringResource(
         "app.tooltip.toggleSidebar",
-        defaultValue: "Toggle Sidebar",
+        defaultValue: "Toggle sidebar",
         comment: "Hover tooltip for the toolbar button that shows or hides the left sidebar"
     )
     static let helpNewPlaylist = LocalizedStringResource(
         "app.tooltip.newPlaylist",
-        defaultValue: "New Playlist",
+        defaultValue: "New playlist",
         comment: "Hover tooltip for the toolbar button that creates a new playlist"
     )
     static let helpExportPlaylist = LocalizedStringResource(
         "app.tooltip.exportPlaylist",
-        defaultValue: "Export Playlist",
+        defaultValue: "Export playlist",
         comment: "Hover tooltip for the toolbar button that exports the current playlist"
-    )
-    static let cancelButton = LocalizedStringResource(
-        "app.action.cancel",
-        defaultValue: "Cancel",
-        comment: "Cancel button label in dialogs"
-    )
-    static let createButton = LocalizedStringResource(
-        "app.action.create",
-        defaultValue: "Create",
-        comment: "Create button label in the new playlist dialog"
     )
     static let helpExportPlaylistFile = LocalizedStringResource(
         "app.tooltip.exportPlaylistFile",
-        defaultValue: "Export Playlist",
+        defaultValue: "Export playlist",
         comment: "Hover tooltip for the toolbar button that exports the current playlist"
     )
     static let helpClearSearch = LocalizedStringResource(
         "app.tooltip.clearSearch",
-        defaultValue: "Clear Search",
+        defaultValue: "Clear search",
         comment: "Hover tooltip for the button that clears the search or filter text field"
     )
     static let helpBack = LocalizedStringResource(
@@ -102,7 +92,7 @@ extension MacAMPStrings {
     static func menuDeleteTracks(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.menu.deleteTracks",
-            defaultValue: "Remove ^[\(count) track](inflect: true) from library?",
+            defaultValue: "Remove ^[\(count) song](inflect: true) from library?",
             comment: "Context menu item to delete selected tracks"
         )
     }
@@ -110,7 +100,7 @@ extension MacAMPStrings {
     static func tracksDeletedToast(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.toast.tracksDeleted",
-            defaultValue: "Removed ^[\(count) track](inflect: true)",
+            defaultValue: "Removed ^[\(count) song](inflect: true)",
             comment: "Toast shown after tracks are deleted from the library"
         )
     }

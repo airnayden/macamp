@@ -38,6 +38,29 @@ enum LibraryGridStrings {
         defaultValue: "Add a folder of music and its albums show up here.",
         comment: "Shown on the Albums screen when the library has no albums, above an Add Folder button"
     )
+    static let albumsUnnamed = LocalizedStringResource(
+        "app.library.albums.unnamed",
+        defaultValue: """
+        None of your songs says which album it is from. MacAMP can look that up at MusicBrainz and write it into \
+        the songs.
+        """,
+        comment: "Shown on the Albums screen when there are songs but no albums, above the button that looks them up"
+    )
+    static let lookUpAlbums = LocalizedStringResource(
+        "app.library.albums.lookUp",
+        defaultValue: "Look up the albums",
+        comment: "Button on the empty Albums screen: asks MusicBrainz which albums the songs are from"
+    )
+    static let lookingUpAlbums = LocalizedStringResource(
+        "app.library.albums.lookingUp",
+        defaultValue: "Looking up the albums…",
+        comment: "On the empty Albums screen while MusicBrainz is asked about the songs"
+    )
+    static let albumsNotFound = LocalizedStringResource(
+        "app.library.albums.notFound",
+        defaultValue: "No album was found for these songs. You can name it yourself: right-click a song, Edit Tags.",
+        comment: "On the empty Albums screen after looking them up. 'Edit Tags' is the item of a song's context menu"
+    )
     static let artistsEmptyMessage = LocalizedStringResource(
         "app.library.artists.emptyMessage",
         defaultValue: "Add a folder of music and its artists show up here.",
@@ -63,7 +86,7 @@ enum LibraryGridStrings {
     static func trackCount(_ count: Int) -> String {
         resolvedInflection(LocalizedStringResource(
             "app.library.album.trackCount",
-            defaultValue: "^[\(count) track](inflect: true)",
+            defaultValue: "^[\(count) song](inflect: true)",
             comment: "Number of tracks on an album, e.g. '12 tracks'"
         ))
     }

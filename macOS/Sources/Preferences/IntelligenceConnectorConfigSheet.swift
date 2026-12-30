@@ -38,20 +38,17 @@ import AIConnectorKit
 import DesignSystem
 import SwiftUI
 
-/// The modal that configures one connector, committing on Save and on nothing else.
+/// Where a provider's address or key is typed, checked and saved.
 struct IntelligenceConnectorConfigSheet: View {
-    /// Run after a commit so the pane re-probes with the credential just saved —
+    /// Run after a commit so the page re-probes with the credential just saved —
     /// the Keychain is read at call time, so no relaunch and no rebuild is needed.
     let onCommit: @MainActor () async -> Void
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
 
     @State private var model: IntelligenceConnectorConfigModel
     @State private var isCommitting = false
     @State private var consenting: IntelligenceConsentDisclosure?
-    @FocusState private var fieldFocused: Bool
 
     /// `@MainActor` because ``IntelligenceConnectorConfigModel`` is: SwiftUI forms
     /// this view inside `body`, and a non-`@Sendable` closure there carries the
@@ -67,76 +64,60 @@ struct IntelligenceConnectorConfigSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.large) {
-            header
-            credentialField
-            checkRow
-            actions
+        MetalSheet(
+            title: Text(verbatim: configuration.displayName),
+            message: Text(PreferencesStrings.connectorConfigSubtitle),
+            width: 460,
+            identifier: identifier("sheet")
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                switch configuration.credential {
+                case .host: hostFields
+                case .apiKey: keyField
+                }
+                checkRow
+            }
+        } keys: {
+            removeButton
+            Spacer(minLength: 0)
+            MetalButton(PreferencesStrings.connectorConfigCancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier(identifier("cancelButton"))
+            saveButton
         }
-        .padding(tokens.spacing.large)
-        .frame(width: 460)
-        .background(tokens.colors.canvas.resolve(scheme))
-        .task {
-            await model.prepare()
-            fieldFocused = true
-        }
+        .disabled(isCommitting)
+        .task { await model.prepare() }
         .sheet(item: $consenting, content: consentSheet)
     }
-}
 
-// MARK: - Header
-
-private extension IntelligenceConnectorConfigSheet {
-    var configuration: IntelligenceConnectorConfiguration {
+    private var configuration: IntelligenceConnectorConfiguration {
         model.configuration
     }
 
-    /// `intelligence.connectorConfig.<id>.<element>` — the identifier shape todo 15
-    /// publishes, built from the connector id so two providers never collide.
-    func identifier(_ element: String) -> String {
+    /// Built from the connector id so two providers never collide.
+    private func identifier(_ element: String) -> String {
         "intelligence.connectorConfig.\(configuration.id).\(element)"
-    }
-
-    var header: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-            Text(verbatim: configuration.displayName)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .accessibilityIdentifier(identifier("sheet"))
-            PreferenceCaption(text: PreferencesStrings.connectorConfigSubtitle)
-        }
     }
 }
 
-// MARK: - Credential field
+// MARK: - Fields
 
 private extension IntelligenceConnectorConfigSheet {
-    @ViewBuilder
-    var credentialField: some View {
-        switch configuration.credential {
-        case .host: hostField
-        case .apiKey: keyField
-        }
-    }
-
     /// The placeholder is the connector's OWN default address — data, not copy, so
     /// it is verbatim and always matches what an empty field actually resolves to.
-    var hostField: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-            TextField(
+    @ViewBuilder
+    var hostFields: some View {
+        NamedField(name: PreferencesStrings.connectorConfigHostLabel) {
+            GlassField(
+                name: Text(PreferencesStrings.connectorConfigHostLabel),
                 text: $model.draft,
-                prompt: Text(verbatim: OllamaConnector.defaultHost.absoluteString)
-            ) {
-                Text(PreferencesStrings.connectorConfigHostLabel)
-            }
-            .textFieldStyle(.roundedBorder)
-            .focused($fieldFocused)
-            .accessibilityIdentifier(identifier("hostField"))
-            PreferenceCaption(text: PreferencesStrings.connectorConfigHostCaption)
-            if model.supportsOptionalAPIKey {
-                optionalKeyField
-            }
+                prompt: Text(verbatim: OllamaConnector.defaultHost.absoluteString),
+                isFirst: true,
+                identifier: identifier("hostField")
+            )
+            SettingDetail(PreferencesStrings.connectorConfigHostCaption)
         }
+        if model.supportsOptionalAPIKey { optionalKeyField }
     }
 
     /// The OPTIONAL bearer beneath the address.
@@ -145,81 +126,64 @@ private extension IntelligenceConnectorConfigSheet {
     /// `SecureField`, and here an empty field additionally means "leave whatever is
     /// saved alone" rather than "clear it". Removing a key is the Remove button.
     var optionalKeyField: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-            SecureField(
+        NamedField(name: PreferencesStrings.connectorConfigOptionalKeyLabel) {
+            GlassField(
+                name: Text(PreferencesStrings.connectorConfigOptionalKeyLabel),
                 text: $model.secretDraft,
-                prompt: Text(PreferencesStrings.connectorConfigOptionalKeyPrompt)
-            ) {
-                Text(PreferencesStrings.connectorConfigOptionalKeyLabel)
-            }
-            .textFieldStyle(.roundedBorder)
-            .accessibilityIdentifier(identifier("optionalKeyField"))
-            if model.hasStoredSecret {
-                PreferenceCaption(text: PreferencesStrings.connectorConfigKeyStored)
-            }
-            PreferenceCaption(text: PreferencesStrings.connectorConfigOptionalKeyCaption)
+                prompt: Text(PreferencesStrings.connectorConfigOptionalKeyPrompt),
+                isSecret: true,
+                identifier: identifier("optionalKeyField")
+            )
+            if model.hasStoredSecret { SettingDetail(PreferencesStrings.connectorConfigKeyStored) }
+            SettingDetail(PreferencesStrings.connectorConfigOptionalKeyCaption)
         }
-        .padding(.top, tokens.spacing.xSmall)
     }
 
     /// Empty on appear, ALWAYS: the stored key is never read back into a
     /// `SecureField`. The caption is what tells the listener one is already saved.
     var keyField: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
-            SecureField(
+        NamedField(name: PreferencesStrings.connectorConfigKeyLabel) {
+            GlassField(
+                name: Text(PreferencesStrings.connectorConfigKeyLabel),
                 text: $model.draft,
-                prompt: Text(PreferencesStrings.connectorConfigKeyPrompt)
-            ) {
-                Text(PreferencesStrings.connectorConfigKeyLabel)
-            }
-            .textFieldStyle(.roundedBorder)
-            .focused($fieldFocused)
-            .accessibilityIdentifier(identifier("keyField"))
-            if model.hasStoredSecret {
-                PreferenceCaption(text: PreferencesStrings.connectorConfigKeyStored)
-            }
-            PreferenceCaption(text: PreferencesStrings.connectorConfigKeyCaption)
+                prompt: Text(PreferencesStrings.connectorConfigKeyPrompt),
+                isSecret: true,
+                isFirst: true,
+                identifier: identifier("keyField")
+            )
+            if model.hasStoredSecret { SettingDetail(PreferencesStrings.connectorConfigKeyStored) }
+            SettingDetail(PreferencesStrings.connectorConfigKeyCaption)
         }
     }
 }
 
-// MARK: - Check
+// MARK: - Checking
 
 private extension IntelligenceConnectorConfigSheet {
-    var checkRow: some View {
-        LabeledContent {
-            HStack(alignment: .firstTextBaseline, spacing: tokens.spacing.xSmall) {
-                if model.validation == .checking {
-                    ProgressView().controlSize(.small).accessibilityHidden(true)
-                }
-                Text(checkMessage)
-                    .font(tokens.typography.callout.font)
-                    .foregroundStyle(checkTint)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(identifier("status"))
-                Spacer(minLength: tokens.spacing.xSmall)
-                checkButton
-            }
-        } label: {
-            Text(PreferencesStrings.connectorConfigCheckLabel)
-        }
-    }
-
-    var checkButton: some View {
-        Button {
-            Task { await model.validate() }
-        } label: {
-            Text(isHostCredential ? PreferencesStrings.connectorConfigTest : PreferencesStrings.connectorConfigValidate)
-        }
-        .disabled(model.validation == .checking || !model.canSave)
-        .help(isHostCredential ? PreferencesStrings.connectorConfigTestHelp : PreferencesStrings
-            .connectorConfigValidateHelp)
-        .pointingHandCursor()
-        .accessibilityIdentifier(identifier(isHostCredential ? "testButton" : "validateButton"))
-    }
-
     var isHostCredential: Bool {
         configuration.credential == .host
+    }
+
+    var checkRow: some View {
+        BesideOrBelow {
+            ConnectorStatusLine(
+                text: checkMessage,
+                state: checkState,
+                identifier: identifier("status")
+            )
+            MetalButton(
+                isHostCredential ? PreferencesStrings.connectorConfigTest : PreferencesStrings.connectorConfigValidate
+            ) {
+                Task { await model.validate() }
+            }
+            .disabled(model.validation == .checking || !model.canSave)
+            .help(Text(
+                isHostCredential
+                    ? PreferencesStrings.connectorConfigTestHelp
+                    : PreferencesStrings.connectorConfigValidateHelp
+            ))
+            .accessibilityIdentifier(identifier(isHostCredential ? "testButton" : "validateButton"))
+        }
     }
 
     var checkMessage: LocalizedStringResource {
@@ -230,65 +194,43 @@ private extension IntelligenceConnectorConfigSheet {
         }
     }
 
-    var checkTint: Color {
-        guard case let .finished(status) = model.validation, status.isReady else {
-            return tokens.colors.textSecondary.resolve(scheme)
+    var checkState: ConnectorStatusLine.State {
+        switch model.validation {
+        case .idle: .unknown
+        case .checking: .checking
+        case let .finished(status): status.isReady ? .ready : .failed
         }
-        return tokens.colors.success.resolve(scheme)
     }
 }
 
-// MARK: - Actions
+// MARK: - Saving
 
 private extension IntelligenceConnectorConfigSheet {
-    var actions: some View {
-        HStack(spacing: tokens.spacing.small) {
-            removeButton
-            Spacer()
-            cancelButton
-            saveButton
-        }
-        .disabled(isCommitting)
-    }
-
     var removeButton: some View {
-        Button(role: .destructive) {
+        MetalButton(PreferencesStrings.connectorConfigRemove) {
             commit { await model.remove() }
-        } label: {
-            Text(PreferencesStrings.connectorConfigRemove)
         }
         .disabled(!model.canRemove)
-        .help(isHostCredential
-            ? PreferencesStrings.connectorConfigRemoveHostHelp
-            : PreferencesStrings.connectorConfigRemoveKeyHelp)
-        .pointingHandCursor()
+        .help(Text(
+            isHostCredential
+                ? PreferencesStrings.connectorConfigRemoveHostHelp
+                : PreferencesStrings.connectorConfigRemoveKeyHelp
+        ))
         .accessibilityIdentifier(identifier("removeButton"))
-    }
-
-    var cancelButton: some View {
-        Button(role: .cancel) { dismiss() } label: {
-            Text(PreferencesStrings.connectorConfigCancel)
-        }
-        .keyboardShortcut(.cancelAction)
-        .pointingHandCursor()
-        .accessibilityIdentifier(identifier("cancelButton"))
     }
 
     /// Save either commits or asks first — it never does both, and it never
     /// commits behind the disclosure.
     var saveButton: some View {
-        Button {
+        MetalButton(PreferencesStrings.connectorConfigSave, isMain: true) {
             if model.requiresConsent {
                 consenting = model.disclosure
             } else {
                 commit { await model.save() }
             }
-        } label: {
-            Text(PreferencesStrings.connectorConfigSave)
         }
         .keyboardShortcut(.defaultAction)
         .disabled(!model.canSave)
-        .pointingHandCursor()
         .accessibilityIdentifier(identifier("saveButton"))
     }
 
@@ -305,8 +247,8 @@ private extension IntelligenceConnectorConfigSheet {
         }
     }
 
-    /// Runs one commit, refreshes the pane, then closes. `isCommitting` disables
-    /// the footer meanwhile so a second tap cannot start a competing write.
+    /// Runs one commit, refreshes the page, then closes. `isCommitting` disables
+    /// the keys meanwhile so a second click cannot start a competing write.
     func commit(_ work: @escaping @MainActor () async -> Void) {
         guard !isCommitting else { return }
         isCommitting = true
@@ -315,6 +257,46 @@ private extension IntelligenceConnectorConfigSheet {
             await onCommit()
             isCommitting = false
             dismiss()
+        }
+    }
+}
+
+// MARK: - Status
+
+/// Whether a provider answers: a lamp and the reason.
+struct ConnectorStatusLine: View {
+    enum State { case unknown, checking, ready, failed }
+
+    let text: LocalizedStringResource
+    let state: State
+    let identifier: String
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            lamp
+            Text(text)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle((state == .failed ? tokens.hifi.text : tokens.hifi.textSoft).resolve(scheme))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
+    @ViewBuilder
+    private var lamp: some View {
+        switch state {
+        case .checking:
+            ProgressView().controlSize(.mini).accessibilityHidden(true)
+        case .failed:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                .accessibilityHidden(true)
+        case .ready, .unknown:
+            HiFiLamp(isOn: state == .ready)
         }
     }
 }

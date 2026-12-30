@@ -17,29 +17,24 @@ enum LoudnessStrings {
     static let caption = LocalizedStringResource(
         "app.loudness.caption",
         defaultValue: """
-        Measures how loud every track really is, so ReplayGain can even them out. \
+        Measures how loud every song really is, so ReplayGain can even them out. \
         Runs only when you start it, never on import.
         """,
         comment: "Explains what the loudness pass does and that it never starts on its own"
     )
     static let scan = LocalizedStringResource(
         "app.loudness.scan",
-        defaultValue: "Scan Library",
+        defaultValue: "Scan library",
         comment: "Button that starts the loudness pass over the library"
     )
     static let scanHelp = LocalizedStringResource(
         "app.loudness.scanHelp",
-        defaultValue: "Measure only the tracks that have no up-to-date loudness yet",
+        defaultValue: "Measure only the songs that have no up-to-date loudness yet",
         comment: "Tooltip on the incremental Scan Library button"
-    )
-    static let rescan = LocalizedStringResource(
-        "app.loudness.rescan",
-        defaultValue: "Re-scan Library",
-        comment: "Button that discards every cached loudness value and measures the library again"
     )
     static let rescanHelp = LocalizedStringResource(
         "app.loudness.rescanHelp",
-        defaultValue: "Measure every track again, in case something was missed",
+        defaultValue: "Measure every song again, in case something was missed",
         comment: "Tooltip on the Re-scan Library button"
     )
     static let rescanConfirmTitle = LocalizedStringResource(
@@ -88,7 +83,7 @@ enum LoudnessStrings {
     static func coverage(percent: String, analyzed: Int, total: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.loudness.coverage",
-            defaultValue: "\(percent) measured — \(analyzed.formatted()) of \(total.formatted()) tracks",
+            defaultValue: "\(percent) measured — \(analyzed.formatted()) of \(total.formatted()) songs",
             comment: "Coverage line: share of the library carrying current loudness values"
         )
     }
@@ -96,7 +91,7 @@ enum LoudnessStrings {
     static func skipped(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.loudness.skipped",
-            defaultValue: "\(count.formatted()) tracks could not be measured and are skipped.",
+            defaultValue: "\(count.formatted()) songs could not be measured and are skipped.",
             comment: "Footnote explaining why the measured percentage stays below 100%"
         )
     }

@@ -147,14 +147,34 @@ struct SidebarButton: View {
     }
 }
 
-extension View {
-    /// Strips the system's list look off a sidebar row, which draws its own.
-    /// Widens a line of the sidebar's list to the edges of the search field above it.
-    func sidebarOutset(_ place: SidebarRow.Place = .list) -> some View {
-        padding(.leading, place == .list ? -SidebarMetrics.chevronGutter : 0)
+/// Widens a line of the sidebar's list to the edges of the search field above it.
+private struct SidebarOutset: ViewModifier {
+    let place: SidebarRow.Place
+
+    @Environment(\.sidebarListEdge) private var listEdge
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, takesRoomBack ? SidebarMetrics.rowEdge - listEdge : 0)
             .padding(.trailing, place == .foot ? 0 : -SidebarMetrics.trailingGutter)
     }
 
+    /// A folder leaves the room to the chevrons, as long as the list keeps any for them.
+    private var takesRoomBack: Bool {
+        switch place {
+        case .list: true
+        case .tree: listEdge < SidebarMetrics.edgeWithChevrons
+        case .foot: false
+        }
+    }
+}
+
+extension View {
+    func sidebarOutset(_ place: SidebarRow.Place = .list) -> some View {
+        modifier(SidebarOutset(place: place))
+    }
+
+    /// Strips the system's list look off a sidebar row, which draws its own.
     func bareSidebarRow() -> some View {
         listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             .listRowSeparator(.hidden)

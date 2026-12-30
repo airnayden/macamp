@@ -31,7 +31,7 @@ enum ReplayGainTagStrings {
     )
     static let confirm = LocalizedStringResource(
         "app.replayGainTags.confirm",
-        defaultValue: "Write Tags",
+        defaultValue: "Write tags",
         comment: "Primary button that performs the confirmed tag write"
     )
     static let cancel = LocalizedStringResource(
@@ -42,8 +42,8 @@ enum ReplayGainTagStrings {
     static let unmeasuredNote = LocalizedStringResource(
         "app.replayGainTags.unmeasuredNote",
         defaultValue: """
-        Tracks MacAMP has not measured yet are left untouched. \
-        Scan your library first in Settings ▸ Playback ▸ Loudness.
+        Songs MacAMP has not measured yet are left alone. To include them, use “Measure the loudness” in \
+        Settings ▸ Playback first.
         """,
         comment: "Explains that unmeasured files are left alone and how to measure them"
     )
@@ -106,7 +106,7 @@ enum ReplayGainTagStrings {
 
     static let nothingWrittenToast = LocalizedStringResource(
         "app.replayGainTags.nothingWrittenToast",
-        defaultValue: "Nothing was written — those tracks have not been measured yet",
+        defaultValue: "Nothing was written — those songs have not been measured yet",
         comment: "Toast shown when every eligible file lacked a measurement"
     )
 
@@ -121,7 +121,7 @@ enum ReplayGainTagStrings {
     static func analyzeToast(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.replayGainTags.analyzeToast",
-            defaultValue: "Measuring loudness for \(count.formatted()) tracks",
+            defaultValue: "Measuring loudness for \(count.formatted()) songs",
             comment: "Toast confirming a selection was queued for loudness analysis"
         )
     }

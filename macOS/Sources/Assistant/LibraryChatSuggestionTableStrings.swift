@@ -5,53 +5,14 @@
 // `LibraryChatSuggestionSelection.swift` carries the download surface's own copy, and
 // the same reason `LibraryChatSuggestionKeys.swift` exists at all.
 //
-// ── THE HEADING IS NOT RE-KEYED ──────────────────────────────────────────────
-//
-// There is deliberately no `suggestionsTableTitle` here. The table's heading is
-// ``LibraryChatStrings/suggestionsHeader`` — "Not in your library" — the constant this
-// surface has always drawn, under the catalog key it has always carried. A second key
-// with byte-identical English would give a translator two entries for one sentence and
-// two places for them to drift, and would orphan whatever is already translated. Only
-// the SUBTITLE is new, because only the subtitle is new copy.
-//
 // ── A STATUS IS COPY, A PROGRESS FRACTION IS NOT ─────────────────────────────
 //
 // Every status renders a localized sentence. The `.downloading` percentage is drawn as
-// a `ProgressView`, never interpolated into the sentence: a number formatted into copy
-// is a number a locale cannot re-format, and the bar states it without words.
+// a bar and a number of its own, never interpolated into the sentence: a number formatted
+// into copy is a number a locale cannot re-format.
 import Foundation
 
 extension LibraryChatStrings {
-    // MARK: The table's heading
-
-    /// What the table is for, under the heading that names it.
-    ///
-    /// Two clauses because the table now offers two different actions, and a listener
-    /// has to know which one costs a download before pressing either.
-    static let suggestionsTableSubtitle = LocalizedStringResource(
-        "app.assistant.chat.suggestions.table.subtitle",
-        defaultValue: "Pick songs to download; verified links open on YouTube.",
-        comment: "Subtitle under the heading of the table listing songs the library does not have"
-    )
-
-    // MARK: The per-row buttons
-
-    /// Opens the row's verified video.
-    static let suggestionOpenAction = LocalizedStringResource(
-        "app.assistant.chat.suggestions.open",
-        defaultValue: "Open",
-        comment: "Button on a suggestion row that opens that song's verified video in the browser"
-    )
-
-    /// Opens the row's search fallback. A DIFFERENT word from ``suggestionOpenAction``
-    /// on purpose: the two buttons make different promises, and a listener must be able
-    /// to tell a verified video from a query at a glance.
-    static let suggestionSearchAction = LocalizedStringResource(
-        "app.assistant.chat.suggestions.search",
-        defaultValue: "Search",
-        comment: "Button on a suggestion row that opens a web search for that song"
-    )
-
     /// Downloads this one row, without touching the ticks.
     static let suggestionDownloadAction = LocalizedStringResource(
         "app.assistant.chat.download.row",

@@ -11,14 +11,19 @@ public extension View {
     /// The see-through box around a field or a menu.
     ///
     /// - Parameter isActive: draws the outline in gold, for a field being typed in.
-    func hiFiControl(isActive: Bool = false, isHovered: Bool = false) -> some View {
-        modifier(HiFiControlBox(isActive: isActive, isHovered: isHovered))
+    func hiFiControl(
+        isActive: Bool = false,
+        isHovered: Bool = false,
+        height: CGFloat = HiFiControlMetrics.height
+    ) -> some View {
+        modifier(HiFiControlBox(isActive: isActive, isHovered: isHovered, height: height))
     }
 }
 
 private struct HiFiControlBox: ViewModifier {
     let isActive: Bool
     let isHovered: Bool
+    let height: CGFloat
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
@@ -27,7 +32,7 @@ private struct HiFiControlBox: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: HiFiControlMetrics.cornerRadius, style: .continuous)
         content
-            .frame(height: HiFiControlMetrics.height)
+            .frame(height: height)
             .background {
                 shape
                     .fill(tokens.hifi.panel.resolve(scheme).opacity(reduceTransparency ? 1 : 0.76))
@@ -54,14 +59,30 @@ public struct HiFiControlStyle: ButtonStyle {
 
     private let tone: Tone
     private let isIconOnly: Bool
+    private let fillsWidth: Bool
+    private let height: CGFloat
 
-    public init(tone: Tone = .outlined, isIconOnly: Bool = false) {
+    /// - Parameter fillsWidth: takes all the room there is instead of what its words need.
+    public init(
+        tone: Tone = .outlined,
+        isIconOnly: Bool = false,
+        fillsWidth: Bool = false,
+        height: CGFloat = HiFiControlMetrics.height
+    ) {
         self.tone = tone
         self.isIconOnly = isIconOnly
+        self.fillsWidth = fillsWidth
+        self.height = height
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        HiFiControlFace(tone: tone, isIconOnly: isIconOnly, isPressed: configuration.isPressed) {
+        HiFiControlFace(
+            tone: tone,
+            isIconOnly: isIconOnly,
+            fillsWidth: fillsWidth,
+            height: height,
+            isPressed: configuration.isPressed
+        ) {
             configuration.label
         }
     }
@@ -70,6 +91,8 @@ public struct HiFiControlStyle: ButtonStyle {
 private struct HiFiControlFace<Label: View>: View {
     let tone: HiFiControlStyle.Tone
     let isIconOnly: Bool
+    let fillsWidth: Bool
+    let height: CGFloat
     let isPressed: Bool
     @ViewBuilder let label: Label
 
@@ -91,11 +114,12 @@ private struct HiFiControlFace<Label: View>: View {
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, isIconOnly ? 0 : 13)
-            .frame(width: isIconOnly ? HiFiControlMetrics.height : nil)
+            .frame(width: isIconOnly ? height : nil)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
         if tone == .primary {
             words
                 .foregroundStyle(tokens.hifi.onPrimary.resolve(scheme))
-                .frame(height: HiFiControlMetrics.height)
+                .frame(height: height)
                 .background(
                     (isHovered ? tokens.hifi.primaryHover : tokens.hifi.primary).resolve(scheme),
                     in: RoundedRectangle(cornerRadius: HiFiControlMetrics.cornerRadius, style: .continuous)
@@ -103,7 +127,7 @@ private struct HiFiControlFace<Label: View>: View {
         } else {
             words
                 .foregroundStyle(tokens.hifi.text.resolve(scheme))
-                .hiFiControl(isHovered: isHovered && isEnabled)
+                .hiFiControl(isHovered: isHovered && isEnabled, height: height)
         }
     }
 }

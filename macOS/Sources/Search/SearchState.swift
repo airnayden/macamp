@@ -8,7 +8,6 @@ import SwiftUI
 extension NavigationModel {
     /// Things lying over the whole window would hide the panel, so they go first.
     func openSearch() {
-        showEQOverlay = false
         showProfileOverlay = false
         floatsSidebar = false
         withAnimation(Self.searchFade) { isSearchOpen = true }

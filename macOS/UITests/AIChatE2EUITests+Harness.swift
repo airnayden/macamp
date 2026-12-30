@@ -72,7 +72,7 @@ extension AIChatE2EUITests {
     }
 
     /// Adds a stdio MCP server called `fixture`, accepts its disclosure, and closes
-    /// Preferences — the whole listener-facing path scenario (c) depends on.
+    /// Settings — the whole listener-facing path scenario (c) depends on.
     func addConsentedFixtureServer(command: String) {
         app.typeKey(",", modifierFlags: .command)
         selectIntelligenceTab()
@@ -82,6 +82,7 @@ extension AIChatE2EUITests {
         // provably its own. Each run starts from its own empty defaults suite, so
         // there should be none; the subtraction keeps the test honest if one appears.
         let existing = toggleIdentifiers()
+        app.scrollSettings(to: add)
         add.click()
         type(command, into: "intelligence.mcp.edit.commandField")
         type("fixture", into: "intelligence.mcp.edit.nameField")
@@ -117,7 +118,7 @@ extension AIChatE2EUITests {
         }
         XCTAssertTrue(accept.waitForExistence(timeout: 15), "the first enable should raise the disclosure")
         accept.click()
-        app.typeKey("w", modifierFlags: .command)
+        app.closeSettings()
     }
 
     private func selectIntelligenceTab() {

@@ -1,8 +1,8 @@
 // DeckModel — which tape is in the cassette deck.
 //
-// A playlist or an album that is playing is a tape with two sides, in the order the songs
-// really play. Anything else (one song out of the library, a song from the queue) has no
-// sides, so the deck shows that song on the label instead of making a tape up.
+// A playlist or an album that is playing is a tape, in the order the songs really play.
+// Anything else (one song out of the library, a song from the queue) is not, so the deck
+// shows that song on the label instead of making a tape up.
 import DesignSystem
 import Foundation
 import Observation
@@ -74,8 +74,7 @@ final class DeckModel {
         let tapeID: String
         let title: String
         let label: TapeLabel?
-        /// See ``Tape/init(lengths:side:)``.
-        var side: Double?
+        let cassette: Tape.Cassette
     }
 
     static func content(track: TrackRef, list: List?, order: () -> [TrackRef]) -> Content {
@@ -88,7 +87,7 @@ final class DeckModel {
                     title: list.title,
                     detail: song,
                     label: list.label,
-                    tape: Tape(lengths: songs.map(\.duration), side: list.side),
+                    tape: Tape(lengths: songs.map(\.duration), on: list.cassette),
                     songs: songs,
                     song: index
                 )
@@ -119,13 +118,13 @@ final class DeckModel {
                     tapeID: Self.tapeID(ofPlaylist: id),
                     title: $0.name,
                     label: .label(forPlaylist: id),
-                    side: PlaylistTapeModel.sideLength(minutes: $0.tapeMinutes)
+                    cassette: PlaylistTapeModel.cassette(minutes: $0.tapeMinutes)
                 )
             }
         case let .albumDetail(id):
             let title = try? await environment.database.writer.read { try AlbumRecord.fetchOne($0, key: id)?.title }
             guard let title, !title.isEmpty else { return nil }
-            return List(tapeID: "album.\(id)", title: title, label: nil)
+            return List(tapeID: "album.\(id)", title: title, label: nil, cassette: .halves)
         default:
             return nil
         }

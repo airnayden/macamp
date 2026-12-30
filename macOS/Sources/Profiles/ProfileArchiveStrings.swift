@@ -7,30 +7,6 @@ import Foundation
 enum ProfileArchiveStrings {
     // MARK: - Preferences section
 
-    static let sectionHeader = LocalizedStringResource(
-        "profiles.archive.section",
-        defaultValue: "Backup & Transfer",
-        comment: "Header of the preferences section holding profile export and import"
-    )
-
-    static let sectionFooter = LocalizedStringResource(
-        "profiles.archive.sectionFooter",
-        defaultValue: "A profile file carries your listening history and replay heatmaps. It never includes your PIN, your library folders, or your profile photo.",
-        comment: "Explanatory footer under the profile export/import buttons"
-    )
-
-    static let exportButton = LocalizedStringResource(
-        "profiles.archive.exportButton",
-        defaultValue: "Export Current Profile…",
-        comment: "Button that writes the active profile to a .macampprofile file"
-    )
-
-    static let importButton = LocalizedStringResource(
-        "profiles.archive.importButton",
-        defaultValue: "Import Profile…",
-        comment: "Button that reads a .macampprofile file in as a new profile"
-    )
-
     // MARK: - Import opt-in
 
     static let importOptInTitle = LocalizedStringResource(
@@ -41,19 +17,23 @@ enum ProfileArchiveStrings {
 
     static let importOptInMessage = LocalizedStringResource(
         "profiles.archive.importOptIn.message",
-        defaultValue: "Listening history is always imported into a new profile. Settings and equalizer presets are shared by everyone on this Mac — applying them changes your current preferences. Existing presets are kept; imported ones are added under a new name.",
+        defaultValue: """
+        What was listened to always comes with a new listener. Settings and equalizer presets are shared by \
+        everyone on this Mac, so taking them over changes yours. Your own presets are kept, and the added \
+        ones get a new name.
+        """,
         comment: "Body of the dialog warning that imported settings apply to the whole app"
     )
 
     static let importEverything = LocalizedStringResource(
         "profiles.archive.importOptIn.everything",
-        defaultValue: "Import Everything",
+        defaultValue: "Import everything",
         comment: "Dialog button that imports the profile plus settings and equalizer presets"
     )
 
     static let importStatsOnly = LocalizedStringResource(
         "profiles.archive.importOptIn.statsOnly",
-        defaultValue: "Import Listening History Only",
+        defaultValue: "Import listening history only",
         comment: "Dialog button that imports the profile without touching global settings"
     )
 
@@ -75,33 +55,35 @@ enum ProfileArchiveStrings {
 
     static let exportSucceeded = LocalizedStringResource(
         "profiles.archive.exportSucceeded",
-        defaultValue: "Profile exported",
+        defaultValue: "Listener saved to a file",
         comment: "Toast shown after a profile file is written successfully"
     )
 
     static let exportFailed = LocalizedStringResource(
         "profiles.archive.exportFailed",
-        defaultValue: "Couldn't export this profile",
+        defaultValue: "This listener couldn’t be saved to a file",
         comment: "Toast shown when writing a profile file fails"
     )
 
     static let importSucceeded = LocalizedStringResource(
         "profiles.archive.importSucceeded",
-        defaultValue: "Profile imported",
+        defaultValue: "Listener added",
         comment: "Toast shown after a profile file is imported successfully"
     )
 
     static func importSucceededWithDrops(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "profiles.archive.importSucceededWithDrops",
-            defaultValue: "Profile imported — ^[\(count) song](inflect: true) isn't in this library, so its play counts were skipped",
+            defaultValue: """
+            Listener added. Songs that aren’t in this library: \(count). Their play counts were skipped.
+            """,
             comment: "Toast shown after an import that could not match every track to the local library"
         )
     }
 
     static let importFailed = LocalizedStringResource(
         "profiles.archive.importFailed",
-        defaultValue: "Couldn't read this profile file",
+        defaultValue: "There is no listener in this file",
         comment: "Toast shown when a profile file is missing, corrupt, or from a newer version"
     )
 }

@@ -1,55 +1,15 @@
-// IntelligencePlaybackControlStrings — the playback-control grants, in words.
+// IntelligencePlaybackControlStrings — letting other programs control playback, in words.
 //
 // A SEVENTH `PreferencesStrings` extension file, for the reason there are already
 // six: `swiftlint --strict` caps a file at 400 lines and extension members do not
 // count against the parent declaration, so every call site still reads
 // `PreferencesStrings.<name>`.
 //
-// ── THE COPY STATES THE DEFAULT, BECAUSE THE DEFAULTS DIFFER ─────────────────
-//
-// The in-app grant is ON and the external one is OFF, and a listener who assumed
-// they matched would be wrong in whichever direction they guessed. Both captions
-// therefore open by saying which way their switch ships. That is the same honesty
-// the External Access caption already practises ("Off by default…"), applied to
-// the case where the answer is the other one.
+// The switch for other programs is OFF, unlike the assistant's own, so its caption opens by
+// saying so.
 import Foundation
 
 extension PreferencesStrings {
-    // MARK: In-app chat
-
-    static let assistantControlSection = LocalizedStringResource(
-        "app.preferences.intelligence.control.section",
-        defaultValue: "Playback Control",
-        comment: "Heading of the section deciding whether the in-app assistant may control the player"
-    )
-
-    static let assistantControlToggle = LocalizedStringResource(
-        "app.preferences.intelligence.control.toggle",
-        defaultValue: "Let the assistant play and pause your music",
-        comment: "The switch allowing MacAMP's own assistant to control playback"
-    )
-
-    static let assistantControlCaption = LocalizedStringResource(
-        "app.preferences.intelligence.control.caption",
-        defaultValue:
-        "On by default. In chat you can say “play this”, “pause” or “what's playing?” and MacAMP does it straight away.",
-        comment: "Caption under the assistant playback-control switch, stating the default and what it enables"
-    )
-
-    static let assistantControlOffCaption = LocalizedStringResource(
-        "app.preferences.intelligence.control.off.caption",
-        defaultValue:
-        "Turn it off for an assistant that can look things up and suggest playlists, but never touch the player.",
-        comment: "Caption explaining what switching the assistant playback-control off leaves behind"
-    )
-
-    static let assistantControlScopeCaption = LocalizedStringResource(
-        "app.preferences.intelligence.control.scope.caption",
-        defaultValue:
-        "It never changes your settings, your themes or your equaliser — only what is playing and what is queued.",
-        comment: "Caption bounding what the assistant may control"
-    )
-
     // MARK: External programs
 
     static let externalAccessControlToggle = LocalizedStringResource(
@@ -89,7 +49,7 @@ extension PreferencesStrings {
     static let externalAccessConsentControlOptIn = LocalizedStringResource(
         "app.preferences.intelligence.external.consent.control.optIn",
         defaultValue:
-        "Starting, pausing and skipping your music needs a second switch in this pane, which stays off until you turn it on.",
+        "Starting, pausing and skipping your music needs the second switch beside this one, which stays off until you turn it on.",
         comment: "Disclosure line naming the separate opt-in required before an external program may control playback"
     )
 }

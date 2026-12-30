@@ -36,6 +36,8 @@ public final class EnrichmentViewModel {
     /// Title/filename of the track currently being processed, if any.
     public private(set) var currentTrack: String?
 
+    /// See ``EnrichmentService/changedSongs``.
+    public private(set) var changedSongs = 0
     /// The library's measured enrichment coverage, or `nil` until a read lands —
     /// and forever when no reader was injected. Published from the main actor by
     /// ``refreshCoverage()``; a view reads this, never the database.
@@ -94,8 +96,8 @@ public final class EnrichmentViewModel {
     }
 
     /// Starts a background enrichment pass.
-    public func start() {
-        service.start()
+    public func start(_ pass: EnrichmentService.Pass = .everything) {
+        service.start(pass)
     }
 
     /// Suspends the running pass.
@@ -135,6 +137,7 @@ private extension EnrichmentViewModel {
         isRunning = service.isRunning
         isPaused = service.isPaused
         currentTrack = service.currentTrack
+        if changedSongs != service.changedSongs { changedSongs = service.changedSongs }
         let (completed, total) = service.progress
         progressFraction = total > 0 ? Double(completed) / Double(total) : 0
         progressText = "\(completed) / \(total)"

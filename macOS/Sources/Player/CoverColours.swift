@@ -17,21 +17,28 @@ private struct CoverColours: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
-    @State private var theme: AlbumTheme?
+    /// The colours found last. A screen opens in them: fading into colours the player bar
+    /// already shows would draw everything on it anew, frame by frame, just as it comes in.
+    private static var latest: AlbumTheme?
+
+    @State private var theme = CoverColours.latest
 
     func body(content: Content) -> some View {
         content
-            .coverGlow(theme?.glow ?? .macAMP)
+            .coverGlow(settings.usesCoverColours ? theme?.glow ?? .macAMP : .macAMP)
             .themePresentation(presentation)
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: settings.designTokens.motion.expressive),
                 value: theme?.glow
             )
             .task(id: AlbumThemeKey(contentHash: environment.player.artwork?.contentHash, options: presentation)) {
-                theme = await AlbumArtTheming.theme(
+                let found = await AlbumArtTheming.theme(
                     forArtwork: environment.player.artwork?.data,
                     options: presentation
                 )
+                guard !Task.isCancelled else { return }
+                Self.latest = found
+                if theme != found { theme = found }
             }
     }
 

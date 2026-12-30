@@ -16,12 +16,12 @@ struct SidebarFoot: View {
                     icon: LibrarySection.downloads.systemImage,
                     title: LibrarySection.downloads.label,
                     count: environment.downloadsModel.map(\.count),
-                    isSelected: nav.sidebar == .fixed(.downloads)
+                    isSelected: nav.isShowing(.fixed(.downloads))
                 )
             }
             .accessibilityIdentifier(isRail ? "sidebar.rail.downloads" : "sidebar.row.downloads")
-            SettingsLink {
-                face(icon: "gearshape", title: SidebarStrings.settings, count: nil, isSelected: false)
+            Button { nav.openSettings() } label: {
+                face(icon: "gearshape", title: SidebarStrings.settings, count: nil, isSelected: nav.isInSettings)
             }
             .accessibilityIdentifier(isRail ? "sidebar.rail.settings" : "sidebar.settings")
         }

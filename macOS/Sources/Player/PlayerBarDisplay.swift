@@ -48,8 +48,8 @@ struct PlayerBarDisplay: View {
     }
 }
 
-/// The clock, the wave and the time left.
-private struct PlayerBarSeek: View {
+/// The clock, the wave and the time left. Also in the little player in the menu bar.
+struct PlayerBarSeek: View {
     let plan: PlayerDisplayLayout
 
     @Environment(AppEnvironment.self) private var environment
@@ -165,6 +165,12 @@ private struct PlayerBarSeek: View {
                 .accessibilityHidden(true)
         }
     }
+}
+
+/// What the gold bar belongs to: it is read anew for another song and for another listener.
+struct ScrubberHeatLoadKey: Equatable {
+    let profileId: Int64
+    let trackId: Int64?
 }
 
 // MARK: - Position

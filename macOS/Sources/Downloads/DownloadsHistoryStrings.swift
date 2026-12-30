@@ -17,8 +17,6 @@
 import Foundation
 
 extension MacAMPStrings {
-    // MARK: - Tabs
-
     // MARK: - Pane chrome
 
     static let downloadsHistoryEmptyTitle = LocalizedStringResource(
@@ -54,7 +52,7 @@ extension MacAMPStrings {
     )
     static let downloadsHistoryClearConfirmAction = LocalizedStringResource(
         "app.downloads.history.clear.confirmAction",
-        defaultValue: "Clear History",
+        defaultValue: "Clear history",
         comment: "Destructive confirmation button forgetting every download-history entry"
     )
     static let downloadsHistoryClearCancel = LocalizedStringResource(

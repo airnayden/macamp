@@ -9,6 +9,10 @@ import SwiftUI
 import ViewModels
 
 extension MainWindowView {
+    func startNewPlaylist() {
+        showNewPlaylistSheet = true
+    }
+
     /// Whether the library toolbar offers "Surprise Me".
     ///
     /// ABSENT rather than disabled when the bundle is off — the whole point of a
@@ -36,7 +40,7 @@ extension MainWindowView {
                 environment.toast.show(text: String(localized: AIActionStrings.nothingToPropose))
                 return
             }
-            nav.pendingProposal = proposal
+            nav.review(proposal)
         }
     }
 

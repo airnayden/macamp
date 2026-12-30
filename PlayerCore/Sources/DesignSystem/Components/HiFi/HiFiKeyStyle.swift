@@ -64,7 +64,7 @@ private struct HiFiKeyCap<Label: View>: View {
 
     @ViewBuilder
     private var cap: some View {
-        if tone == .live {
+        if tone == .live, isEnabled {
             shape
                 .fill(isHovered ? glow.high.mixed(with: ColorValue(hex: 0xFFFFFF), amount: 0.12).color : glow.high
                     .color)

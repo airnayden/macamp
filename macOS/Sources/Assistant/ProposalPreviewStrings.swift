@@ -23,13 +23,8 @@ enum ProposalPreviewStrings {
 
     static let title = LocalizedStringResource(
         "app.assistant.preview.title",
-        defaultValue: "Review Before Saving",
+        defaultValue: "Review before saving",
         comment: "Title of the sheet that previews an AI proposal before it is applied"
-    )
-    static let apply = LocalizedStringResource(
-        "app.assistant.preview.apply",
-        defaultValue: "Apply",
-        comment: "Button that commits the previewed proposal"
     )
     static let applyHelp = LocalizedStringResource(
         "app.assistant.preview.applyHelp",
@@ -48,13 +43,8 @@ enum ProposalPreviewStrings {
     )
     static let loading = LocalizedStringResource(
         "app.assistant.preview.loading",
-        defaultValue: "Looking up the tracks…",
+        defaultValue: "Looking up the songs…",
         comment: "Progress caption while the preview resolves track titles"
-    )
-    static let affectedLabel = LocalizedStringResource(
-        "app.assistant.preview.affectedLabel",
-        defaultValue: "Tracks affected",
-        comment: "Label beside the count of rows or files a proposal would touch"
     )
     static let unknownTrack = LocalizedStringResource(
         "app.assistant.preview.unknownTrack",
@@ -63,7 +53,7 @@ enum ProposalPreviewStrings {
     )
     static let truncated = LocalizedStringResource(
         "app.assistant.preview.truncated",
-        defaultValue: "Only the first tracks are listed here. Applying uses the whole list.",
+        defaultValue: "Only the first songs are listed here. Applying uses the whole list.",
         comment: "Caption shown when a proposal is longer than the preview window"
     )
     /// The second half of the truncation caption.
@@ -73,48 +63,38 @@ enum ProposalPreviewStrings {
     /// on a sentence that no longer says what the checkboxes made true.
     static let truncatedAlwaysIncluded = LocalizedStringResource(
         "app.assistant.preview.truncatedAlwaysIncluded",
-        defaultValue: "Tracks past the end of this list can't be unticked — they are always included.",
+        defaultValue: "Songs past the end of this list can't be unticked — they are always included.",
         comment: "Caption explaining that tracks beyond the preview window cannot be deselected"
     )
 
     // MARK: Selection
 
-    static let selectedLabel = LocalizedStringResource(
-        "app.assistant.preview.selectedLabel",
-        defaultValue: "Tracks selected",
-        comment: "Label beside the ticked-of-total count in the preview header"
-    )
     static let selectAll = LocalizedStringResource(
         "app.assistant.preview.selectAll",
-        defaultValue: "Select All",
+        defaultValue: "Tick all",
         comment: "Button that ticks every track in one section of the proposal preview"
     )
     static let deselectAll = LocalizedStringResource(
         "app.assistant.preview.deselectAll",
-        defaultValue: "Deselect All",
+        defaultValue: "Untick all",
         comment: "Button that unticks every track in one section of the proposal preview"
     )
     static let includeTrack = LocalizedStringResource(
         "app.assistant.preview.includeTrack",
-        defaultValue: "Include this track",
+        defaultValue: "Include this song",
         comment: "Accessibility label and tooltip for the per-track checkbox in the proposal preview"
     )
     static let nothingSelected = LocalizedStringResource(
         "app.assistant.preview.nothingSelected",
-        defaultValue: "Tick at least one track before applying.",
+        defaultValue: "Tick at least one song before applying.",
         comment: "Caption explaining why Apply is unavailable once every track has been unticked"
     )
 
     // MARK: Create
 
-    static let newPlaylistLabel = LocalizedStringResource(
-        "app.assistant.preview.newPlaylistLabel",
-        defaultValue: "New playlist",
-        comment: "Label above the generated name of a playlist the assistant would create"
-    )
     static let tracksSection = LocalizedStringResource(
         "app.assistant.preview.tracksSection",
-        defaultValue: "Tracks",
+        defaultValue: "Songs",
         comment: "Header above the proposed track list"
     )
     static let lowConfidence = LocalizedStringResource(
@@ -146,19 +126,6 @@ enum ProposalPreviewStrings {
         comment: "Shown when a reorganisation proposal turns out to be a no-op"
     )
 
-    // MARK: Rename
-
-    static let renameCurrentLabel = LocalizedStringResource(
-        "app.assistant.preview.renameCurrentLabel",
-        defaultValue: "Current name",
-        comment: "Label beside a playlist's existing name in a rename preview"
-    )
-    static let renameProposedLabel = LocalizedStringResource(
-        "app.assistant.preview.renameProposedLabel",
-        defaultValue: "New name",
-        comment: "Label beside the name a rename proposal would apply"
-    )
-
     // MARK: Tags
 
     static let tagsSection = LocalizedStringResource(
@@ -173,7 +140,7 @@ enum ProposalPreviewStrings {
     )
     static let confirmApply = LocalizedStringResource(
         "app.assistant.preview.confirmApply",
-        defaultValue: "Write Tags",
+        defaultValue: "Write tags",
         comment: "Confirming button in the tag-batch confirmation; the only path that writes tags"
     )
     static let confirmCancel = LocalizedStringResource(

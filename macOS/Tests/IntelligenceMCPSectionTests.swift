@@ -239,7 +239,6 @@ struct IntelligenceMCPSectionTests {
             PreferencesStrings.mcpConsentInjectionItem,
             PreferencesStrings.mcpConsentPlaybackItem,
             PreferencesStrings.mcpConsentProcessItem,
-            PreferencesStrings.mcpSection,
             PreferencesStrings.mcpTest,
         ]
         for resource in resources {

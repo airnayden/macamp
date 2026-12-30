@@ -18,7 +18,7 @@ extension MacAMPStrings {
     /// VoiceOver hint for the karaoke toggle when it is pressable (ready / active).
     static let karaokeAccessibilityHint = LocalizedStringResource(
         "player.karaoke.accessibilityHint",
-        defaultValue: "Removes the vocals from the current track",
+        defaultValue: "Removes the vocals from the current song",
         comment: "Accessibility hint describing what the karaoke toggle does"
     )
     /// VoiceOver hint while the current track's instrumental is still rendering.
@@ -43,7 +43,7 @@ extension MacAMPStrings {
     /// VoiceOver hint for the karaoke toggle in its renderable state (press renders).
     static let karaokeRenderableAccessibilityHint = LocalizedStringResource(
         "player.karaoke.renderable.accessibilityHint",
-        defaultValue: "Creates a karaoke version of the current track",
+        defaultValue: "Creates a karaoke version of the current song",
         comment: "Accessibility hint for the karaoke toggle when pressing it renders the instrumental on demand"
     )
     /// VoiceOver value announced on the karaoke toggle when a cached instrumental is

@@ -21,21 +21,30 @@
 // heuristic tier still answers, and a caption claiming a broken feature would be a
 // lie about one that works. `LibraryChatNoticeView` is the surface that explains a
 // non-ready state, and only once a conversation has actually been asked for.
-import DesignSystem
 import Foundation
 import SwiftUI
 
 extension AssistantView {
-    @ViewBuilder
-    var providerLabel: some View {
-        if let caption = Self.providerCaption(
-            route: chatAvailability.route,
-            models: settings.selectedConnectorModels
-        ) {
-            Text(caption)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
-        }
+    /// Who answers, or `nil` while no tier is ready.
+    var answeredBy: LocalizedStringResource? {
+        let route = chatAvailability.route
+        return Self.providerCaption(
+            route: route,
+            models: settings.selectedConnectorModels,
+            staysHere: staysOnThisMac(route)
+        )
+    }
+
+    /// Whether "nothing is sent out" would be true. Ollama can run on this Mac, on another
+    /// one, or pass a question on to its own cloud; and web suggestions and the listener's
+    /// own tools ask elsewhere, whoever answers. Apple Intelligence is given neither.
+    private func staysOnThisMac(_ route: LibraryChatRoute?) -> Bool {
+        guard case let .connector(id, _, model) = route, id == AppEnvironment.ollamaConnectorID else { return false }
+        let used = model.isEmpty ? settings.selectedConnectorModels[id] ?? "" : model
+        return IntelligenceConnectorConfigModel.isLoopback(AppEnvironment.ollamaHost(settings.ollamaHost))
+            && !used.contains("cloud")
+            && !settings.webSuggestionsGrant
+            && environment.mcpTools?.tools.isEmpty != false
     }
 
     /// `nonisolated` so the matrix is assertable without an `AppEnvironment`: a
@@ -49,11 +58,14 @@ extension AssistantView {
     /// design exists to prevent. It is consulted only when the route carried none.
     nonisolated static func providerCaption(
         route: LibraryChatRoute?,
-        models: [String: String]
+        models: [String: String],
+        staysHere: Bool = false
     ) -> LocalizedStringResource? {
         switch route {
         case .appleIntelligence:
             AssistantPaneStrings.appleIntelligence
+        case let .connector(_, displayName, _) where staysHere:
+            AssistantScreenStrings.answeredHere(displayName)
         case let .connector(id, displayName, model):
             connectorCaption(displayName: displayName, model: model.isEmpty ? models[id] : model)
         case nil:

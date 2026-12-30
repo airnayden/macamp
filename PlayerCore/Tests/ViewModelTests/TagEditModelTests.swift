@@ -65,6 +65,17 @@ struct TagEditModelTests {
 
     // MARK: - Patch construction (dirty-only)
 
+    @Test func changesAreCountedByFieldWithTheArtworkAsOne() {
+        var form = TagFormModel(fields: [.title: .common("Old"), .artist: .common("Someone")])
+        #expect(form.changeCount == 0)
+        form.setField(.title, to: "New")
+        form.setField(.title, to: "Newer")
+        #expect(form.changeCount == 1)
+        form.setField(.year, to: "1986")
+        form.setArtwork(.remove)
+        #expect(form.changeCount == 3)
+    }
+
     @Test func untouchedFormProducesEmptyPatch() {
         let form = TagFormModel.single(record: Self.track(title: "Angel of Death"), fileMetadata: nil)
         #expect(form.makePatch().isEmpty)

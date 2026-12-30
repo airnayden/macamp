@@ -141,6 +141,7 @@ public final class AppEnvironment {
     @ObservationIgnored public let metadataFetcher: any OnlineMetadataFetching
     /// Background, pausable auto-enrichment of imported tracks (metadata + lyrics).
     @ObservationIgnored public let enrichment: EnrichmentService
+    @ObservationIgnored var newSongLookup: NewSongLookup?
     /// Observable projection of ``enrichment`` for the enrichment progress UI.
     @ObservationIgnored public let enrichmentViewModel: EnrichmentViewModel
     /// Resolves + caches narrative artist/album/track info (MusicBrainz + Wikipedia).

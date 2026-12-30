@@ -11,8 +11,6 @@ struct SongCover: View {
     let onPlay: () -> Void
 
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: onPlay) {
@@ -38,14 +36,7 @@ struct SongCover: View {
                         .font(.system(size: 14))
                         .foregroundStyle(tokens.hifi.text.dark.color)
                 } else {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(CoverGlow.macAMP.glyph(for: .dark).color)
-                        .symbolEffect(
-                            .variableColor.iterative.reversing,
-                            isActive: isPlaying && !reduceMotion
-                        )
-                        .accessibilityLabel(Text(MacAMPStrings.nowPlayingIndicator))
+                    PlayingBars(color: CoverGlow.macAMP.glyph(for: .dark).color, isMoving: isPlaying)
                 }
             }
         }

@@ -59,6 +59,8 @@ public final class PlayerViewModel {
     @ObservationIgnored private var karaokeCoordinatorActive = false
     @ObservationIgnored private var currentTrackPrewarmFraction: Double?
     @ObservationIgnored private var currentTrackKaraokeReady = false
+    /// What ``toggleMute()`` brings back.
+    @ObservationIgnored private var volumeBeforeMute: Float = 0.5
 
     /// Fires when a press should render the current track's instrumental on demand
     /// (the button is ``KaraokeButtonState/renderable``). Wired by the composition
@@ -140,6 +142,17 @@ public extension PlayerViewModel {
 
     func setVolume(_ newVolume: Float) {
         withMutation(keyPath: \.volume) { coordinator.setVolume(newVolume) }
+    }
+
+    /// Silence, and back to how loud it was. Out of a silence that was not made here, such
+    /// as one from the last time the app ran, it comes back at half.
+    func toggleMute() {
+        if volume > 0 {
+            volumeBeforeMute = volume
+            setVolume(0)
+        } else {
+            setVolume(volumeBeforeMute)
+        }
     }
 
     var balance: Float {

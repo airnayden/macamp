@@ -15,6 +15,7 @@ struct PlayerBarIdentity: View {
     var onIdentityTap: (() -> Void)?
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(NavigationModel.self) private var nav
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
 
@@ -89,8 +90,16 @@ struct PlayerBarIdentity: View {
                     .padding(.top, 1)
             }
         } else {
-            title(Text(MacAMPStrings.notPlaying))
-                .accessibilityIdentifier("player.identity")
+            VStack(alignment: .leading, spacing: 3) {
+                title(Text(MacAMPStrings.notPlaying))
+                    .accessibilityIdentifier("player.identity")
+                if nav.isWelcoming {
+                    Text(WelcomeStrings.playerHint)
+                        .font(.system(size: 13))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                        .lineLimit(2)
+                }
+            }
         }
     }
 
@@ -112,7 +121,7 @@ struct PlayerBarIdentity: View {
 }
 
 /// The heart of the song that is playing, in step with the hearts in the lists.
-private struct PlayerBarHeart: View {
+struct PlayerBarHeart: View {
     let track: TrackRecord
 
     @Environment(AppEnvironment.self) private var environment

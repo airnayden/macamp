@@ -19,6 +19,7 @@ struct SignalPathModelTests {
         #expect(!model.srcActive)
         #expect(model.sourceRateMatchesDevice)
         #expect(model.sourceFormat == "FLAC · 44.1 kHz · 16-bit · 1411 kbps")
+        #expect(model.shortSourceFormat == "FLAC · 44.1 kHz")
         #expect(model.connectionFormat == "44.1 kHz · 2 ch")
         #expect(model.deviceRateText == "44.1 kHz")
         #expect(!model.isDSD)
@@ -173,6 +174,7 @@ struct SignalPathModelTests {
         let model = SignalPathModel(inputs)
 
         #expect(model.sourceFormat == "MP3 · 320 kbps")
+        #expect(model.shortSourceFormat == "MP3")
         #expect(model.sourceSampleRateToken == SignalPathModel.unknownToken)
     }
 

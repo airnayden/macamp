@@ -28,7 +28,7 @@ extension MacAMPStrings {
     static func chatDownloadAddedToast(_ count: Int, playlist: String) -> String {
         downloadsInflected(LocalizedStringResource(
             "app.downloads.chat.toast.added",
-            defaultValue: "Added ^[\(count) track](inflect: true) to “\(playlist)”",
+            defaultValue: "Added ^[\(count) song](inflect: true) to “\(playlist)”",
             comment: "Toast summarising how many downloaded tracks were added to one named playlist"
         ))
     }
@@ -40,7 +40,7 @@ extension MacAMPStrings {
     static func chatDownloadAddedUnnamedToast(_ count: Int) -> String {
         downloadsInflected(LocalizedStringResource(
             "app.downloads.chat.toast.addedUnnamed",
-            defaultValue: "Added ^[\(count) track](inflect: true) to the playlist",
+            defaultValue: "Added ^[\(count) song](inflect: true) to the playlist",
             comment: "Toast summarising added downloads when the playlist's name could not be read"
         ))
     }
@@ -62,7 +62,7 @@ extension MacAMPStrings {
 
     static let chatDownloadQueueFullToast = LocalizedStringResource(
         "app.downloads.chat.toast.queueFull",
-        defaultValue: "The download queue is full, so these tracks won’t be added to the playlist.",
+        defaultValue: "The download queue is full, so these songs won’t be added to the playlist.",
         comment: "Toast shown when the download queue or the registry was at its cap"
     )
 
@@ -80,13 +80,13 @@ extension MacAMPStrings {
 
     static let chatDownloadUnresolvedToast = LocalizedStringResource(
         "app.downloads.chat.toast.unresolved",
-        defaultValue: "That track was already downloaded, but MacAMP couldn’t find it in your library.",
+        defaultValue: "That song was already downloaded, but MacAMP couldn’t find it in your library.",
         comment: "Toast shown when a re-download resolved no library row to add to the playlist"
     )
 
     static let chatDownloadProfileChangedToast = LocalizedStringResource(
         "app.downloads.chat.toast.profileChanged",
-        defaultValue: "You switched profiles, so this download wasn’t added to the playlist.",
+        defaultValue: "Somebody else is listening now, so this download wasn’t added to the playlist.",
         comment: "Toast shown when the profile that asked for a download is no longer the active one"
     )
 
@@ -98,13 +98,13 @@ extension MacAMPStrings {
 
     static let chatDownloadAppendFailedToast = LocalizedStringResource(
         "app.downloads.chat.toast.appendFailed",
-        defaultValue: "MacAMP downloaded that track but couldn’t add it to the playlist.",
+        defaultValue: "MacAMP downloaded that song but couldn’t add it to the playlist.",
         comment: "Toast shown when the playlist membership write itself failed"
     )
 
     static let chatDownloadImportFailedToast = LocalizedStringResource(
         "app.downloads.chat.toast.importFailed",
-        defaultValue: "MacAMP downloaded that track but couldn’t find it in your library.",
+        defaultValue: "MacAMP downloaded that song but couldn’t find it in your library.",
         comment: "Toast shown when the scan ran but the downloaded file resolved to no library row"
     )
 }

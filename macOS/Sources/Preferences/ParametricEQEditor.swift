@@ -1,8 +1,4 @@
-// ParametricEQEditor — the parametric filter-bank editor.
-//
-// ONE view shared by both surfaces: the Equalizer preferences pane and the EQ
-// panel's Parametric mode. Sharing it is the point — two editors over one view
-// model would be two places for a band row to drift.
+// ParametricEQEditor — the filters of the parametric equalizer, one row each.
 //
 // It holds NO equalizer logic. Every control writes through `ParametricEQViewModel`
 // (add/remove/replace a band, set the trim, import a profile), which is the one
@@ -17,28 +13,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 import ViewModels
 
-/// The Graphic | Parametric selector.
-///
-/// The identifier is injected rather than hardcoded because both surfaces show
-/// this control: the EQ panel keeps the canonical `eq.modeToggle`, while the
-/// Equalizer preferences pane takes a distinct one so an XCUITest query can never
-/// match two live pickers when both windows happen to be open.
-struct ParametricEQModePicker: View {
-    let model: ParametricEQViewModel
-    var identifier: String = "eq.modeToggle"
-
-    var body: some View {
-        Picker(selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
-            Text(ParametricEQStrings.modeGraphic).tag(EqualizerMode.graphic)
-            Text(ParametricEQStrings.modeParametric).tag(EqualizerMode.parametric)
-        } label: {
-            Text(ParametricEQStrings.mode)
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 struct ParametricEQEditor: View {
     let model: ParametricEQViewModel
 
@@ -48,13 +22,14 @@ struct ParametricEQEditor: View {
     @State private var isImporting = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.small) {
+        VStack(alignment: .leading, spacing: 14) {
             actionRow
             bandList
             preampRow
             if model.hasApproximatedShelfSlope {
-                PreferenceCaption(text: ParametricEQStrings.shelfApproximated)
+                SettingDetail(ParametricEQStrings.shelfApproximated)
             }
+            SettingLine()
             ParametricEQPresetList(model: model)
         }
         .fileImporter(
@@ -81,46 +56,38 @@ struct ParametricEQEditor: View {
 
 private extension ParametricEQEditor {
     var actionRow: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Button { isImporting = true } label: {
-                Text(ParametricEQStrings.importProfile)
-            }
-            .accessibilityIdentifier("eq.parametric.import")
-
-            Button { model.addFilter() } label: {
-                Text(ParametricEQStrings.addBand)
-            }
-            .disabled(!model.canAddFilter)
-            .accessibilityIdentifier("eq.parametric.addBand")
-
-            Button { model.reset() } label: {
-                Text(ParametricEQStrings.reset)
-            }
-            .disabled(model.filters.isEmpty && model.preampDB == 0)
-            .accessibilityIdentifier("eq.parametric.reset")
-
+        HStack(spacing: 8) {
+            MetalButton(ParametricEQStrings.importProfile) { isImporting = true }
+                .help(Text(ParametricEQStrings.importCaption))
+                .accessibilityIdentifier("eq.parametric.import")
+            MetalButton(ParametricEQStrings.addBand) { model.addFilter() }
+                .disabled(!model.canAddFilter)
+                .help(Text(ParametricEQStrings.capacityCaption))
+                .accessibilityIdentifier("eq.parametric.addBand")
             Spacer(minLength: 0)
+            MetalButton(ParametricEQStrings.reset) { model.reset() }
+                .disabled(model.filters.isEmpty && model.preampDB == 0)
+                .accessibilityIdentifier("eq.parametric.reset")
         }
     }
 
     @ViewBuilder
     var bandList: some View {
         if model.filters.isEmpty {
-            PreferenceCaption(text: ParametricEQStrings.noBands)
+            SettingDetail(ParametricEQStrings.noBands)
         } else {
-            VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
+            VStack(alignment: .leading, spacing: 7) {
                 columnHeader
                 ForEach(Array(model.filters.enumerated()), id: \.offset) { index, filter in
                     ParametricBandRow(index: index, filter: filter, model: model)
                 }
             }
             .accessibilityIdentifier("eq.parametric.bands")
-            PreferenceCaption(text: ParametricEQStrings.capacityCaption)
         }
     }
 
     var columnHeader: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        HStack(spacing: 8) {
             caption(ParametricEQStrings.bandType, width: ParametricBandMetrics.type)
             caption(ParametricEQStrings.frequency, width: ParametricBandMetrics.frequency)
             caption(ParametricEQStrings.gain, width: ParametricBandMetrics.gain)
@@ -131,23 +98,21 @@ private extension ParametricEQEditor {
 
     func caption(_ text: LocalizedStringResource, width: CGFloat) -> some View {
         Text(text)
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             .frame(width: width, alignment: .leading)
     }
 
     var preampRow: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
-            Text(ParametricEQStrings.preamp)
-                .font(tokens.typography.caption.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-            TextField(value: preampBinding, format: .number) {
-                Text(ParametricEQStrings.preamp)
-            }
-            .labelsHidden()
-            .frame(width: ParametricBandMetrics.gain)
-            .accessibilityIdentifier("eq.parametric.preamp")
+        HStack(spacing: 12) {
+            SettingWords(title: ParametricEQStrings.preamp, detail: Text(ParametricEQStrings.preampCaption))
             Spacer(minLength: 0)
+            NumberField(
+                name: ParametricEQStrings.preamp,
+                value: preampBinding,
+                width: ParametricBandMetrics.gain,
+                identifier: "eq.parametric.preamp"
+            )
         }
     }
 }
@@ -179,10 +144,30 @@ private extension ParametricEQEditor {
 // MARK: - One band
 
 enum ParametricBandMetrics {
-    static let type: CGFloat = 108
-    static let frequency: CGFloat = 78
-    static let gain: CGFloat = 64
-    static let qFactor: CGFloat = 56
+    static let type: CGFloat = 132
+    static let frequency: CGFloat = 104
+    static let gain: CGFloat = 84
+    static let qFactor: CGFloat = 78
+}
+
+/// A number to type, on black glass.
+private struct NumberField: View {
+    let name: LocalizedStringResource
+    @Binding var value: Double
+    let width: CGFloat
+    let identifier: String
+
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextField(value: $value, format: .number) { Text(name) }
+            .labelsHidden()
+            .monospacedDigit()
+            .focused($isFocused)
+            .accessibilityIdentifier(identifier)
+            .hiFiField(isFocused: isFocused, height: 34)
+            .frame(width: width)
+    }
 }
 
 private struct ParametricBandRow: View {
@@ -190,66 +175,41 @@ private struct ParametricBandRow: View {
     let filter: ParametricFilter
     let model: ParametricEQViewModel
 
-    @Environment(\.designTokens) private var tokens
-
     var body: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
-            Picker(selection: field(\.type)) {
-                Text(ParametricEQStrings.typePeaking).tag(ParametricFilterType.peaking)
-                Text(ParametricEQStrings.typeLowShelf).tag(ParametricFilterType.lowShelf)
-                Text(ParametricEQStrings.typeHighShelf).tag(ParametricFilterType.highShelf)
-            } label: {
-                Text(ParametricEQStrings.bandType)
-            }
-            .labelsHidden()
-            .frame(width: ParametricBandMetrics.type)
-            .accessibilityIdentifier("eq.parametric.band.\(index).type")
-
-            numberField(
-                field(\.frequency),
-                width: ParametricBandMetrics.frequency,
-                label: ParametricEQStrings.frequency
-            )
-            .accessibilityIdentifier("eq.parametric.band.\(index).frequency")
-            numberField(field(\.gainDB), width: ParametricBandMetrics.gain, label: ParametricEQStrings.gain)
-                .accessibilityIdentifier("eq.parametric.band.\(index).gain")
-            numberField(field(\.qFactor), width: ParametricBandMetrics.qFactor, label: ParametricEQStrings.qFactor)
-                .accessibilityIdentifier("eq.parametric.band.\(index).q")
-
-            Button { model.removeFilter(at: index) } label: {
-                Label {
-                    Text(ParametricEQStrings.removeBand)
-                } icon: {
-                    Image(systemName: "trash")
-                }
-                .labelStyle(.iconOnly)
-            }
-            .buttonStyle(.plain)
-            .help(Text(ParametricEQStrings.removeBand))
-            .accessibilityIdentifier("eq.parametric.band.\(index).remove")
-
+        HStack(spacing: 8) {
+            SettingMenu(label: ParametricEQStrings.bandType, selection: field(\.type), choices: [
+                .init(.peaking, ParametricEQStrings.typePeaking),
+                .init(.lowShelf, ParametricEQStrings.typeLowShelf),
+                .init(.highShelf, ParametricEQStrings.typeHighShelf),
+            ], identifier: "eq.parametric.band.\(index).type")
+                .frame(width: ParametricBandMetrics.type, alignment: .leading)
+            number(\.frequency, ParametricEQStrings.frequency, width: ParametricBandMetrics.frequency, "frequency")
+            number(\.gainDB, ParametricEQStrings.gain, width: ParametricBandMetrics.gain, "gain")
+            number(\.qFactor, ParametricEQStrings.qFactor, width: ParametricBandMetrics.qFactor, "q")
             Spacer(minLength: 0)
+            GlyphButton("trash", ParametricEQStrings.removeBand) { model.removeFilter(at: index) }
+                .accessibilityIdentifier("eq.parametric.band.\(index).remove")
         }
     }
 
-    private func numberField(
-        _ value: Binding<Double>,
+    private func number(
+        _ keyPath: WritableKeyPath<ParametricFilter, Double>,
+        _ name: LocalizedStringResource,
         width: CGFloat,
-        label: LocalizedStringResource
+        _ part: String
     ) -> some View {
-        TextField(value: value, format: .number) {
-            Text(label)
-        }
-        .labelsHidden()
-        .frame(width: width)
+        NumberField(
+            name: name,
+            value: field(keyPath),
+            width: width,
+            identifier: "eq.parametric.band.\(index).\(part)"
+        )
     }
 
     /// Writes go through ``ParametricEQViewModel/setFilter(_:at:)`` rather than
     /// mutating an element in place, so every edit takes the one commit path that
     /// validates and pushes.
-    private func field<Value>(
-        _ keyPath: WritableKeyPath<ParametricFilter, Value>
-    ) -> Binding<Value> {
+    private func field<Value>(_ keyPath: WritableKeyPath<ParametricFilter, Value>) -> Binding<Value> {
         Binding(
             get: { filter[keyPath: keyPath] },
             set: { newValue in

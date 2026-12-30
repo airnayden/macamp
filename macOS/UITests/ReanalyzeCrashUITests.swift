@@ -63,7 +63,7 @@ final class ReanalyzeCrashUITests: XCTestCase {
         openIntelligencePane()
 
         let coverage = element("intelligence.analysisCoverage")
-        XCTAssertTrue(coverage.waitForExistence(timeout: 60), "the Intelligence pane should report library coverage")
+        XCTAssertTrue(coverage.waitForExistence(timeout: 60), "the Assistant page should report library coverage")
         let before = coverage.value as? String ?? ""
 
         startReanalysis()
@@ -127,7 +127,7 @@ private extension ReanalyzeCrashUITests {
     }
 
     func reopenIntelligencePane() {
-        app.typeKey("w", modifierFlags: .command)
+        app.closeSettings()
         openIntelligencePane()
     }
 
@@ -137,7 +137,8 @@ private extension ReanalyzeCrashUITests {
 
     func startReanalysis() {
         let rescan = element("intelligence.analysisRescan")
-        XCTAssertTrue(rescan.waitForExistence(timeout: 60), "the pane should offer Re-analyze Library")
+        XCTAssertTrue(rescan.waitForExistence(timeout: 60), "the page should offer to analyze the library again")
+        app.scrollSettings(to: rescan)
         rescan.click()
         let confirm = element("intelligence.analysisRescanConfirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 30), "Re-analyze should be behind a destructive confirmation")

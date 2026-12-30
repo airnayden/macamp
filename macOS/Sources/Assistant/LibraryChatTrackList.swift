@@ -1,5 +1,4 @@
-// LibraryChatTrackList — the tracks a lookup answered with, drawn as the library
-// draws them everywhere else.
+// LibraryChatTrackList — the songs a lookup answered with.
 //
 // ── THE IDS ARE RE-RESOLVED, NEVER TRUSTED ───────────────────────────────────
 //
@@ -18,14 +17,11 @@
 // UI-performance rules forbid database work in a view body outright, and a
 // transcript re-evaluates its rows on every scroll tick.
 //
-// ── WHY NOT A `Table` ─────────────────────────────────────────────────────────
+// ── NOT A LIST WITH A SELECTION ──────────────────────────────────────────────
 //
-// `SearchResultsView` uses `Table` + `.contextMenu(forSelectionType:)` because it
-// owns a selection. A transcript does not: these rows sit inside a scrolling
-// conversation, there is no multi-select, and a nested `Table`'s own scroll view
-// would fight the transcript's. So this is a `LazyVStack` of the shared
-// ``TrackListRow`` with a per-row `.contextMenu`, which is the same row every other
-// list surface renders.
+// These rows sit inside a scrolling conversation, whose own scrolling a nested list would
+// fight, so this is a stack of the row the rankings of "Your listening" are made of
+// (``StatsSongRow``), with the menu every song has.
 import DesignSystem
 import Persistence
 import Services
@@ -97,36 +93,34 @@ struct LibraryChatTrackList: View {
     let identifierPrefix: String
 
     @Environment(AppEnvironment.self) private var environment
-    @Environment(AppSettings.self) private var settings
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
 
     @State private var isExpanded = false
     @State private var favouriteOverrides: [Int64: Bool] = [:]
-    @State private var tagEditRequest: TagEditorRequest?
+    @State private var sheets = SongSheets()
 
     var body: some View {
         let displayed = Self.resolvedRows(rows, in: resolved)
-        let visible = Array(Self.visibleRows(displayed, isExpanded: isExpanded).enumerated())
         if !displayed.isEmpty {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(visible, id: \.element.id) { position, row in
-                    trackRow(row, position: position + 1)
-                }
+                ForEach(Self.visibleRows(displayed, isExpanded: isExpanded)) { row($0) }
                 if Self.showsExpander(displayed, isExpanded: isExpanded) {
-                    expander(total: displayed.count)
+                    LinkButton(title: LibraryChatStrings.showAllTracks(count: displayed.count)) { isExpanded = true }
+                        .padding(.horizontal, StatsColumns.edge)
+                        .padding(.vertical, 8)
+                        .accessibilityIdentifier("\(identifierPrefix).expander")
                 }
             }
-            .padding(.leading, tokens.spacing.medium)
+            // The covers stand under the first letter of the answer.
+            .padding(.horizontal, -StatsColumns.edge)
             .accessibilityIdentifier(identifierPrefix)
             .onFavouriteChange(in: environment) { change in
                 for id in change.trackIds {
                     favouriteOverrides[id] = change.isFavourite
                 }
             }
-            .sheet(item: $tagEditRequest) { request in
-                TagEditorSheet(records: request.records)
-            }
+            .songSheets(sheets) {}
         }
     }
 }
@@ -134,108 +128,43 @@ struct LibraryChatTrackList: View {
 // MARK: - Rows
 
 private extension LibraryChatTrackList {
-    func trackRow(_ row: ChatTrackRow, position: Int) -> some View {
-        TrackListRow(
-            number: position,
+    func row(_ row: ChatTrackRow) -> some View {
+        StatsSongRow(
             title: row.track.displayTitle,
             artist: row.track.artistName,
-            artistId: row.track.artistId,
-            duration: row.track.duration,
-            isPlaying: isCurrent(row),
-            availability: row.track.availability,
-            isFavourite: isFavourite(row),
-            onToggleFavourite: { toggleFavourite(row) },
-            karaokeState: environment.karaokeRowState(
-                filePath: row.track.filePath,
-                enabled: settings.karaokeEnabled
-            )
-        )
-        .contentShape(Rectangle())
-        .pointingHandCursor()
-        .onTapGesture(count: 2) { play(startingAt: row) }
-        .contextMenu { menu(for: row) }
-        .accessibilityIdentifier("\(identifierPrefix).row.\(row.id)")
-    }
-
-    func expander(total: Int) -> some View {
-        Button { isExpanded = true } label: {
-            Label {
-                Text(LibraryChatStrings.showAllTracks(count: total))
-            } icon: {
-                Image(systemName: "chevron.down")
+            song: row.scoped,
+            sheets: sheets,
+            onPlay: { play(startingAt: row) },
+            figures: {
+                HStack(spacing: 12) {
+                    FavouriteButton(isFavourite: isFavourite(row)) { toggleFavourite(row) }
+                        .hiFiInk()
+                    Text(verbatim: row.track.duration.map(SongWaveGeometry.clock) ?? "")
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+                        .frame(minWidth: 36, alignment: .trailing)
+                }
             }
-            .font(tokens.typography.caption.font)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(tokens.colors.accent.resolve(scheme))
-        .padding(.vertical, tokens.spacing.xxSmall)
-        .pointingHandCursor()
-        .accessibilityIdentifier("\(identifierPrefix).expander")
-    }
-
-    func isCurrent(_ row: ChatTrackRow) -> Bool {
-        row.id == environment.player.currentTrack?.trackID
+        )
+        .opacity(row.track.availability == .present ? 1 : 0.55)
+        .accessibilityIdentifier("\(identifierPrefix).row.\(row.id)")
     }
 
     func isFavourite(_ row: ChatTrackRow) -> Bool {
         favouriteOverrides[row.id] ?? row.scoped.isFavourite
     }
-}
 
-// MARK: - The menu, routed through the library's own action bodies
-
-private extension LibraryChatTrackList {
-    @ViewBuilder
-    func menu(for row: ChatTrackRow) -> some View {
-        Button { play(startingAt: row) } label: {
-            Label { Text(MacAMPStrings.menuPlay) } icon: { Image(systemName: "play.fill") }
-        }
-        Button { actions.playNext([TrackRef(record: row.track)]) } label: {
-            Label { Text(MacAMPStrings.menuPlayNext) } icon: { Image(systemName: "text.insert") }
-        }
-        Button { actions.enqueue([TrackRef(record: row.track)]) } label: {
-            Label { Text(MacAMPStrings.menuAddToQueue) } icon: { Image(systemName: "text.append") }
-        }
-        KaraokeRenderMenuButton(filePaths: [row.track.filePath], enabled: settings.karaokeEnabled)
-        if !environment.playlists.playlists.isEmpty {
-            Divider()
-            addToPlaylistMenu(row)
-        }
-        Divider()
-        Button { tagEditRequest = TrackRowActions.tagEditRequest(for: [row.track]) } label: {
-            Label { Text(MacAMPStrings.tagsMenuSingle) } icon: { Image(systemName: "tag") }
-        }
-    }
-
-    func addToPlaylistMenu(_ row: ChatTrackRow) -> some View {
-        Menu {
-            ForEach(environment.playlists.playlists, id: \.playlist.id) { item in
-                Button(item.playlist.name) {
-                    actions.addTracks([row.id], toPlaylist: item.playlist)
-                }
-            }
-        } label: {
-            Label { Text(MacAMPStrings.menuAddToPlaylist) } icon: { Image(systemName: "music.note.list") }
-        }
-    }
-
-    var actions: TrackRowActions {
-        TrackRowActions(environment: environment)
-    }
-
-    /// Plays the whole answered list, starting at the row the listener acted on.
-    ///
-    /// The list rather than the one track — unlike ``StatsRowActions``, where the
-    /// list is a ranking. Here it is a running order the assistant just proposed.
+    /// Plays the whole answered list, starting at the row the listener acted on. It is a
+    /// running order the assistant just proposed, unlike a ranking.
     func play(startingAt row: ChatTrackRow) {
         let refs = Self.resolvedRows(rows, in: resolved).map { TrackRef(record: $0.track) }
-        actions.play(refs, startingAt: row.id, source: .search)
+        TrackRowActions(environment: environment).play(refs, startingAt: row.id, source: .search)
     }
 
     func toggleFavourite(_ row: ChatTrackRow) {
         let wasFavourite = isFavourite(row)
         favouriteOverrides[row.id] = !wasFavourite
-        actions.toggleFavourite(row.track, wasFavourite: wasFavourite)
+        TrackRowActions(environment: environment).toggleFavourite(row.track, wasFavourite: wasFavourite)
     }
 }
 

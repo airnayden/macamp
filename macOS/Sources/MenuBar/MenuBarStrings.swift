@@ -1,21 +1,11 @@
-// MenuBarStrings — user-facing copy for the macOS menu-bar mini player.
-//
-// Every label resolves through a `LocalizedStringResource` with an English
-// `defaultValue`, so the running app and previews show real copy now and the
-// dotted keys (`app.menubar.<element>`) are the single handoff list for Task 44.
-// The MacAMP brand is NEVER localized — the show-main-window action pairs this
-// localized verb with a `Text(verbatim:)` brand token at the call site, so the
-// brand is never sent to a translator.
+// MenuBarStrings — the words of the little player in the menu bar.
 import Foundation
 
-/// Localized copy for the menu-bar mini player and its actions.
 enum MenuBarStrings {
-    /// The verb of the show-main-window action; the non-localized MacAMP brand is
-    /// appended verbatim after this word at the call site.
-    static let show = LocalizedStringResource(
-        "app.menubar.show",
-        defaultValue: "Show",
-        comment: "Menu-bar action that reveals and focuses the main window; the non-localized MacAMP brand is appended after this word"
+    static let open = LocalizedStringResource(
+        "app.menubar.open",
+        defaultValue: "Open MacAMP",
+        comment: "In the little player in the menu bar: brings the main window to the front. MacAMP is the app's name and stays as it is"
     )
     static let quit = LocalizedStringResource(
         "app.menubar.quit",
@@ -27,4 +17,12 @@ enum MenuBarStrings {
         defaultValue: "Mini Player",
         comment: "Accessibility label for the menu-bar mini-player popover"
     )
+
+    static func next(_ song: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.menubar.next",
+            defaultValue: "Next: \(song)",
+            comment: "At the foot of the little player in the menu bar. The placeholder is the title of the song that plays next"
+        )
+    }
 }

@@ -36,13 +36,14 @@ final class PlaylistFlowTests: XCTestCase {
     /// Twelve minutes of music are half a side of the shortest cassette, so nothing is left
     /// for its back. The back is there all the same, and says how much still fits on it.
     func testTheCassetteDecidesWhereTheTapeTurns() {
-        XCTAssertTrue(element("playlist.side.front").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("playlist.side.back").exists, "a tape as long as the playlist has two halves")
-        XCTAssertFalse(emptyBack.exists)
+        XCTAssertTrue(title("Attic Take").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("playlist.side.front").exists, "a tape as long as the playlist has one side")
+        XCTAssertFalse(element("playlist.side.back").exists)
         capture("The whole playlist")
 
         choose(cassette: "46")
         XCTAssertTrue(emptyBack.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("playlist.side.front").exists)
         XCTAssertEqual(rows.count, Self.songs)
         capture("On a cassette of 46 minutes")
 

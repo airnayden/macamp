@@ -36,7 +36,7 @@ struct PlaylistActions {
     func play(_ songs: [TrackRecord], of playlist: PlaylistRecord, from place: Int?, shuffled: Bool) {
         let tape = Tape(
             lengths: songs.map(\.duration),
-            side: PlaylistTapeModel.sideLength(minutes: playlist.tapeMinutes)
+            on: PlaylistTapeModel.cassette(minutes: playlist.tapeMinutes)
         )
         let cut = Self.cut(tape, from: place ?? 0)
         start(Array(songs[cut.songs]), of: playlist, at: cut.start, shuffled: place == nil ? shuffled : nil)

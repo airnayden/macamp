@@ -14,12 +14,22 @@ extension MacAMPStrings {
     )
 
     /// - Parameter percent: the current volume, `0...100`.
-    static func volumeHelp(percent: Int) -> LocalizedStringResource {
-        let amount = (Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))
-        return LocalizedStringResource(
-            "app.player.volumeHelp",
-            defaultValue: "Volume \(amount). Double-click to mute.",
-            comment: "Hover tooltip of the volume knob. The placeholder is a percentage such as 62%"
+    static func volumeHelp(_ percentage: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "app.player.volume.help",
+            defaultValue: "Volume \(percentage). The mouse wheel changes it too.",
+            comment: "Hover tooltip of the volume slider. The placeholder is a percentage such as 62%"
         )
     }
+
+    static let playerMute = LocalizedStringResource(
+        "app.player.mute",
+        defaultValue: "Mute",
+        comment: "Name and tooltip of the player-bar key that silences the music"
+    )
+    static let playerUnmute = LocalizedStringResource(
+        "app.player.unmute",
+        defaultValue: "Turn the sound back on",
+        comment: "Name and tooltip of the player-bar key that silences the music, while it is silent"
+    )
 }

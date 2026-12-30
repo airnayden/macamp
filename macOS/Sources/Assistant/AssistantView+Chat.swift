@@ -25,7 +25,6 @@
 // `.task(id:)`, because `AssistantAvailabilityProbe.current` crosses into the
 // system's language-model service. `AppEnvironment.chatAvailability` — which DOES
 // probe — is for the composition root, where it runs once per conversation.
-import DesignSystem
 import Persistence
 import Services
 import SwiftUI
@@ -83,7 +82,7 @@ extension AssistantView {
     /// `AssistantViewModel.apply` refuses a handle the pending store does not hold.
     func openChatProposal(_ proposal: AIProposal) {
         environment.restoreDiscardedProposal(proposal)
-        presented = .proposal(proposal)
+        nav.review(proposal)
     }
 
     /// Warms the tier because the listener started typing. Idempotent per conversation.
@@ -116,7 +115,7 @@ extension AssistantView {
         case let .consentRequired(id, displayName):
             // The text is deliberately NOT cleared: declining must leave the request
             // exactly as typed so the listener can send it the ordinary way.
-            presented = .browsingConsent(LibraryBrowsingDisclosure(id: id, displayName: displayName))
+            asksToBrowse = LibraryBrowsingDisclosure(id: id, displayName: displayName)
         case .intelligenceOff, .appleIntelligenceUnavailable, .providerCannotChat,
              .providerNeedsModel, .consentDeclined:
             hasAttemptedChat = true
@@ -133,21 +132,7 @@ extension AssistantView {
     }
 
     /// Clears the conversation AND the tier's own history. See ``LibraryChatViewModel/reset()``.
-    var resetButton: some View {
-        Button(action: resetChat) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-                .padding(tokens.spacing.xSmall)
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .help(LibraryChatStrings.resetHelp)
-        .accessibilityLabel(Text(LibraryChatStrings.resetTitle))
-        .accessibilityIdentifier("assistant.chat.reset")
-    }
-
-    private func resetChat() {
+    func resetChat() {
         chat?.reset()
         hasAttemptedChat = false
     }
@@ -165,7 +150,7 @@ extension AssistantView {
             onAccept: {
                 settings.recordLibraryBrowsingConsent(forConnectorID: disclosure.id)
                 chatDeclinedProviderID = nil
-                presented = nil
+                asksToBrowse = nil
                 submitRouted()
             },
             onDecline: {

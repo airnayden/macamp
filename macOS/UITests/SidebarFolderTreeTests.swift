@@ -88,15 +88,15 @@ final class SidebarFolderTreeTests: XCTestCase {
 
         app.typeKey(",", modifierFlags: .command)
         app.selectSettingsSection("library")
-        let settings = app.windows.containing(.any, identifier: "preferences.sidebar").firstMatch
-        let remove = settings.buttons.matching(identifier: "Remove Folder")
+        let settings = app.settingsPage
+        let remove = settings.buttons.matching(NSPredicate(format: "label == %@", "Remove folder"))
             .allElementsBoundByIndex.first { button in
                 settings.staticTexts["Fixture Singles"].frame.insetBy(dx: -500, dy: -14).intersects(button.frame)
             }
         XCTAssertNotNil(remove)
         remove?.click()
         XCTAssertTrue(settings.staticTexts["Fixture Singles"].waitForNonExistence(timeout: 10))
-        settings.buttons[XCUIIdentifierCloseWindow].click()
+        app.closeSettings()
 
         XCTAssertTrue(root.waitForNonExistence(timeout: 15))
         XCTAssertTrue(folderRow(named: "Fixture Library").exists)

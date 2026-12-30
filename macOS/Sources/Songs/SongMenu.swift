@@ -139,7 +139,7 @@ struct SongMenu<Extra: View>: View {
                 environment.toast.show(text: String(localized: AIActionStrings.nothingToPropose))
                 return
             }
-            nav.pendingProposal = proposal
+            nav.review(proposal)
         }
     }
 }

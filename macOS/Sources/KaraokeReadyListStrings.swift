@@ -28,7 +28,7 @@ extension MacAMPStrings {
     static func karaokeReadyRemove(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.karaoke.ready.remove",
-            defaultValue: "Remove ^[\(count) Karaoke Version](inflect: true)",
+            defaultValue: "Remove ^[\(count) karaoke version](inflect: true)",
             comment: "Destructive context-menu item deleting the cached karaoke instrumental for the selected tracks"
         )
     }

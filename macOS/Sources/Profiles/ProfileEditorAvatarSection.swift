@@ -1,5 +1,5 @@
-// ProfileEditorAvatarSection — the editor's avatar picker: a "Choose Photo…"
-// importer plus the preset grid, with an optional custom-photo tile.
+// ProfileEditorAvatarSection — a listener's picture: the chosen one in a dial, the twelve
+// that come with MacAMP, and a photo of one's own.
 //
 // `avatarImagePath == nil` renders the selected `avatarId` preset; a non-nil path
 // renders the custom image the shell copied into Application Support. Picking any
@@ -7,9 +7,6 @@
 // owns the this-session file churn (deleting an orphaned re-import); the parent's
 // Save cleans up the profile's ORIGINAL image when it changes. All image work goes
 // through DesignSystem's AppKit-free ``ProfileAvatarImage`` / ``ProfileAvatarImageStore``.
-//
-// Extracted from ``ProfileEditorView`` (mirroring ``ProfileEditorPINSection``) to
-// keep both files under the SwiftLint file-length budget.
 import DesignSystem
 import Persistence
 import SwiftUI
@@ -31,90 +28,49 @@ struct ProfileEditorAvatarSection: View {
     private let store = ProfileAvatarImageStore()
 
     var body: some View {
-        Section {
-            choosePhotoButton
-            avatarGrid
-        } header: {
-            Text(ProfileStrings.editorSectionAvatar)
-        }
-    }
-}
-
-// MARK: - Rows
-
-private extension ProfileEditorAvatarSection {
-    var choosePhotoButton: some View {
-        Button {
-            isImportingPhoto = true
-        } label: {
-            Label {
-                Text(ProfileStrings.editorChoosePhoto)
-            } icon: {
-                Image(systemName: "photo.on.rectangle")
+        VStack(spacing: 18) {
+            AvatarDial(size: 122, isLit: true) {
+                ProfileAvatarView(preset: selectedPreset, imagePath: avatarImagePath, size: 122 * 0.7)
             }
-        }
-        .accessibilityIdentifier("profiles.editor.choosePhotoButton")
-        .fileImporter(
-            isPresented: $isImportingPhoto,
-            allowedContentTypes: [.image],
-            allowsMultipleSelection: false
-        ) { result in
-            handleImport(result)
-        }
-    }
-
-    var avatarGrid: some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 56), spacing: tokens.spacing.small)],
-            spacing: tokens.spacing.small
-        ) {
-            if avatarImagePath != nil {
-                customTile
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(
+                avatarImagePath == nil ? selectedPreset.accessibilityLabel : ProfileStrings.editorCustomPhotoTile
+            ))
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 4), spacing: 8) {
+                ForEach(ProfileAvatarPreset.allCases, content: tile)
             }
-            ForEach(ProfileAvatarPreset.allCases) { preset in
-                avatarTile(preset)
-            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(ProfileStrings.editorAvatarPickerLabel))
+            MetalButton(ListenerStrings.photo, icon: "photo") { isImportingPhoto = true }
+                .accessibilityIdentifier("profiles.editor.choosePhotoButton")
+                .fileImporter(
+                    isPresented: $isImportingPhoto,
+                    allowedContentTypes: [.image],
+                    allowsMultipleSelection: false
+                ) { result in
+                    handleImport(result)
+                }
         }
-        .padding(.vertical, tokens.spacing.xxSmall)
-        .accessibilityLabel(Text(ProfileStrings.editorAvatarPickerLabel))
+        .frame(width: 176)
     }
 
-    var customTile: some View {
-        Button {
-            // The custom photo is already active; re-tapping it is a no-op. Users
-            // switch away by picking a preset, or replace it via "Choose Photo…".
-        } label: {
-            ProfileAvatarView(preset: selectedPreset, imagePath: avatarImagePath, size: 52)
-                .overlay { selectionRing(active: true) }
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("profiles.editor.avatarTile.custom")
-        .accessibilityAddTraits(.isSelected)
-        .accessibilityLabel(Text(ProfileStrings.editorCustomPhotoTile))
-    }
-
-    func avatarTile(_ preset: ProfileAvatarPreset) -> some View {
+    private func tile(_ preset: ProfileAvatarPreset) -> some View {
         let isSelected = avatarImagePath == nil && preset == selectedPreset
         return Button {
             selectedPreset = preset
             setAvatarImagePath(nil)
         } label: {
-            ProfileAvatarView(preset: preset, size: 52)
-                .overlay { selectionRing(active: isSelected) }
+            ProfileAvatarView(preset: preset, size: 28)
+                .padding(4)
+                .overlay {
+                    if isSelected { Circle().strokeBorder(tokens.hifi.gold.resolve(scheme), lineWidth: 2) }
+                }
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .pointingHandCursor()
         .accessibilityIdentifier("profiles.editor.avatarTile.\(preset.rawValue)")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    @ViewBuilder
-    func selectionRing(active: Bool) -> some View {
-        if active {
-            Circle().strokeBorder(
-                tokens.colors.accent.resolve(scheme),
-                lineWidth: tokens.spacing.xxSmall * 0.75
-            )
-        }
     }
 }
 

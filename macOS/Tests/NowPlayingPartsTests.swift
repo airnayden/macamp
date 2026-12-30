@@ -14,12 +14,22 @@ struct NowPlayingPartsTests {
         TrackRef(filePath: "/music/\($0).flac", title: "Song \($0)", artist: "Band", duration: 100)
     }
 
-    private static let list = DeckModel.List(tapeID: "playlist.7", title: "Kitchen", label: nil)
+    private static let list = DeckModel.List(tapeID: "album.7", title: "Kitchen", label: nil, cassette: .halves)
 
     // MARK: The deck
 
-    @Test("a playlist is a tape with two sides")
+    @Test("a playlist without a cassette is a tape with one side, which cannot be turned over")
     func playlist() {
+        let list = DeckModel.List(tapeID: "playlist.7", title: "Drive", label: nil, cassette: .oneSide)
+        let content = DeckModel.content(track: Self.songs[2], list: list) { Self.songs }
+
+        #expect(content.side == .front)
+        #expect(content.tape?.firstSong(afterTurningFrom: .front) == nil)
+        #expect(content.played(elapsed: 50, duration: 100) == 0.625)
+    }
+
+    @Test("an album is a tape with two sides")
+    func album() {
         let content = DeckModel.content(track: Self.songs[2], list: Self.list) { Self.songs }
 
         #expect(content.title == "Kitchen")

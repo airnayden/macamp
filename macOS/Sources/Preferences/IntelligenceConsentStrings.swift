@@ -27,7 +27,7 @@ extension PreferencesStrings {
     )
     static let connectorConsentAccept = LocalizedStringResource(
         "app.preferences.intelligence.consent.accept",
-        defaultValue: "Accept and Save",
+        defaultValue: "Accept and save",
         comment: "Button accepting the payload disclosure and committing the provider's setup"
     )
     static let connectorConsentCancel = LocalizedStringResource(

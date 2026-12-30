@@ -338,13 +338,13 @@ extension StateRestorationController {
     /// appearing). Runs AFTER the catch-up scan, so a mix is drawn from the library
     /// as it is now rather than as it was when the app last closed.
     ///
-    /// Costs nothing twice over when it should: `intelligence` is `nil` while the
-    /// master toggle is off, and `refreshIfStale` returns before touching the
-    /// generator when every kind is inside its TTL.
+    /// Costs nothing when it should: `intelligence` is `nil` while the master toggle is
+    /// off, and `refreshIfStale` returns early when every kind is inside its TTL.
     func refreshGeneratedPlaylistsIfStale() async {
         guard let generated = environment.intelligence?.generatedPlaylists else { return }
         let profileId = environment.profileService.activeProfile.id ?? ProfileRecord.guestID
-        _ = try? await generated.refreshIfStale(profileId: profileId)
+        let made = try? await generated.refreshIfStale(profileId: profileId)
+        if made?.isEmpty == false { environment.playlists.noteChange() }
     }
 }
 

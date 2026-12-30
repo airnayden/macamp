@@ -22,6 +22,8 @@ import Persistence
         /// Reuse an existing database file instead of rebuilding it — the
         /// relaunch-and-assert-persistence scenarios.
         var preserveExisting = false
+        /// No song and no folder at all, as on the first start.
+        var isEmpty = false
         /// Per-profile lifetime counters with deliberately NO `playEvent` rows.
         var lifetimePlayCounts = false
         /// The widened library the contextual-action suites drive
@@ -53,6 +55,7 @@ import Persistence
         static func fromLaunchEnvironment(_ environment: [String: String]) -> UITestFixtureOptions {
             UITestFixtureOptions(
                 preserveExisting: environment["UITEST_PRESERVE_DATABASE"] == "1",
+                isEmpty: environment["UITEST_NO_MUSIC"] == "1",
                 lifetimePlayCounts: environment["UITEST_SEED_PLAY_COUNTS"] == "1",
                 contextualActions: environment[AIContextualFixture.environmentKey] == "1",
                 hygiene: environment[HygieneFixture.environmentKey] == "1",

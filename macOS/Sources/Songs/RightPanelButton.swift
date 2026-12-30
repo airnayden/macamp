@@ -12,7 +12,8 @@ struct RightPanelButton: View {
 
     var body: some View {
         HeaderButton(icon: "sidebar.trailing", title: MacAMPStrings.helpRightPanel, isIconOnly: true) {
-            withAnimation(.easeOut(duration: 0.15)) { nav.toggleRightPanel(tier) }
+            nav.toggleRightPanel(tier)
         }
+        .accessibilityIdentifier("rightPanel.toggle")
     }
 }

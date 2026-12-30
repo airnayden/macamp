@@ -35,7 +35,7 @@
 // `EQViewModel.replayGainMode` and nothing else. Observing that one property covers
 // both; a pane-local `.onChange` would cover one and leave the other dead,
 // which is the state this file exists to end. Same reasoning
-// `IntelligencePreferencesPane` records for the Intelligence master toggle.
+// `IntelligenceSettings` records for the Intelligence master toggle.
 import AudioEngine
 import Foundation
 import GRDB

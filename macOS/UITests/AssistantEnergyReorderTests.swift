@@ -33,7 +33,7 @@ extension AssistantFlowTests {
         XCTAssertTrue(reorder.waitForExistence(timeout: 15), "the submenu should offer the energy reorder")
         XCTAssertTrue(
             reorder.isEnabled,
-            "a fully analyzed library must enable Reorder by Energy at launch, with no visit to the Intelligence pane"
+            "a fully analyzed library must enable Reorder by Energy at launch, with no visit to Settings"
         )
         snap("energy-reorder-enabled")
     }
@@ -51,7 +51,7 @@ extension AssistantFlowTests {
 
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "an analyzed playlist must open the same preview sheet every other proposal uses"
+            "an analyzed playlist must open in the same panel as every other proposal"
         )
         XCTAssertTrue(element("assistant.discardButton").exists, "reviewable, and discardable, before anything changes")
         snap("energy-reorder-proposal")
@@ -106,8 +106,9 @@ extension AssistantFlowTests {
         openIntelligencePane()
 
         let rescan = element("intelligence.analysisRescan")
-        XCTAssertTrue(rescan.waitForExistence(timeout: 30), "the Audio Analysis section should offer a re-analysis")
+        XCTAssertTrue(rescan.waitForExistence(timeout: 30), "the page should offer a re-analysis")
         let coverageBefore = element("intelligence.analysisCoverage").value as? String
+        app.scrollSettings(to: rescan)
         rescan.click()
 
         let cancel = element("intelligence.analysisRescanCancel")
@@ -170,9 +171,6 @@ private extension AssistantFlowTests {
         app.menuItems[label].firstMatch
     }
 
-    /// Mirrors `IntelligencePaneUITests.openIntelligenceTab()`: the tab is reached by
-    /// TITLE across both element types SwiftUI may vend for it, because the pane's
-    /// identifier does not survive `TabView`'s AppKit lowering on every OS.
     func openIntelligencePane() {
         XCTAssertTrue(
             element("sidebar.row.allTracks").waitForExistence(timeout: 30),

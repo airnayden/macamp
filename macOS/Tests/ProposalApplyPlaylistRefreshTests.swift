@@ -33,9 +33,9 @@ struct ProposalApplyPlaylistRefreshTests {
         #expect(playlists.revision > before)
     }
 
-    @Test("the sheet says that something changed, and the page listens")
-    func theSheetAndThePageAreConnected() throws {
-        #expect(try Source.text("macOS/Sources/Assistant/ProposalPreviewSheet.swift")
+    @Test("the panel says that something changed, and the page listens")
+    func thePanelAndThePageAreConnected() throws {
+        #expect(try Source.text("macOS/Sources/Assistant/ProposalPanel.swift")
             .contains("environment.playlists.noteChange()"))
         #expect(try Source.text("macOS/Sources/Playlists/PlaylistPage.swift")
             .contains("playlists: environment.playlists.revision"))

@@ -112,6 +112,11 @@ public struct TagFormModel: Equatable, Sendable {
         return fields.values.contains { $0.isDirty }
     }
 
+    /// How many fields would be written; the artwork counts as one.
+    public var changeCount: Int {
+        fields.values.count(where: \.isDirty) + (artwork == .unchanged ? 0 : 1)
+    }
+
     /// Records an edit: marks the field dirty and clears any "mixed" placeholder
     /// (once typed, the field holds a concrete value to write to every track).
     public mutating func setField(_ field: TagField, to text: String) {

@@ -1,4 +1,4 @@
-// PlaylistTapeModel — one playlist as the listener sees it: a cassette with two sides.
+// PlaylistTapeModel — one playlist as the listener sees it: a cassette.
 //
 // It knows every place in the playlist from the start, which takes a few bytes a song, and
 // reads the songs themselves only as they come into view. So the sides add up and any song
@@ -52,7 +52,7 @@ public final class PlaylistTapeModel {
     public let playlistId: Int64
     public private(set) var entries: [PlaylistEntry] = []
     public private(set) var tape = Tape(lengths: [])
-    /// The cassette the playlist is on, `nil` for one as long as the playlist.
+    /// The cassette the playlist is on, `nil` for a single side as long as the playlist.
     public private(set) var minutes: Int?
     public private(set) var lines: [Line] = []
     public private(set) var filter = Filter()
@@ -86,13 +86,8 @@ public final class PlaylistTapeModel {
         self.onWrite = onWrite
     }
 
-    /// Seconds one side takes, `nil` for a tape as long as the playlist.
-    public var sideLength: Double? {
-        Self.sideLength(minutes: minutes)
-    }
-
-    public nonisolated static func sideLength(minutes: Int?) -> Double? {
-        minutes.map { Double($0) * 30 }
+    public nonisolated static func cassette(minutes: Int?) -> Tape.Cassette {
+        minutes.map { .sides(seconds: Double($0) * 30) } ?? .oneSide
     }
 
     /// Seconds of the whole playlist.
@@ -205,7 +200,7 @@ public extension PlaylistTapeModel {
 private extension PlaylistTapeModel {
     func show(_ entries: [PlaylistEntry]) {
         self.entries = entries
-        tape = Tape(lengths: entries.map(\.seconds), side: sideLength)
+        tape = Tape(lengths: entries.map(\.seconds), on: Self.cassette(minutes: minutes))
         if let matches {
             lines = matches.map(Line.song)
             return
@@ -214,13 +209,15 @@ private extension PlaylistTapeModel {
             lines = []
             return
         }
-        var lines = [Line.side(.front)] + entries[..<tape.turnIndex].map(Line.song)
-        // A cassette has a back even with nothing on it, and how much still fits is worth
-        // knowing.
-        if tape.hasBack || minutes != nil {
-            lines.append(.side(.back))
-            lines += entries[tape.turnIndex ..< tape.endIndex].map(Line.song)
+        guard minutes != nil else {
+            // One side needs no heading that says which.
+            lines = entries.map(Line.song)
+            return
         }
+        var lines = [Line.side(.front)] + entries[..<tape.turnIndex].map(Line.song)
+        // The back is there even with nothing on it: how much still fits is worth knowing.
+        lines.append(.side(.back))
+        lines += entries[tape.turnIndex ..< tape.endIndex].map(Line.song)
         if tape.endIndex < entries.count {
             lines.append(.leftOver)
             lines += entries[tape.endIndex...].map(Line.song)

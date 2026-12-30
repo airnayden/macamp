@@ -19,12 +19,12 @@ extension MacAMPStrings {
     )
     static let downloadsQueueUnavailableTitle = LocalizedStringResource(
         "app.downloads.queue.unavailableTitle",
-        defaultValue: "Downloads Are Starting Up",
+        defaultValue: "Downloads are starting up",
         comment: "Placeholder title shown before the download queue has finished being built"
     )
     static let downloadsQueueUnavailableMessage = LocalizedStringResource(
         "app.downloads.queue.unavailableMessage",
-        defaultValue: "This pane is ready a moment after MacAMP finishes launching",
+        defaultValue: "Ready a moment after MacAMP has started",
         comment: "Placeholder message shown before the download queue has finished being built"
     )
     static let downloadsQueueDownloadingHeader = LocalizedStringResource(
@@ -67,7 +67,7 @@ extension MacAMPStrings {
     )
     static let downloadsQueueCancel = LocalizedStringResource(
         "app.downloads.queue.cancel",
-        defaultValue: "Cancel Download",
+        defaultValue: "Cancel download",
         comment: "Row button cancelling the download that is currently transferring"
     )
     static let downloadsQueueRemove = LocalizedStringResource(

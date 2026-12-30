@@ -2,8 +2,8 @@
 //
 // ── THE STRING IS THE MESSAGE, NOT WHAT THE ROW DREW ─────────────────────────
 //
-// A bubble renders `message.text` through `Text(verbatim:)` and speaks a DIFFERENT
-// string: `spoken(_:_:)` prefixes the role ("You: …"), which is chrome for VoiceOver
+// An answer is drawn through `styled(_:)`, and a bubble speaks a DIFFERENT string
+// again: `spoken(_:_:)` prefixes the role ("You: …"), which is chrome for VoiceOver
 // and must never reach the pasteboard. `copyText(for:)` therefore reads the model, not
 // the view — the same reason `LibraryChatSuggestionList.copyText(for:)` returns the
 // row's URL rather than the display name beside it.
@@ -33,24 +33,22 @@
 // `NSMenu` row never receives `.onHover`, and its visible label already names the
 // action. That is the same exemption the "Copy Link" item takes.
 //
-// ── THE THIRD AFFORDANCE: A BUTTON THE POINTER REVEALS ──────────────────────
+// ── THE THIRD AFFORDANCE: A BUTTON ───────────────────────────────────────────
 //
 // Selection and the menu each cost something to discover — a drag, or a right-click
-// on a surface that gives no sign it has a menu. The hover button is the one-click
-// path, and it reads the SAME `canCopy(_:)`, so the three affordances cannot
-// disagree about which rows are copyable.
+// on a surface that gives no sign it has a menu. The button is the one-click path. An
+// answer has it at its foot all the time (`LibraryChatMessageRow.copyKey`); a question has
+// no foot, so its button comes with the pointer. All of them read the SAME `canCopy(_:)`,
+// so the affordances cannot disagree about which rows are copyable.
 //
-// Two shapes here are load-bearing rather than stylistic:
+// Two shapes of the one that comes with the pointer are load-bearing:
 //
 // 1. It is attached ABOVE the bubble's `.accessibilityElement(children: .combine)`.
 //    Combined children are gone, so a button added underneath that modifier would be
 //    folded into the bubble's label instead of staying its own element.
-// 2. It is revealed by a plain opacity toggle, never by insertion, so the bubble cannot reflow under the pointer and
-//    there is no motion to suppress. Hit-testing follows the same flag, because an
+// 2. It is revealed by a plain opacity toggle, never by insertion, so the bubble cannot
+//    reflow under the pointer. Hit-testing follows the same flag, because an
 //    invisible-but-live button would swallow the text selection at that corner.
-//
-// This one DOES take `.help` and `.pointingHandCursor()`: it is icon-only, and it
-// does receive `.onHover`.
 import AppKit
 import DesignSystem
 import SwiftUI
@@ -73,6 +71,31 @@ extension LibraryChatMessageRow {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(copyText(for: message), forType: .string)
+    }
+}
+
+// MARK: - What is drawn
+
+extension LibraryChatMessageRow {
+    static let wordSize: CGFloat = 14.5
+
+    /// An answer's words, with `**this**` in bold rather than between asterisks.
+    ///
+    /// Only that one mark. Names have asterisks and underscores of their own (*NSYNC,
+    /// M*A*S*H), and a link would hide the address behind words the model has chosen.
+    static func styled(_ text: String) -> AttributedString {
+        var words = AttributedString()
+        var rest = text[...]
+        while let match = rest.firstMatch(of: /\*\*([^\s*](?:[^\n]*?[^\s*])??)\*\*/) {
+            words += AttributedString(rest[..<match.range.lowerBound])
+            var bold = AttributedString(match.output.1)
+            bold.inlinePresentationIntent = .stronglyEmphasized
+            // The words around it are not regular either, so the mark alone would not show.
+            bold.font = .system(size: wordSize, weight: .bold)
+            words += bold
+            rest = rest[match.range.upperBound...]
+        }
+        return words + AttributedString(rest)
     }
 }
 
@@ -123,10 +146,10 @@ extension LibraryChatMessageRow {
 // MARK: - The affordances a bubble carries
 
 extension View {
-    /// Selection, a context-menu Copy, and a hover Copy button for one transcript
-    /// message.
+    /// Selection and a context-menu Copy for one transcript message, and for a question
+    /// a Copy button that comes with the pointer.
     ///
-    /// Three, because they answer different listeners: `.textSelection(.enabled)` is
+    /// They answer different listeners: `.textSelection(.enabled)` is
     /// the platform-native path (drag, then ⌘C, and part of a message rather than all
     /// of it), the menu is the discoverable one, and the button is the one-click one.
     /// None fights the row — a bubble carries no tap gesture and no other menu, and
@@ -148,7 +171,7 @@ private struct ChatMessageCopyAffordances: ViewModifier {
     func body(content: Content) -> some View {
         content
             .textSelection(.enabled)
-            .overlay(alignment: .topTrailing) { copyButton }
+            .overlay(alignment: .topTrailing) { if message.role == .listener { copyButton } }
             .contextMenu { copyMenuItem }
             .onHover { isHovering = $0 }
     }
@@ -180,10 +203,11 @@ private extension ChatMessageCopyAffordances {
                 LibraryChatMessageRow.announceCopied(on: environment.toast)
             } label: {
                 Image(systemName: LibraryChatMessageRow.copyButtonSymbol)
-                    .font(tokens.typography.caption.font)
-                    .foregroundStyle(glyphColor)
-                    .frame(width: tokens.spacing.large, height: tokens.spacing.large)
-                    .background(chip)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                    .frame(width: 24, height: 24)
+                    .background(tokens.hifi.panel.resolve(scheme), in: Circle())
+                    .overlay { Circle().strokeBorder(tokens.hifi.veil.resolve(scheme).opacity(0.3), lineWidth: 1) }
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -193,47 +217,9 @@ private extension ChatMessageCopyAffordances {
             .accessibilityIdentifier(
                 LibraryChatMessageRow.copyButtonIdentifier(role: message.role, index: index)
             )
-            .padding(tokens.spacing.xxSmall)
+            .offset(x: 9, y: -9)
             .opacity(isRevealed ? 1 : 0)
             .allowsHitTesting(isRevealed)
-        }
-    }
-}
-
-// MARK: - What the button is drawn on
-
-private extension ChatMessageCopyAffordances {
-    var chip: some View {
-        Circle()
-            .fill(chipFill)
-            .overlay(
-                Circle().strokeBorder(
-                    tokens.colors.separator.resolve(scheme),
-                    lineWidth: tokens.spacing.hairline
-                )
-            )
-            .shadow(
-                color: .black.opacity(tokens.elevation.low.colorOpacity),
-                radius: tokens.elevation.low.radius,
-                x: tokens.elevation.low.offsetX,
-                y: tokens.elevation.low.offsetY
-            )
-    }
-
-    /// The bubbles sit on different fills, so one chip colour cannot read on both.
-    /// Exhaustive over the role rather than defaulted, so a third bubble kind has to
-    /// answer where its button is legible before it can ship.
-    var chipFill: Color {
-        switch message.role {
-        case .listener: tokens.colors.onAccent.resolve(scheme)
-        case .assistant: tokens.colors.surface.resolve(scheme)
-        }
-    }
-
-    var glyphColor: Color {
-        switch message.role {
-        case .listener: tokens.colors.accent.resolve(scheme)
-        case .assistant: tokens.colors.textSecondary.resolve(scheme)
         }
     }
 }

@@ -74,23 +74,21 @@ extension AIChatE2EUITests {
             card.waitForExistence(timeout: 60),
             "the filed proposal should appear as a card in the transcript"
         )
-        XCTAssertTrue(
-            waitUntil("the proposal card states its size", timeout: 15) {
-                Self.combinedText(card).contains("25")
-            },
-            "the proposal card should state the count the listener asked for, got: \(Self.combinedText(card))"
-        )
+        let words = card.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "25 songs", "25 songs")
+        ).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 15), "the card should state the count the listener asked for")
         snap("t15a-proposal-card")
 
         card.click()
         XCTAssertTrue(
             element("assistant.proposalList").waitForExistence(timeout: 30),
-            "tapping the card should open the review sheet"
+            "clicking the card should open the suggestion"
         )
         let rows = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "assistant.proposalTrack.")
         )
-        XCTAssertEqual(rows.count, 25, "the review sheet should list exactly the 25 proposed tracks")
+        XCTAssertEqual(rows.count, 25, "the panel should list exactly the 25 proposed tracks")
         snap("t15a-proposal-preview")
     }
 }
@@ -165,6 +163,10 @@ extension AIChatE2EUITests {
 
         let answer = element("assistant.chat.assistant.1")
         XCTAssertTrue(answer.waitForExistence(timeout: 90), "an unreachable tool must still produce an answer")
+        // What was looked up stands behind a line of its own.
+        let lookups = element("assistant.chat.lookups.1")
+        XCTAssertTrue(lookups.waitForExistence(timeout: 30), "the answer should say that something was looked up")
+        lookups.click()
         XCTAssertTrue(
             element("assistant.chat.tool.mcp__fixture__echo").waitForExistence(timeout: 30),
             "the unreachable tool should still be reported as an activity row in the transcript"

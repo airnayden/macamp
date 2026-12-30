@@ -14,7 +14,7 @@ enum TagsPanelStrings {
     )
     static let emptyTitle = LocalizedStringResource(
         "app.tags.empty.title",
-        defaultValue: "No Track Playing",
+        defaultValue: "No song playing",
         comment: "Title shown in the tags panel when nothing is playing"
     )
 
@@ -35,7 +35,7 @@ enum TagsPanelStrings {
 
     static let fieldAlbumArtist = LocalizedStringResource(
         "app.tags.field.albumArtist",
-        defaultValue: "Album Artist",
+        defaultValue: "Album artist",
         comment: "Field label for the album-artist tag"
     )
     static let fieldGenre = LocalizedStringResource(
@@ -50,12 +50,12 @@ enum TagsPanelStrings {
     )
     static let fieldTrackNumber = LocalizedStringResource(
         "app.tags.field.trackNumber.short",
-        defaultValue: "Track No.",
+        defaultValue: "Track no.",
         comment: "Field label for the track-number tag"
     )
     static let fieldDiscNumber = LocalizedStringResource(
         "app.tags.field.discNumber.short",
-        defaultValue: "Disc No.",
+        defaultValue: "Disc no.",
         comment: "Field label for the disc-number tag"
     )
     static let fieldBitrate = LocalizedStringResource(
@@ -65,12 +65,12 @@ enum TagsPanelStrings {
     )
     static let fieldSampleRate = LocalizedStringResource(
         "app.tags.field.sampleRate",
-        defaultValue: "Sample Rate",
+        defaultValue: "Sample rate",
         comment: "Field label for the audio sample rate"
     )
     static let fieldBitDepth = LocalizedStringResource(
         "app.tags.field.bitDepth",
-        defaultValue: "Bit Depth",
+        defaultValue: "Bit depth",
         comment: "Field label for the audio bit depth"
     )
     static let fieldChannels = LocalizedStringResource(
@@ -85,12 +85,12 @@ enum TagsPanelStrings {
     )
     static let fieldFilePath = LocalizedStringResource(
         "app.tags.field.filePath",
-        defaultValue: "File Path",
+        defaultValue: "File path",
         comment: "Field label for the backing file path"
     )
     static let fieldFileSize = LocalizedStringResource(
         "app.tags.field.fileSize",
-        defaultValue: "File Size",
+        defaultValue: "File size",
         comment: "Field label for the backing file size"
     )
 }

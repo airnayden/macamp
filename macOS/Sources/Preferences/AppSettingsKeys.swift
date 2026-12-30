@@ -120,14 +120,21 @@ enum AppSettingsKeys {
     static let crossfeedPreset = "com.example.macamp.settings.crossfeed.preset"
     static let crossfeedCustomCutFrequency = "com.example.macamp.settings.crossfeed.customCutFrequency"
     static let crossfeedCustomFeedDB = "com.example.macamp.settings.crossfeed.customFeedDB"
-    // LANGUAGE — the interface language the listener chose, or ABSENT for "follow the
-    // system". A key of our own beside the `AppleLanguages` array macOS actually reads,
-    // NOT instead of it: `UserDefaults.standard.object(forKey: "AppleLanguages")` answers
-    // from `NSGlobalDomain` when this app has no override, so the resolved read cannot
-    // tell "the listener chose English" from "the system is English". Measured — a fresh
-    // domain reads back `["en-BG", "bg-BG"]` with nothing of ours written. See
-    // `AppLanguageOverride`.
+    /// LANGUAGE — the interface language the listener chose, or ABSENT for "follow the
+    /// system". A key of our own beside the `AppleLanguages` array macOS actually reads,
+    /// NOT instead of it: `UserDefaults.standard.object(forKey: "AppleLanguages")` answers
+    /// from `NSGlobalDomain` when this app has no override, so the resolved read cannot
+    /// tell "the listener chose English" from "the system is English". Measured — a fresh
+    /// domain reads back `["en-BG", "bg-BG"]` with nothing of ours written. See
+    /// `AppLanguageOverride`.
     static let appLanguage = "com.example.macamp.settings.appLanguage"
+    // LOOK — how the window looks and what its lights do (see `AppSettings+Look`).
+    static let artworkStrength = "com.example.macamp.settings.look.artworkStrength"
+    static let usesCoverColours = "com.example.macamp.settings.look.coverColours"
+    static let lightsFollowMusic = "com.example.macamp.settings.look.musicLights"
+    static let dimsWhileBrowsing = "com.example.macamp.settings.look.dimWhileBrowsing"
+    static let drivesWhenIdle = "com.example.macamp.settings.look.driveWhenIdle"
+    static let showsMenuBarPlayer = "com.example.macamp.settings.menuBarPlayer"
     static let previewSuite = "com.example.macamp.settings.preview"
 
     // Single source of key truth: the active/last-active profile ids are owned,

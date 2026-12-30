@@ -14,11 +14,11 @@ extension MacAMPStrings {
         comment: "Filter the artists grid"
     )
     static let filterNoMatchesTitle = LocalizedStringResource(
-        "app.library.filter.noMatches.title", defaultValue: "No Results",
+        "app.library.filter.noMatches.title", defaultValue: "No results",
         comment: "Title shown when a track search or filter matches nothing"
     )
     static let filterNoMatchesMessage = LocalizedStringResource(
-        "app.library.filter.noMatches.message", defaultValue: "No tracks match your search",
+        "app.library.filter.noMatches.message", defaultValue: "No songs match your search",
         comment: "Message shown when a track search or filter matches nothing"
     )
     static let resetBalance = LocalizedStringResource(

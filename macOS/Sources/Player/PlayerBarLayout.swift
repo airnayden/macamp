@@ -44,7 +44,7 @@ struct PlayerBarLayout: Equatable {
 
     var gap: CGFloat {
         switch tier {
-        case .compact: 12
+        case .compact: 10
         case .medium: 14
         case .wide: 20
         }
@@ -56,7 +56,7 @@ struct PlayerBarLayout: Equatable {
 
     var songWidth: CGFloat {
         switch tier {
-        case .compact: 200
+        case .compact: 192
         case .medium: 248
         case .wide: 304
         }
@@ -87,15 +87,21 @@ struct PlayerBarLayout: Equatable {
         iconKeyWidth + Self.keyGap + namedKeyWidth
     }
 
-    var knobSize: CGFloat {
-        isCompact ? 68 : 88
+    /// The longer its slider, the finer it can be set, so it takes some of the spare room,
+    /// but leaves the spectrum its place on the display.
+    var volumeWidth: CGFloat {
+        switch tier {
+        case .compact: min(112, 88 + (width - 880) * 0.2)
+        case .medium: 112
+        case .wide: min(156, 108 + (width - 1320) * 0.4)
+        }
     }
 
     /// What is left for the display once every control has its place.
     var displayWidth: CGFloat {
         let keys = skipKeyWidth * 2 + playKeyWidth + Self.keyGap * 2
         let profile = showsProfile ? Self.profileSize + gap : 0
-        let controls = songWidth + keys + extraKeysWidth + knobSize + gap * 4 + profile
+        let controls = songWidth + keys + extraKeysWidth + volumeWidth + gap * 4 + profile
         return max(0, width - edgePadding * 2 - controls)
     }
 }

@@ -59,11 +59,18 @@ final class SubscriptionConnectorUITests: XCTestCase {
 
         let status = element("intelligence.connectorStatus.chatgpt")
         XCTAssertTrue(status.waitForExistence(timeout: 15), "the ChatGPT status row should render")
-        let text = status.label.isEmpty ? (status.value as? String ?? "") : status.label
-        XCTAssertTrue(
-            text.contains("Not set up yet"),
-            "ChatGPT should report unconfigured, not disabled — got \(text)"
+        // It says "Checking…" until the provider has answered.
+        let answered = XCTNSPredicateExpectation(
+            predicate: NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@",
+                "Not set up yet",
+                "Not set up yet"
+            ),
+            object: status
         )
+        let outcome = XCTWaiter().wait(for: [answered], timeout: 20)
+        let text = status.label.isEmpty ? (status.value as? String ?? "") : status.label
+        XCTAssertEqual(outcome, .completed, "ChatGPT should report unconfigured, not disabled — got \(text)")
         XCTAssertFalse(text.contains("Unavailable"), "the disabled copy should be gone — got \(text)")
 
         let signIn = element("intelligence.connectorSignIn")
@@ -163,6 +170,7 @@ private extension SubscriptionConnectorUITests {
     }
 
     func select(connector name: String, in picker: XCUIElement) throws {
+        app.scrollSettings(to: picker)
         picker.click()
         let entry = app.menuItems[name]
         guard entry.waitForExistence(timeout: 10) else {

@@ -24,30 +24,6 @@ import Foundation
 extension PreferencesStrings {
     // MARK: Section chrome
 
-    static let mcpSection = LocalizedStringResource(
-        "app.preferences.intelligence.mcp.section",
-        defaultValue: "MCP Servers",
-        comment: "Heading of the section listing external Model Context Protocol servers the assistant may call"
-    )
-
-    static let mcpCaption = LocalizedStringResource(
-        "app.preferences.intelligence.mcp.caption",
-        defaultValue: "Let the assistant use tools published by other programs, beyond your own library.",
-        comment: "Caption explaining what an MCP server adds to the assistant"
-    )
-
-    static let mcpNeedsIntelligence = LocalizedStringResource(
-        "app.preferences.intelligence.mcp.needsIntelligence",
-        defaultValue: "Turn on Intelligence above to use MCP servers.",
-        comment: "Caption shown when the master Intelligence switch is off and the MCP section is inert"
-    )
-
-    static let mcpEmpty = LocalizedStringResource(
-        "app.preferences.intelligence.mcp.empty",
-        defaultValue: "No servers yet. Add one to give the assistant tools from outside MacAMP.",
-        comment: "Placeholder shown when no MCP server has been configured"
-    )
-
     static let mcpPersistFailed = LocalizedStringResource(
         "app.preferences.intelligence.mcp.persistFailed",
         defaultValue: "That change could not be saved. Check that your Keychain is unlocked, then try again.",
@@ -58,7 +34,7 @@ extension PreferencesStrings {
 
     static let mcpAdd = LocalizedStringResource(
         "app.preferences.intelligence.mcp.add",
-        defaultValue: "Add Server…",
+        defaultValue: "Add server…",
         comment: "Button opening the sheet that adds an MCP server"
     )
 
@@ -94,7 +70,7 @@ extension PreferencesStrings {
 
     static let mcpTest = LocalizedStringResource(
         "app.preferences.intelligence.mcp.test",
-        defaultValue: "Test Connection",
+        defaultValue: "Test connection",
         comment: "Button that connects to one MCP server once and reports what it publishes"
     )
 

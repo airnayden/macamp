@@ -14,7 +14,7 @@ enum StatsPanelStrings {
     )
     static let topPlayed = LocalizedStringResource(
         "app.panel.stats.topPlayed",
-        defaultValue: "Most Played",
+        defaultValue: "Most played",
         comment: "Section heading for the top played tracks list"
     )
     static func playCount(_ count: Int) -> LocalizedStringResource {
@@ -68,7 +68,7 @@ enum StatsPanelStrings {
 
     static let emptyTitle = LocalizedStringResource(
         "app.panel.stats.emptyTitle",
-        defaultValue: "No Stats Yet",
+        defaultValue: "No stats yet",
         comment: "Empty-state title when there is nothing to show statistics for"
     )
     static let emptyMessage = LocalizedStringResource(

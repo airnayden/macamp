@@ -19,47 +19,31 @@ import SwiftUI
 struct ChatGPTSignInView: View {
     @Bindable var model: ChatGPTSignInModel
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.small) {
-            Text(ChatGPTOAuthStrings.title)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            PreferenceCaption(text: ChatGPTOAuthStrings.caption)
+        VStack(alignment: .leading, spacing: 14) {
             ChatGPTSignInStatusRow(phase: model.phase)
-            actions
+            HStack(spacing: 8) { actions }
         }
         .task { await model.refreshStatus() }
     }
 
+    @ViewBuilder
     private var actions: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
-            if model.isAwaitingBrowser {
-                Button(action: model.reopenApprovalPage) { Text(ChatGPTOAuthStrings.reopen) }
-                    .help(ChatGPTOAuthStrings.reopenHelp)
-                    .accessibilityIdentifier("externalOAuth.chatGPT.reopenButton")
-                    .pointingHandCursor()
-                Button(action: model.cancel) { Text(ChatGPTOAuthStrings.cancel) }
-                    .help(ChatGPTOAuthStrings.cancelHelp)
-                    .accessibilityIdentifier("externalOAuth.chatGPT.cancelButton")
-                    .pointingHandCursor()
-            } else if model.isSignedIn {
-                Button { Task { await model.signOut() } } label: {
-                    Text(ChatGPTOAuthStrings.signOut)
-                }
+        if model.isAwaitingBrowser {
+            MetalButton(ChatGPTOAuthStrings.reopen, action: model.reopenApprovalPage)
+                .help(ChatGPTOAuthStrings.reopenHelp)
+                .accessibilityIdentifier("externalOAuth.chatGPT.reopenButton")
+            MetalButton(ChatGPTOAuthStrings.cancel, action: model.cancel)
+                .help(ChatGPTOAuthStrings.cancelHelp)
+                .accessibilityIdentifier("externalOAuth.chatGPT.cancelButton")
+        } else if model.isSignedIn {
+            MetalButton(ChatGPTOAuthStrings.signOut) { Task { await model.signOut() } }
                 .help(ChatGPTOAuthStrings.signOutHelp)
                 .accessibilityIdentifier("externalOAuth.chatGPT.signOutButton")
-                .pointingHandCursor()
-            } else {
-                Button { Task { await model.beginSignIn() } } label: {
-                    Text(ChatGPTOAuthStrings.signIn)
-                }
+        } else {
+            MetalButton(ChatGPTOAuthStrings.signIn, isMain: true) { Task { await model.beginSignIn() } }
                 .help(ChatGPTOAuthStrings.signInHelp)
                 .accessibilityIdentifier("externalOAuth.chatGPT.signInButton")
-                .pointingHandCursor()
-            }
         }
     }
 }
@@ -73,23 +57,8 @@ struct ChatGPTSignInView: View {
 struct ChatGPTSignInStatusRow: View {
     let phase: ChatGPTSignInModel.Phase
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        LabeledContent {
-            Label {
-                Text(message)
-                    .font(tokens.typography.callout.font)
-                    .foregroundStyle(tint)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: symbol).foregroundStyle(tint)
-            }
-            .accessibilityIdentifier("externalOAuth.chatGPT.status")
-        } label: {
-            Text(ChatGPTOAuthStrings.statusLabel)
-        }
+        ConnectorStatusLine(text: message, state: state, identifier: "externalOAuth.chatGPT.status")
     }
 
     private var message: LocalizedStringResource {
@@ -107,20 +76,12 @@ struct ChatGPTSignInStatusRow: View {
         return ChatGPTOAuthStrings.statusSignedIn(tier: tier)
     }
 
-    private var symbol: String {
+    private var state: ConnectorStatusLine.State {
         switch phase {
-        case .signedIn: "checkmark.circle.fill"
-        case .failed: "exclamationmark.circle"
-        case .exchanging: "arrow.triangle.2.circlepath"
-        case .signedOut, .awaitingBrowser: "person.crop.circle"
-        }
-    }
-
-    private var tint: Color {
-        switch phase {
-        case .signedIn: tokens.colors.success.resolve(scheme)
-        case .failed: tokens.colors.danger.resolve(scheme)
-        case .signedOut, .awaitingBrowser, .exchanging: tokens.colors.textSecondary.resolve(scheme)
+        case .signedIn: .ready
+        case .failed: .failed
+        case .exchanging: .checking
+        case .signedOut, .awaitingBrowser: .unknown
         }
     }
 }

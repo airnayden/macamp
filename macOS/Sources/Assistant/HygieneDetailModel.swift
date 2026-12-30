@@ -3,7 +3,7 @@
 //
 // A projection, not a store: the findings are re-derived every time the sheet opens
 // and NEVER persisted, the same discipline ``AssistantFeedModel``,
-// `KaraokeReadyStore` and `KaraokeQueueStore` follow. Nothing in this file can reach
+// `KaraokeReadyStore` and `KaraokeQueueStore` follow. Nothing in this file can write to
 // a repository or a writer — it maps findings to ``AIProposal``s, and only
 // `AssistantViewModel.apply` ever writes.
 //
@@ -28,6 +28,7 @@
 // untagged tracks raises one confirmation instead of three hundred.
 import Foundation
 import Observation
+import Persistence
 import Services
 import ViewModels
 
@@ -85,6 +86,9 @@ final class HygieneDetailModel {
     /// from "looked, and found nothing".
     private(set) var didLoad = false
 
+    /// The songs the findings are about, for their covers.
+    private(set) var songs: [Int64: TrackRecord] = [:]
+
     /// Proposals handed to the preview, head first. Runtime-only, never persisted.
     @ObservationIgnored private var queue: [AIProposal] = []
     /// Ids filed since the last drain, so the sheet can tell whether anything was
@@ -124,6 +128,23 @@ extension HygieneDetailModel {
     }
 }
 
+extension HygieneDetailModel {
+    func loadSongs(profileId: Int64, repository: TrackRepository) async {
+        let ids = sections.flatMap(\.rows).compactMap(\.finding.exampleSong?.trackId)
+        var found: [Int64: TrackRecord] = [:]
+        for start in stride(from: 0, to: ids.count, by: Self.songsPerRead) {
+            let part = Array(ids[start ..< min(start + Self.songsPerRead, ids.count)])
+            let read = try? await repository.resolvedTracks(profileId: profileId, trackIds: part)
+            found.merge((read ?? [:]).mapValues(\.track)) { $1 }
+        }
+        guard !Task.isCancelled else { return }
+        songs = found
+    }
+
+    /// `TrackRepository.resolvedTracks`' own bound.
+    private static let songsPerRead = 500
+}
+
 // MARK: - Review queue
 
 extension HygieneDetailModel {
@@ -145,6 +166,24 @@ extension HygieneDetailModel {
     /// The next proposal to show, or `nil` when the batch is exhausted.
     func dequeue() -> AIProposal? {
         queue.isEmpty ? nil : queue.removeFirst()
+    }
+
+    /// Whether this is one of those that were filed from here.
+    func isReviewing(_ id: UUID?) -> Bool {
+        id.map(reviewedIds.contains) ?? false
+    }
+
+    /// Ends a review: takes back whatever was filed and not decided.
+    ///
+    /// - Returns: whether something was decided, so that the findings have to be read again.
+    func settle(in store: ProposalStore) -> Bool {
+        let undecided = reviewedIds.filter { store.contains(id: $0) }
+        queue = []
+        let didApply = consumeDidApply(from: store)
+        for id in undecided {
+            store.remove(id: id)
+        }
+        return didApply
     }
 
     /// Whether anything reviewed since the last call has left the store — which
@@ -211,6 +250,13 @@ extension HygieneDetailModel.SectionKind {
         case .duplicate: self == .duplicates
         case .genreCluster: self == .genres
         case .metadataGap: self == .gaps
+        }
+    }
+
+    /// How many of each kind there are; a kind without any is missing.
+    static func counts(of findings: [HygieneFinding]) -> [Self: Int] {
+        findings.reduce(into: [:]) { counts, finding in
+            if let kind = allCases.first(where: { $0.matches(finding) }) { counts[kind, default: 0] += 1 }
         }
     }
 

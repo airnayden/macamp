@@ -1,9 +1,4 @@
-// VisualizerSupport — backend seam + the pull-based spectrum bridge.
-//
-// `VisualizerBackendKind` is the host-level selector seam: today only the
-// cross-platform Metal backend ships; the macOS-only projectM backend (Task 31)
-// slots in here behind `#if MACAMP_PROJECTM` without the host hard-coding a
-// single renderer.
+// VisualizerSupport — the pull-based spectrum bridge.
 //
 // `SnapshotSpectrumSource` bridges the `@MainActor` `VisualizerViewModel` to the
 // non-isolated, `Sendable` `SpectrumSource` the Metal backend PULLS each frame:
@@ -14,46 +9,6 @@ import DesignSystem
 import Foundation
 import os
 import Visualizer
-
-// MARK: - VisualizerBackendKind
-
-/// Selectable visualizer rendering backends.
-///
-/// Only `.metal` ships today. projectM (Task 31) appends itself to ``available``
-/// behind `#if MACAMP_PROJECTM`; the host renders whatever this vends, so adding
-/// a backend never touches the surrounding UI. Renderer names are technology
-/// tokens (`Text(verbatim:)`), never localized.
-enum VisualizerBackendKind: String, CaseIterable, Identifiable {
-    case metal
-    #if MACAMP_PROJECTM
-        case projectM
-    #endif
-
-    var id: String {
-        rawValue
-    }
-
-    /// Non-localized technology name shown in the renderer menu.
-    var verbatimName: String {
-        switch self {
-        case .metal: "Metal"
-        #if MACAMP_PROJECTM
-            case .projectM: "projectM"
-        #endif
-        }
-    }
-
-    /// Backends compiled into this build. `macampMac` defines `MACAMP_PROJECTM`, so
-    /// the shipping macOS app vends both; the `#else` is what keeps this file
-    /// compiling for a target without the projectM folder (iOS reuses none of it).
-    static var available: [VisualizerBackendKind] {
-        #if MACAMP_PROJECTM
-            [.metal, .projectM]
-        #else
-            [.metal]
-        #endif
-    }
-}
 
 // MARK: - SnapshotSpectrumSource
 

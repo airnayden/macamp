@@ -11,7 +11,7 @@
 // `AppSettings.selectedConnectorID` is the ONE provider choice. Chat does not get a
 // second picker: a listener who chose Ollama for playlist requests did not also mean
 // to send their library browsing to Anthropic. `nil` is Apple Intelligence, exactly
-// as in `IntelligenceProviderSection`.
+// as in `IntelligenceProviderSetting`.
 //
 // ── APPLE INTELLIGENCE IS EXEMPT FROM THE DISCLOSURE, BY CONSTRUCTION ─────────
 //

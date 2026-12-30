@@ -23,7 +23,7 @@ extension PreferencesStrings {
 
     static let intelligenceConnectorConfigure = LocalizedStringResource(
         "app.preferences.intelligence.provider.configure",
-        defaultValue: "Set Up…",
+        defaultValue: "Set up…",
         comment: "Button beside the provider picker that opens the selected provider's setup sheet"
     )
     static let intelligenceConnectorConfigureHelp = LocalizedStringResource(
@@ -69,7 +69,7 @@ extension PreferencesStrings {
     )
     static let connectorConfigTest = LocalizedStringResource(
         "app.preferences.intelligence.config.test",
-        defaultValue: "Test Connection",
+        defaultValue: "Test connection",
         comment: "Button contacting the typed server address to check it answers"
     )
     static let connectorConfigTestHelp = LocalizedStringResource(
@@ -143,11 +143,6 @@ extension PreferencesStrings {
 
     // MARK: Validation row
 
-    static let connectorConfigCheckLabel = LocalizedStringResource(
-        "app.preferences.intelligence.config.check",
-        defaultValue: "Check",
-        comment: "Label of the row reporting the result of a test or validate attempt"
-    )
     static let connectorConfigCheckIdle = LocalizedStringResource(
         "app.preferences.intelligence.config.check.idle",
         defaultValue: "Not checked yet.",

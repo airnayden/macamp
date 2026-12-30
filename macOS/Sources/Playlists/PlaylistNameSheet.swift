@@ -1,12 +1,8 @@
-// PlaylistNameSheet — a reusable text-field sheet for creating or renaming a
-// playlist on macOS.
+// PlaylistNameSheet — asks for the name of a playlist, for a new one and for one that gets
+// another name.
 //
-// One small modal used by both flows: the browser's "New Playlist" toolbar action
-// (create) and a row's "Rename" context action seed it with a `title`, a
-// `confirmLabel` and an `initialName`, and receive the trimmed, non-empty name back
-// through `onCommit`. The confirm button is disabled until the field holds
-// non-whitespace text, so an empty playlist name can never be committed. All chrome
-// is token-localized; the field text is user data, so it binds verbatim.
+// It hands back the trimmed name; while there is none the golden key is switched off, so an
+// empty name can never be committed.
 import DesignSystem
 import SwiftUI
 
@@ -16,43 +12,28 @@ struct PlaylistNameSheet: View {
     var initialName: String = ""
     let onCommit: (String) -> Void
 
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @FocusState private var fieldFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.large) {
-            Text(title)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            TextField(text: $name, prompt: Text(MacAMPStrings.playlistsNamePlaceholder)) {
-                Text(MacAMPStrings.playlistsNamePlaceholder)
-            }
-            .textFieldStyle(.roundedBorder)
-            .focused($fieldFocused)
-            .onSubmit(commit)
-            actions
-        }
-        .padding(tokens.spacing.large)
-        .frame(width: 360)
-        .onAppear {
-            name = initialName
-            fieldFocused = true
-        }
-    }
-
-    private var actions: some View {
-        HStack(spacing: tokens.spacing.small) {
-            Spacer()
-            Button(role: .cancel) { dismiss() } label: {
-                Text(MacAMPStrings.playlistCancel)
-            }
-            Button(action: commit) { Text(confirmLabel) }
+        MetalSheet(title: title, width: 400) {
+            GlassField(
+                name: Text(MacAMPStrings.playlistsNamePlaceholder),
+                text: $name,
+                prompt: Text(MacAMPStrings.playlistsNamePlaceholder),
+                isFirst: true,
+                identifier: "playlistSheet.name",
+                onSubmit: commit
+            )
+        } keys: {
+            MetalButton(MacAMPStrings.playlistCancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            MetalButton(confirmLabel, isMain: true, action: commit)
                 .keyboardShortcut(.defaultAction)
                 .disabled(trimmedName.isEmpty)
+                .accessibilityIdentifier("playlistSheet.commit")
         }
+        .onAppear { name = initialName }
     }
 
     private var trimmedName: String {

@@ -1,7 +1,9 @@
 // AssistantView — the `.assistant` sidebar destination.
 //
-// Two regions: a request field that turns a sentence into a reviewable proposal, and
-// a suggestion feed of auto-mix / rediscovery / library-health cards.
+// The ask bar at the bottom turns a sentence into a suggestion or a conversation. Above it
+// lie, as long as nothing has been said, the playlists the assistant suggests, what the
+// library check found, and a few examples of what to ask. A conversation takes their place;
+// "New conversation" brings them back.
 //
 // GATING, in the order it is enforced:
 //   1. `SidebarView` only renders the Assistant SECTION while the Intelligence
@@ -13,9 +15,9 @@
 //      (2) both act on the NEXT runloop pass, so a pane that trusted them would flash
 //      its request field for a frame after the toggle flips.
 //
-// TIER-DEPENDENT AFFORDANCES ARE HIDDEN, NEVER ERROR-BADGED. Only the provider
-// caption depends on a tier (see `AssistantView+ProviderLabel.swift`); with no tier
-// ready the caption simply is not there. The request field STAYS live, because
+// TIER-DEPENDENT AFFORDANCES ARE HIDDEN, NEVER ERROR-BADGED. The examples and the line that
+// names who answers depend on a tier (see `AssistantView+ProviderLabel.swift`); with none
+// ready they simply are not there. The request field STAYS live, because
 // `AssistantViewModel` falls back to the heuristic parser tier on exactly those
 // machines — badging it as broken would be a lie about a feature that still works.
 import DesignSystem
@@ -27,17 +29,17 @@ import ViewModels
 struct AssistantView: View {
     @Environment(AppEnvironment.self) var environment
     @Environment(AppSettings.self) var settings
-    @Environment(NavigationModel.self) private var nav
-    @Environment(\.designTokens) var tokens
-    @Environment(\.colorScheme) var scheme
+    @Environment(NavigationModel.self) var nav
 
     @State var requestText = ""
     @State private var feed = AssistantFeedModel()
+    /// The library check is on screen instead of the suggestions.
+    @State private var isChecking = false
 
-    /// Internal, not private, because `AssistantView+Chat.swift` drives them: the
-    /// conversation wiring lives in a sibling extension so this file stays inside
-    /// SwiftLint's 400-line `file_length` ceiling. Do not fold it back in.
-    @State var presented: AssistantSheet?
+    // Internal, not private, because `AssistantView+Chat.swift` drives them.
+
+    /// The library-browsing disclosure, offered before a cloud provider's FIRST turn.
+    @State var asksToBrowse: LibraryBrowsingDisclosure?
     /// The provider whose library-browsing disclosure was declined while this pane
     /// has been open, so the sheet is offered once rather than on every send.
     @State var chatDeclinedProviderID: String?
@@ -52,156 +54,69 @@ struct AssistantView: View {
     @State var webPointer = LibraryChatWebPointer()
 
     var body: some View {
-        Group {
-            if settings.intelligenceEnabled {
-                enabledBody
-            } else {
-                StateView(
-                    systemImage: LibrarySection.assistant.systemImage,
-                    title: AssistantPaneStrings.disabledTitle,
-                    message: AssistantPaneStrings.disabledMessage
-                )
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(tokens.colors.canvas.resolve(scheme).opacity(0.25))
-        .sheet(item: $presented, onDismiss: reloadFeed) { sheet in
-            switch sheet {
-            case let .proposal(proposal): ProposalPreviewSheet(proposal: proposal)
-            case .hygiene: HygieneDetailView(hygiene: hygieneService, profileId: activeProfileId)
-            case let .browsingConsent(disclosure): browsingConsentSheet(disclosure)
-            }
-        }
-    }
-}
-
-/// The two things the pane can put on top of itself.
-///
-/// ONE `.sheet` modifier, switched — never two stacked on the same view. Measured:
-/// adding a second `.sheet` to this view stopped the FIRST one from presenting its
-/// content at all, which took `AssistantFlowTests`' two apply-path cases down with
-/// it. SwiftUI honours one sheet presentation per view; the second silently wins.
-enum AssistantSheet: Identifiable {
-    case proposal(AIProposal)
-    case hygiene
-    /// The library-browsing disclosure, offered before a cloud provider's FIRST
-    /// conversation turn. A third case on the one sheet enum rather than a second
-    /// `.sheet` modifier, for the reason above.
-    case browsingConsent(LibraryBrowsingDisclosure)
-
-    var id: String {
-        switch self {
-        case let .proposal(proposal): proposal.id.uuidString
-        case .hygiene: "hygiene"
-        case let .browsingConsent(disclosure): "browsingConsent.\(disclosure.id)"
-        }
-    }
-}
-
-// MARK: - Enabled body
-
-private extension AssistantView {
-    /// The feed takes every point the bar does not, which is what holds the field on
-    /// the bottom edge in BOTH pane states — empty suggestion feed and running
-    /// transcript. Status / notice / caption sit INSIDE `requestBar` ABOVE the field,
-    /// so a reported failure grows the bar upward rather than pushing the field the
-    /// listener is about to retype into off the bottom of the pane.
-    var enabledBody: some View {
         VStack(spacing: 0) {
-            feedContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            requestBar
+            if !settings.intelligenceEnabled {
+                header
+                switchedOff
+            } else if isChecking {
+                LibraryCheckView(hygiene: hygieneService, profileId: activeProfileId) { isChecking = false }
+            } else {
+                header
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if isChatEmpty, chatAvailability.isReady {
+                    AssistantChips(profileId: activeProfileId, isEnabled: !isBusy, onAsk: ask)
+                }
+                askBar
+            }
         }
-        .task(id: activeProfileId) {
-            await feed.load(
-                profileId: activeProfileId,
-                generated: environment.intelligence?.generatedPlaylists,
-                hygiene: hygieneService
-            )
-        }
+        .sheet(item: $asksToBrowse, content: browsingConsentSheet)
+        .task(id: feedSources) { await loadFeed() }
         .task(id: settings.intelligenceEnabled) {
             appleIntelligence = AssistantAvailabilityProbe.current(
                 intelligenceEnabled: settings.isEnabled(.nlCreation)
             )
         }
-    }
-
-    var requestBar: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-            AssistantStatusView(error: assistantError, diagnostic: assistantDiagnostic)
-            webPointerRow
-            if hasAttemptedChat {
-                LibraryChatNoticeView(availability: chatAvailability)
-            }
-            providerLabel
-            HStack(spacing: tokens.spacing.small) {
-                requestField
-                submitButton
-                if !isChatEmpty { resetButton }
-            }
+        // Whatever was just saved stops being counted.
+        .onChange(of: nav.pendingProposal?.id) { _, shown in
+            if shown == nil { Task { await loadFeed() } }
         }
-        .padding(.horizontal, tokens.spacing.large)
-        .padding(.vertical, tokens.spacing.small)
-    }
-
-    var requestField: some View {
-        TextField(text: $requestText, prompt: Text(AssistantPaneStrings.promptPlaceholder)) { EmptyView() }
-            .textFieldStyle(.plain)
-            .font(tokens.typography.body.font)
-            .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-            .padding(.horizontal, tokens.spacing.small)
-            .padding(.vertical, tokens.spacing.xSmall)
-            .background(
-                Capsule().fill(tokens.colors.surfaceRaised.resolve(scheme))
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    tokens.colors.separator.resolve(scheme),
-                    lineWidth: tokens.spacing.hairline
-                )
-            )
-            .onSubmit(submit)
-            // The prewarm trigger the W3 contract asks the shell to own: a listener
-            // who has started typing is much stronger evidence a request is coming
-            // than a pane that merely opened. Idempotent after the first call.
-            .onChange(of: requestText) { _, _ in prewarmChat() }
-            .accessibilityLabel(Text(AssistantPaneStrings.promptLabel))
-            .accessibilityIdentifier("assistant.promptField")
-    }
-
-    @ViewBuilder
-    var submitButton: some View {
-        let button = Button(action: submit) {
-            Text(AssistantPaneStrings.submit)
-                .font(tokens.typography.callout.font)
-                .foregroundStyle(tokens.colors.onAccent.resolve(scheme))
-                .padding(.horizontal, tokens.spacing.small)
-                .padding(.vertical, tokens.spacing.xSmall)
-                .background(Capsule().fill(tokens.colors.accent.resolve(scheme)))
-        }
-        .buttonStyle(.plain)
-        .disabled(!canSubmit)
-        .help(AssistantPaneStrings.submitHelp)
-        .accessibilityIdentifier("assistant.submitButton")
-
-        if canSubmit {
-            button.pointingHandCursor()
-        } else {
-            button.opacity(disabledOpacity)
+        .onChange(of: isChecking) { _, isOpen in
+            if !isOpen { Task { await loadFeed() } }
         }
     }
 }
 
-// MARK: - Feed
+// MARK: - What it is made of
 
 private extension AssistantView {
+    var header: some View {
+        ScreenHeader(title: String(localized: AssistantPaneStrings.title)) {
+            EmptyView()
+        } buttons: {
+            if !isChatEmpty {
+                HeaderButton(icon: "plus", title: LibraryChatStrings.resetTitle, action: resetChat)
+                    .accessibilityIdentifier("assistant.chat.reset")
+            }
+            RightPanelButton()
+        }
+    }
+
+    var switchedOff: some View {
+        EmptyScreen(
+            icon: LibrarySection.assistant.systemImage,
+            title: AssistantPaneStrings.disabledTitle,
+            message: AssistantPaneStrings.disabledMessage
+        ) {
+            HeaderButton(icon: "gearshape", title: SidebarStrings.settings, tone: .primary) {
+                nav.openSettings(.intelligence)
+            }
+        }
+    }
+
     @ViewBuilder
-    var feedContent: some View {
+    var content: some View {
         if !isChatEmpty {
-            // The transcript takes the feed's place only once there is one. With no
-            // messages the pane is exactly what it was, and "New Conversation" puts
-            // it back — Auto Mixes, Rediscover and Library Health are never removed.
             LibraryChatTranscriptView(
                 messages: chatMessages,
                 isResponding: isChatResponding,
@@ -211,94 +126,51 @@ private extension AssistantView {
                 isImportConfigured: { environment.isChatDownloadImportConfigured(downloads: settings.downloads) },
                 hooks: environment.chatSuggestionHooks
             )
-        } else if feed.isEmpty, pendingProposals.isEmpty {
-            StateView(
-                systemImage: feed.isLoading ? nil : LibrarySection.assistant.systemImage,
-                showsProgress: feed.isLoading,
-                title: feed.isLoading ? AssistantPaneStrings.loading : AssistantPaneStrings.emptyTitle,
-                message: feed.isLoading ? nil : AssistantPaneStrings.emptyMessage
+        } else if !feed.isEmpty || !pendingProposals.isEmpty {
+            AssistantFeed(
+                feed: feed,
+                waiting: pendingProposals,
+                onReview: { nav.review($0) },
+                onCheck: { isChecking = true }
             )
+        } else if feed.isLoading {
+            LoadingScreen()
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: tokens.spacing.medium) {
-                    pendingSection
-                    section(
-                        AssistantPaneStrings.autoMixesTitle,
-                        feed.autoMixes,
-                        subtitle: AssistantPaneStrings.autoMixSubtitle
-                    )
-                    section(
-                        AssistantPaneStrings.rediscoveryTitle,
-                        feed.rediscovery,
-                        subtitle: AssistantPaneStrings.rediscoverySubtitle
-                    )
-                    hygieneSection
-                }
-                .padding(tokens.spacing.large)
-            }
-            .accessibilityIdentifier("assistant.suggestionFeed")
+            EmptyScreen(
+                icon: LibrarySection.assistant.systemImage,
+                title: AssistantPaneStrings.emptyTitle,
+                message: AssistantPaneStrings.emptyMessage
+            )
         }
     }
 
-    @ViewBuilder
-    func section(
-        _ title: LocalizedStringResource,
-        _ summaries: [GeneratedPlaylistSummary],
-        subtitle: LocalizedStringResource
-    ) -> some View {
-        if !summaries.isEmpty {
-            VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-                sectionHeader(title)
-                ForEach(summaries, id: \.playlistId) { summary in
-                    AssistantSuggestionCard(
-                        systemImage: "wand.and.stars",
-                        title: Text(verbatim: summary.name),
-                        subtitle: Text(subtitle),
-                        action: { nav.sidebar = .playlist(id: summary.playlistId) }
-                    )
-                    .accessibilityIdentifier("assistant.card.mix.\(summary.playlistId)")
-                }
-            }
+    var askBar: some View {
+        AskBar(
+            text: $requestText,
+            prompt: isChatEmpty ? AssistantPaneStrings.promptPlaceholder : AssistantScreenStrings.askMore,
+            isBusy: isBusy,
+            answeredBy: answeredBy,
+            onType: prewarmChat,
+            onAsk: submit
+        ) {
+            AssistantStatusView(error: assistantError, diagnostic: assistantDiagnostic)
+            webPointerRow
+            if hasAttemptedChat { LibraryChatNoticeView(availability: chatAvailability) }
         }
-    }
-
-    @ViewBuilder
-    var hygieneSection: some View {
-        if let count = feed.hygieneFindingCount {
-            VStack(alignment: .leading, spacing: tokens.spacing.xSmall) {
-                sectionHeader(AssistantPaneStrings.hygieneTitle)
-                AssistantSuggestionCard(
-                    systemImage: "sparkles.rectangle.stack",
-                    title: Text(count == 0 ? AssistantPaneStrings.hygieneClean : AssistantPaneStrings.hygieneIssues),
-                    subtitle: Text(AssistantPaneStrings.hygieneIssuesSubtitle),
-                    count: count == 0 ? nil : count,
-                    actionHint: HygieneDetailStrings.openCard,
-                    action: { presented = .hygiene }
-                )
-                .accessibilityIdentifier("assistant.card.hygiene")
-            }
-        }
-    }
-
-    func sectionHeader(_ title: LocalizedStringResource) -> some View {
-        Text(title)
-            .font(tokens.typography.caption.font)
-            .textCase(.uppercase)
-            .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
     }
 }
 
 // MARK: - Wiring
 
 extension AssistantView {
-    /// Dimming for the inert submit button — `.disabled` alone leaves a plain-styled
-    /// button at full strength because it draws its own capsule.
-    var disabledOpacity: Double {
-        0.4
-    }
-
     var activeProfileId: Int64 {
         environment.profileService.activeProfile.id ?? ProfileRecord.guestID
+    }
+
+    /// Everything awaiting a decision, whoever asked for it: this screen, a song's menu, or
+    /// a program outside the app.
+    var pendingProposals: [AIProposal] {
+        environment.intelligence?.proposals.proposals ?? []
     }
 
     /// Built here rather than injected: the hygiene pass is a stateless read over the
@@ -310,22 +182,29 @@ extension AssistantView {
         return LibraryHygieneService(environment.database)
     }
 
-    var canSubmit: Bool {
-        guard let intelligence = environment.intelligence else { return false }
-        guard !intelligence.assistant.isBusy, !intelligence.chat.isResponding else { return false }
-        return !requestText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    var isBusy: Bool {
+        guard let intelligence = environment.intelligence else { return true }
+        return intelligence.assistant.isBusy || intelligence.chat.isResponding
     }
 
-    /// Re-counts the feed after the hygiene sheet closes, so a finding the listener
-    /// just applied stops being counted on the card that opened it.
-    func reloadFeed() {
-        Task { @MainActor in
-            await feed.load(
-                profileId: activeProfileId,
-                generated: environment.intelligence?.generatedPlaylists,
-                hygiene: hygieneService
-            )
-        }
+    /// What the feed is read from. The assistant is put together and its mixes are made a moment
+    /// after the app starts, so a window that opens on this screen reads the feed again then.
+    var feedSources: AssistantFeedSources {
+        AssistantFeedSources(
+            profileId: activeProfileId,
+            hasAssistant: environment.intelligence != nil,
+            playlistsRevision: environment.playlists.revision,
+            checksLibrary: settings.isEnabled(.hygiene)
+        )
+    }
+
+    func loadFeed() async {
+        let madeMixes = await feed.load(
+            profileId: activeProfileId,
+            generated: environment.intelligence?.generatedPlaylists,
+            hygiene: hygieneService
+        )
+        if madeMixes { environment.playlists.noteChange() }
     }
 
     /// Why the last request produced nothing, or `nil` when it produced a playlist.
@@ -343,18 +222,23 @@ extension AssistantView {
         environment.intelligence?.assistant.lastTierDiagnostic
     }
 
+    func ask(_ words: String) {
+        requestText = words
+        submit()
+    }
+
     /// The same field sends both kinds of request; there is no mode switch.
     ///
     /// A conversation when one is possible, and otherwise the UNCHANGED single-shot
     /// ladder — which is what keeps a Mac with no chat-capable tier working exactly as
     /// it did. See `AssistantView+Chat.swift` for the routing.
     func submit() {
-        guard canSubmit else { return }
+        guard !isBusy, AskBar<EmptyView>.isWorthAsking(requestText) else { return }
         submitRouted()
     }
 
-    /// The original single-shot path, byte-for-byte. A produced proposal opens the
-    /// preview sheet, which is the ONLY surface that can apply it.
+    /// The original single-shot path. A suggestion opens in the right panel, which is the
+    /// ONLY surface that can save it.
     func submitOneShot() {
         guard let assistant = environment.intelligence?.assistant else { return }
         let request = requestText
@@ -363,14 +247,14 @@ extension AssistantView {
             if let staged = AssistantUITestSeam.stagedProposal(profileId: profileId) {
                 assistant.proposals.add(staged)
                 requestText = ""
-                presented = .proposal(staged)
+                nav.review(staged)
                 return
             }
         #endif
         Task { @MainActor in
             guard let proposal = await assistant.submit(text: request, profileId: profileId) else { return }
             requestText = ""
-            presented = .proposal(proposal)
+            nav.review(proposal)
         }
     }
 }

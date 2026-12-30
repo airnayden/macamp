@@ -48,8 +48,8 @@ public struct HiFiColors: Sendable, Equatable {
     public var playhead: ColorValue
     /// Glyphs printed on a lit key.
     public var liveInk: ColorValue
-    /// Unlit marks around a knob.
-    public var knobMark: AdaptiveColor
+    /// Unlit marks printed beside a fader.
+    public var faderMark: AdaptiveColor
 
     /// What lies under the artwork, and what shades it behind words.
     public var stage: AdaptiveColor
@@ -107,7 +107,7 @@ public extension HiFiColors {
         ruler: ColorValue(hex: 0xA6936F),
         playhead: ColorValue(hex: 0xFFF3E2),
         liveInk: ColorValue(hex: 0x14070F),
-        knobMark: AdaptiveColor(light: ColorValue(hex: 0x6F6672), dark: ColorValue(hex: 0x4D4652)),
+        faderMark: AdaptiveColor(light: ColorValue(hex: 0x6F6672), dark: ColorValue(hex: 0x4D4652)),
         stage: AdaptiveColor(light: ColorValue(hex: 0xFCF3EF), dark: ColorValue(hex: 0x07040B)),
         panel: AdaptiveColor(light: ColorValue(hex: 0xFDF8F5), dark: ColorValue(hex: 0x08040E)),
         veil: AdaptiveColor(light: ColorValue(hex: 0x2C1438), dark: ColorValue(hex: 0xFFFFFF)),

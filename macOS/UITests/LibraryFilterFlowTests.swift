@@ -167,9 +167,8 @@ final class LibraryFilterFlowTests: XCTestCase {
 
         app.typeKey(",", modifierFlags: .command)
         app.selectSettingsSection("library")
-        // The empty page behind the Settings window has such a button too.
-        app.windows.containing(.any, identifier: "preferences.sidebar").firstMatch
-            .buttons["Add Folder…"].firstMatch.click()
+        app.settingsPage.buttons["Add folder…"].firstMatch.click()
+        app.closeSettings()
 
         XCTAssertTrue(tile(last).waitForExistence(timeout: 10), "an import in progress should already show")
         XCTAssertTrue(element("sidebar.importProgress").exists)

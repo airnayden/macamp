@@ -71,13 +71,7 @@ struct AlbumsView: View {
             if model.isFiltering || !genre.isAll {
                 NoMatchesView(message: nil)
             } else {
-                EmptyScreen(
-                    icon: LibrarySection.albums.systemImage,
-                    title: LibraryGridStrings.albumsEmpty,
-                    message: LibraryGridStrings.albumsEmptyMessage
-                ) {
-                    AddFolderButton()
-                }
+                AlbumsEmptyScreen()
             }
         } else {
             LoadingScreen()

@@ -145,6 +145,16 @@ extension SearchStrings {
         defaultValue: "The playing song as a cassette, with its lyrics",
         comment: "Explains the command “Open the full player”"
     )
+    static let visualizer = LocalizedStringResource(
+        "app.search.command.visualizer",
+        defaultValue: "Show the visualizer",
+        comment: "Command that opens the full player on its moving picture of the sound"
+    )
+    static let visualizerDetail = LocalizedStringResource(
+        "app.search.command.visualizer.detail",
+        defaultValue: "Bars, waves and sparks that move with the music",
+        comment: "Explains the command “Show the visualizer”"
+    )
     static let lyrics = LocalizedStringResource(
         "app.search.command.lyrics",
         defaultValue: "Show the lyrics",
@@ -182,23 +192,28 @@ extension SearchStrings {
     )
     static let profile = LocalizedStringResource(
         "app.search.command.profile",
-        defaultValue: "Switch profile",
-        comment: "Command that opens the choice of listener profiles"
+        defaultValue: "Switch listener",
+        comment: "Command that opens the choice of who is listening"
     )
     static let profileDetail = LocalizedStringResource(
         "app.search.command.profile.detail",
         defaultValue: "Everyone has their own favourites and playlists",
-        comment: "Explains the command “Switch profile”"
+        comment: "Explains the command “Switch listener”"
     )
     static let settings = LocalizedStringResource(
         "app.search.command.settings",
         defaultValue: "Open Settings",
-        comment: "Command that opens the Settings window"
+        comment: "Command that opens the Settings"
     )
     static let settingsDetail = LocalizedStringResource(
         "app.search.command.settings.detail",
         defaultValue: "Look, sound output, library and karaoke",
         comment: "Explains the command “Open Settings”"
+    )
+    static let settingDetail = LocalizedStringResource(
+        "app.search.command.setting.detail",
+        defaultValue: "Go to this setting",
+        comment: "Explains a command named after a setting, such as “Crossfeed”"
     )
     static let screenDetail = LocalizedStringResource(
         "app.search.command.screen.detail",

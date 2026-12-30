@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The two lamp colours the hi-fi takes from the cover of the playing song.
 ///
-/// `high` lights the play key, the knob ring and the top of the wave; `low` lights the
+/// `high` lights the play key, the volume and the top of the wave; `low` lights the
 /// clock and the foot of the wave. Both are always bright enough to read against black
 /// glass and to carry dark lettering, whatever the cover looks like
 /// (see ``ThemeExtractor``).

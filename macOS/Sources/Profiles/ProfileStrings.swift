@@ -5,54 +5,18 @@ enum ProfileStrings {
     static func profileButtonLabel(profileName: String) -> LocalizedStringResource {
         LocalizedStringResource(
             "player.profileButton.label",
-            defaultValue: "Profile: \(profileName)",
-            comment: "Accessibility label for the player-bar profile avatar button; argument is the active profile's name"
+            defaultValue: "Listener: \(profileName)",
+            comment: "Accessibility label for the player-bar profile avatar button; argument is the name of whoever is listening"
         )
     }
 
     static let profileButtonHelp = LocalizedStringResource(
         "player.profileButton.help",
-        defaultValue: "Switch profile",
+        defaultValue: "Switch listener",
         comment: "Help tooltip for the player-bar profile avatar button"
     )
 
     // MARK: - Preferences pane
-
-    static let preferencesTitle = LocalizedStringResource(
-        "profiles.preferences.title",
-        defaultValue: "Profiles",
-        comment: "Title of the Profiles preferences tab and the pane header"
-    )
-
-    static let preferencesSubtitle = LocalizedStringResource(
-        "profiles.preferences.subtitle",
-        defaultValue: "Give each listener their own library, playlists, favourites and play history.",
-        comment: "One-line subtitle under the Profiles preferences header"
-    )
-
-    static let enableToggleLabel = LocalizedStringResource(
-        "profiles.preferences.enableToggle",
-        defaultValue: "Enable Profiles",
-        comment: "Label for the toggle that turns the user-profiles feature on or off"
-    )
-
-    static let enableFooter = LocalizedStringResource(
-        "profiles.preferences.enableFooter",
-        defaultValue: "When off, the app behaves as a single built-in Guest profile; your profiles and their data are kept.",
-        comment: "Explanatory footer under the Enable Profiles toggle describing Guest behaviour"
-    )
-
-    static let manageButton = LocalizedStringResource(
-        "profiles.preferences.manageButton",
-        defaultValue: "Manage Profiles…",
-        comment: "Button that opens the full-window profile management overlay"
-    )
-
-    static let currentProfileLabel = LocalizedStringResource(
-        "profiles.preferences.currentProfile",
-        defaultValue: "Current Profile",
-        comment: "Leading label for the read-only row showing the active profile in preferences"
-    )
 
     static let guestName = LocalizedStringResource(
         "profiles.guestName",
@@ -64,34 +28,16 @@ enum ProfileStrings {
 
     static let editorCreateTitle = LocalizedStringResource(
         "profiles.editor.createTitle",
-        defaultValue: "New Profile",
+        defaultValue: "New listener",
         comment: "Title of the profile editor when creating a new profile"
     )
 
-    static let editorEditTitle = LocalizedStringResource(
-        "profiles.editor.editTitle",
-        defaultValue: "Edit Profile",
-        comment: "Title of the profile editor when editing an existing profile"
-    )
-
     // MARK: - Editor identity fields
-
-    static let editorSectionIdentity = LocalizedStringResource(
-        "profiles.editor.section.identity",
-        defaultValue: "Identity",
-        comment: "Header for the profile editor's name and description section"
-    )
 
     static let editorNameLabel = LocalizedStringResource(
         "profiles.editor.name.label",
         defaultValue: "Name",
         comment: "Label for the required profile name field"
-    )
-
-    static let editorNamePrompt = LocalizedStringResource(
-        "profiles.editor.name.prompt",
-        defaultValue: "Name",
-        comment: "Placeholder for the profile name field"
     )
 
     static let editorNameRequiredError = LocalizedStringResource(
@@ -102,7 +48,7 @@ enum ProfileStrings {
 
     static let editorLastNameLabel = LocalizedStringResource(
         "profiles.editor.lastName.label",
-        defaultValue: "Last Name",
+        defaultValue: "Last name",
         comment: "Label for the optional profile last-name field"
     )
 
@@ -120,22 +66,10 @@ enum ProfileStrings {
 
     // MARK: - Editor avatar picker
 
-    static let editorSectionAvatar = LocalizedStringResource(
-        "profiles.editor.section.avatar",
-        defaultValue: "Avatar",
-        comment: "Header for the profile editor's avatar picker section"
-    )
-
     static let editorAvatarPickerLabel = LocalizedStringResource(
         "profiles.editor.avatar.pickerLabel",
         defaultValue: "Choose an avatar",
         comment: "Accessibility label for the profile avatar preset picker grid"
-    )
-
-    static let editorChoosePhoto = LocalizedStringResource(
-        "profiles.editor.avatar.choosePhoto",
-        defaultValue: "Choose Photo…",
-        comment: "Button in the profile editor that opens a file importer to pick a custom avatar image"
     )
 
     static let editorPhotoImportFailed = LocalizedStringResource(
@@ -174,13 +108,13 @@ enum ProfileStrings {
 
     static let editorDelete = LocalizedStringResource(
         "profiles.editor.delete",
-        defaultValue: "Delete Profile",
+        defaultValue: "Delete this listener…",
         comment: "Button that deletes the profile being edited"
     )
 
     static let editorDeleteConfirmTitle = LocalizedStringResource(
         "profiles.editor.delete.confirmTitle",
-        defaultValue: "Delete Profile?",
+        defaultValue: "Delete this listener?",
         comment: "Title of the destructive confirmation shown before deleting a profile"
     )
 
@@ -280,7 +214,7 @@ extension ProfileStrings {
 extension ProfileStrings {
     static let overlayTitle = LocalizedStringResource(
         "profiles.overlay.title",
-        defaultValue: "Who's Listening?",
+        defaultValue: "Who’s listening?",
         comment: "Title at the top of the Netflix-style profile-select overlay"
     )
 
@@ -292,7 +226,7 @@ extension ProfileStrings {
 
     static let overlayCreate = LocalizedStringResource(
         "profiles.overlay.create",
-        defaultValue: "Add Profile",
+        defaultValue: "Add someone",
         comment: "Label for the tile that opens the editor to create a new profile"
     )
 
@@ -303,12 +237,6 @@ extension ProfileStrings {
             comment: "Accessibility label for a profile tile's pencil edit badge; argument is the profile name"
         )
     }
-
-    static let tileLockedLabel = LocalizedStringResource(
-        "profiles.tile.locked",
-        defaultValue: "PIN protected",
-        comment: "Accessibility label for the lock badge shown on a PIN-protected profile tile"
-    )
 
     static func pinTitle(profileName: String) -> LocalizedStringResource {
         LocalizedStringResource(

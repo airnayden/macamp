@@ -754,7 +754,7 @@ its call table is kept exhaustive by an assertion against the live registry.
 
 The `ToolboxProposalFiling` seam is the only non-read surface. It cannot reach a
 repository directly — the composition root conforms it over the `ProposalStore`.
-The existing `ProposalPreviewSheet` reviews proposals from any source. Nothing is
+The existing `ProposalPanel` reviews proposals from any source. Nothing is
 written until the user clicks Apply.
 
 #### `propose_playlist` — named membership *or* criteria
@@ -1047,7 +1047,7 @@ logic** worth calling out here:
 - **`ReplayHeatCurve`** / **`ReplayHeatShape`** / **`ReplayHeatGeometry`** — the scrubber heat overlay component. `ReplayHeatGeometry` is a caseless enum (not a `View`) so its path-generation helpers are testable from nonisolated Swift Testing cases without a `SIGTRAP`. `ReplayHeatCurve` renders the normalized intensity curve behind a `PlayerSlider`, revealed on hover or drag. Accent comes from `\.designTokens.colors.accent`; opacity bumps under increase-contrast.
 
 - **Hi-fi parts** ([`DesignSystem/Components/HiFi/`](Sources/DesignSystem/Components/HiFi)) —
-  `MetalSurface`, `.onGlass()`, `HiFiKeyStyle`, `HiFiLamp`, `HiFiKnob` and `SongWave`,
+  `MetalSurface`, `.onGlass()`, `HiFiKeyStyle`, `HiFiLamp`, `HiFiFader` and `SongWave`,
   the pieces the macOS player bar is made of, `HiFiControlStyle` for buttons that stand on
   the artwork, and `.wordShade(height:)`, which darkens it only behind words. Colours come from `HiFiColors`
   (`designTokens.hifi`), lettering from `HiFiFont`. `SongWaveGeometry` is a caseless

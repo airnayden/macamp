@@ -13,7 +13,7 @@ extension MacAMPStrings {
 
     static let playlistsNew = LocalizedStringResource(
         "app.playlists.new",
-        defaultValue: "New Playlist",
+        defaultValue: "New playlist",
         comment: "Toolbar button + title that creates a new playlist"
     )
     static let playlistsCreate = LocalizedStringResource(
@@ -38,7 +38,7 @@ extension MacAMPStrings {
     )
     static let playlistsNamePlaceholder = LocalizedStringResource(
         "app.playlists.namePlaceholder",
-        defaultValue: "Playlist Name",
+        defaultValue: "Playlist name",
         comment: "Placeholder text in the playlist-name field"
     )
 
@@ -56,7 +56,7 @@ extension MacAMPStrings {
     )
     static let playlistTracksEmptyTitle = LocalizedStringResource(
         "app.playlist.empty.title",
-        defaultValue: "No Songs",
+        defaultValue: "No songs",
         comment: "Title shown when a playlist has no tracks"
     )
     static let playlistTracksEmptyMessage = LocalizedStringResource(
@@ -69,7 +69,7 @@ extension MacAMPStrings {
 
     static let playlistExportFailedTitle = LocalizedStringResource(
         "app.playlists.export.failed.title",
-        defaultValue: "Export Failed",
+        defaultValue: "Export failed",
         comment: "Title of the alert shown when a playlist could not be written to the chosen file"
     )
     static let playlistExportFailedMessage = LocalizedStringResource(
@@ -95,14 +95,14 @@ extension MacAMPStrings {
 
     static let playlistUnresolvedAddFiles = LocalizedStringResource(
         "app.playlists.import.unresolved.addFiles",
-        defaultValue: "Add to Library",
+        defaultValue: "Add to library",
         comment: "Button that adds the playlist's files found on this Mac to the library and the new playlist"
     )
 
     static func playlistUnresolvedAddFolders(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.playlists.import.unresolved.addFolders",
-            defaultValue: "Add ^[\(count) Folder](inflect: true)",
+            defaultValue: "Add ^[\(count) folder](inflect: true)",
             comment: "Button that adds the folders holding the playlist's files as library folders"
         )
     }

@@ -74,7 +74,7 @@ struct PlaylistSongList: View {
     private func row(_ line: PlaylistTapeModel.Line) -> some View {
         switch line {
         case let .side(side):
-            SideHeading(side: side, tape: model.tape, room: model.sideLength)
+            SideHeading(side: side, tape: model.tape)
                 .padding(.top, side == .back ? SideHeading.gap : 0)
                 .moveDisabled(true)
                 .selectionDisabled()
@@ -159,8 +159,6 @@ struct PlaylistSongList: View {
 private struct SideHeading: View {
     let side: Tape.Side
     let tape: Tape
-    /// Seconds that fit on a side, `nil` where the tape is as long as the playlist.
-    let room: Double?
 
     static let height: CGFloat = 46
     static let gap: CGFloat = 14
@@ -191,16 +189,20 @@ private struct SideHeading: View {
         tape.length(of: side)
     }
 
-    /// Without a set length the fuller side is the measure of the other.
+    /// Seconds that fit on it.
+    private var room: Double {
+        if case let .sides(room) = tape.cassette { room } else { used }
+    }
+
     private var fraction: Double {
-        let whole = room ?? max(tape.length(of: .front), tape.length(of: .back))
-        return whole > 0 ? used / whole : 0
+        room > 0 ? used / room : 0
     }
 
     private var time: Text {
-        let used = SongWaveGeometry.clock(used)
-        guard let room else { return Text(verbatim: used) }
-        return Text(PlaylistPageStrings.used(used, free: SongWaveGeometry.clock(max(0, room - self.used))))
+        Text(PlaylistPageStrings.used(
+            SongWaveGeometry.clock(used),
+            free: SongWaveGeometry.clock(max(0, room - used))
+        ))
     }
 }
 

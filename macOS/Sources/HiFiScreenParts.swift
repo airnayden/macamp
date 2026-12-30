@@ -19,6 +19,9 @@ extension View {
                 .padding(.top, isFirst ? 0 : -beyond)
                 .padding(.bottom, isLast ? 0 : -beyond)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Cutting it off hides what sticks out, but that would still take the clicks
+                // meant for the row above and the row below.
+                .allowsHitTesting(false)
         }
         .clipped()
     }
@@ -85,6 +88,75 @@ struct SectionHeading: View {
             .shadow(color: scheme == .dark ? tokens.hifi.stage.dark.color.opacity(0.85) : .clear, radius: 2, y: 1)
             .wordShade(height: 30, fade: .around)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Words on a key beside its lamp.
+struct LampWords: View {
+    let text: Text
+    let isLit: Bool
+    var opensMenu = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HiFiLamp(isOn: isLit, size: 6)
+            text.lineLimit(1)
+            if opensMenu {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .opacity(0.7)
+                    .accessibilityHidden(true)
+            }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .padding(.horizontal, 12)
+    }
+}
+
+/// Golden words that lead somewhere, underlined under the pointer.
+struct LinkButton: View {
+    let title: LocalizedStringResource
+    let action: () -> Void
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .underline(isHovered)
+                .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .pointingHandCursor()
+    }
+}
+
+/// A line about what went wrong, or about what is worth knowing.
+struct HiFiNotice: View {
+    enum Kind { case hint, problem }
+
+    let text: Text
+    var kind = Kind.hint
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: kind == .problem ? "exclamationmark.triangle.fill" : "info.circle")
+                .foregroundStyle((kind == .problem ? tokens.colors.danger : tokens.hifi.gold).resolve(scheme))
+                .accessibilityHidden(true)
+            text
+                .foregroundStyle((kind == .problem ? tokens.hifi.text : tokens.hifi.label).resolve(scheme))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 13, weight: .medium))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -182,8 +254,8 @@ struct LoadingScreen: View {
 }
 
 /// How far something has got, in the lit segments of a tape deck's display.
-struct SegmentBar: View {
-    let fraction: Double
+struct SegmentBar: View, Animatable {
+    var fraction: Double
     var height: CGFloat = 9
     /// As many wide segments, instead of as many narrow ones as fit.
     var segments: Int?
@@ -194,6 +266,11 @@ struct SegmentBar: View {
 
     private static let segment: CGFloat = 5
     private static let gap: CGFloat = 2
+
+    nonisolated var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
 
     var body: some View {
         let lit = glow.low.color

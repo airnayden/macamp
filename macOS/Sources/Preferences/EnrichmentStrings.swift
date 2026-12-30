@@ -14,24 +14,6 @@ import Foundation
 
 /// Localized copy for the library-pane metadata-enrichment section.
 enum EnrichmentStrings {
-    // MARK: Section + toggle
-
-    static let sectionTitle = LocalizedStringResource(
-        "app.preferences.enrichment.title",
-        defaultValue: "Metadata Enrichment",
-        comment: "Header of the section that auto-fills missing metadata and lyrics"
-    )
-    static let autoEnrichToggle = LocalizedStringResource(
-        "app.preferences.enrichment.autoEnrich",
-        defaultValue: "Auto-enrich imported tracks",
-        comment: "Toggle that enriches newly imported tracks with online metadata and lyrics"
-    )
-    static let autoEnrichCaption = LocalizedStringResource(
-        "app.preferences.enrichment.autoEnrich.caption",
-        defaultValue: "Automatically fetches missing metadata and lyrics from MusicBrainz and LRCLIB after importing.",
-        comment: "Explains what the auto-enrich toggle does"
-    )
-
     // MARK: Live status
 
     static let enrichingTitle = LocalizedStringResource(
@@ -54,7 +36,7 @@ enum EnrichmentStrings {
 
     static let enrichNow = LocalizedStringResource(
         "app.preferences.enrichment.enrichNow",
-        defaultValue: "Enrich Now",
+        defaultValue: "Enrich now",
         comment: "Button that starts a metadata-enrichment pass over the library"
     )
     static let pause = LocalizedStringResource(
@@ -88,7 +70,7 @@ enum EnrichmentStrings {
     static func enrichedSummary(count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "app.preferences.enrichment.summary",
-            defaultValue: "\(count.formatted()) tracks enriched",
+            defaultValue: "\(count.formatted()) songs enriched",
             comment: "Idle summary: how many tracks were enriched in the last pass"
         )
     }
@@ -105,7 +87,7 @@ enum EnrichmentStrings {
         LocalizedStringResource(
             "app.preferences.enrichment.coverage.summary",
             defaultValue: """
-            Lyrics for \(withLyrics.formatted()) of \(presentTracks.formatted()) tracks · \
+            Lyrics for \(withLyrics.formatted()) of \(presentTracks.formatted()) songs · \
             \(missingDetails.formatted()) missing details
             """,
             comment: "Idle summary: measured lyrics coverage and how many tracks still lack core tags"
@@ -123,7 +105,7 @@ enum EnrichmentStrings {
         LocalizedStringResource(
             "app.preferences.enrichment.coverage.summaryProbed",
             defaultValue: """
-            Lyrics for \(withLyrics.formatted()) of \(presentTracks.formatted()) tracks · \
+            Lyrics for \(withLyrics.formatted()) of \(presentTracks.formatted()) songs · \
             \(noLyricsFound.formatted()) with no lyrics found · \(missingDetails.formatted()) missing details
             """,
             comment: "Idle summary variant that also reports tracks searched for lyrics with no result"

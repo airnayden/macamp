@@ -1,22 +1,10 @@
 // LibraryChatSuggestionTable — the songs a lookup could not find, as a table a
 // listener can act on row by row.
 //
-// ── WHY A TABLE AND NOT A LIST OF LINKS ──────────────────────────────────────
-//
-// The surface this replaces drew one tappable link per miss, with a checkbox in front
-// of the rows that happened to carry a verified video. That shape answered exactly one
-// question — "where can I hear this?" — and answered it identically for a song already
-// downloading and a song nothing had ever been asked about. Now every row states its
-// own position, its own title and artist apart, its own download status, and offers the
-// two actions separately: OPEN (a browser navigation, free) and DOWNLOAD (a transfer,
-// which costs something and can fail). Those are different promises and they get
-// different buttons.
-//
-// The grid is ``TrackListRow``'s, deliberately: a 24-pt leading ordinal slot, a
-// title/artist stack in `body`/`caption` over `textPrimary`/`textSecondary`, trailing
-// accessories, and `spacing.small` between them. A transcript that lists library tracks
-// one paragraph above and misses one paragraph below must not render them in two
-// different grids.
+// Every row states its title and artist apart, its own download status, and offers the two
+// actions separately: OPEN (a browser navigation, free) and DOWNLOAD (a transfer, which
+// costs something and can fail). Those are different promises and they get different
+// buttons.
 //
 // ── THE TABLE STILL LOOKS NOTHING UP ─────────────────────────────────────────
 //
@@ -85,15 +73,6 @@ extension LibraryChatSuggestionList {
     /// heading over a read-only list.
     static func showsHeader(_ suggestions: [LinkableSuggestion]) -> Bool {
         !suggestions.isEmpty
-    }
-
-    /// Whether the heading carries its subtitle.
-    ///
-    /// The subtitle tells a listener how to PICK songs, so it follows the download
-    /// surface rather than the heading — with no handler there is nothing to pick and
-    /// the sentence would describe controls that are not drawn.
-    static func showsHeaderSubtitle(_ suggestions: [LinkableSuggestion], isEnabled: Bool) -> Bool {
-        showsDownloadControls(suggestions, isEnabled: isEnabled)
     }
 
     /// The verified video ids this list just put on screen, in draw order, each once.
@@ -200,64 +179,52 @@ extension LibraryChatSuggestionList {
     }
 }
 
-// MARK: - What the leading button says
-
-extension SuggestionLinkKind {
-    /// The word on the row's browser button.
-    ///
-    /// Two words for two promises: a verified row OPENS a video that was checked to
-    /// exist, a fallback row SEARCHES and may find nothing. Colour and an icon alone
-    /// are not a distinction anyone can rely on — the same reasoning behind the
-    /// visible "search" tag beside the title.
-    var actionLabel: LocalizedStringResource {
-        switch self {
-        case .video: LibraryChatStrings.suggestionOpenAction
-        case .search: LibraryChatStrings.suggestionSearchAction
-        }
-    }
-}
-
 // MARK: - The status column
 
-/// What one row's download is currently doing, in one caption-weight line.
+/// What one row's download is currently doing.
 struct ChatSuggestionStatusLabel: View {
     let status: ChatDownloadRowStatus
     let identifier: String
 
     @Environment(\.designTokens) private var tokens
+    @Environment(\.coverGlow) private var glow
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let text = LibraryChatSuggestionList.statusText(for: status) {
-            HStack(spacing: tokens.spacing.xxSmall) {
-                Text(text).lineLimit(1)
+            HStack(spacing: 9) {
                 if let fraction = LibraryChatSuggestionList.statusFraction(for: status) {
-                    // The percentage is a BAR, never interpolated into the sentence: a
-                    // number formatted into copy is one a locale cannot re-format.
-                    ProgressView(value: fraction)
-                        .progressViewStyle(.linear)
-                        .controlSize(.small)
-                        .frame(width: 48)
-                        .accessibilityHidden(true)
+                    // A number on its own, never interpolated into a sentence: there a
+                    // locale could not re-format it.
+                    SegmentBar(fraction: fraction, segments: 10).frame(width: 74)
+                    Text(fraction, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                        .foregroundStyle(glow.glyph(for: scheme).color)
+                        .frame(minWidth: 34, alignment: .trailing)
+                } else {
+                    if tone == .success {
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+                    }
+                    Text(text).lineLimit(1)
                 }
             }
-            .font(tokens.typography.caption.font)
-            .foregroundStyle(color)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(colour)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(text))
             .accessibilityIdentifier(identifier)
         }
     }
 
-    private var color: Color {
-        switch LibraryChatSuggestionList.statusTone(for: status) {
-        case .success: tokens.colors.success.resolve(scheme)
+    private var tone: ChatSuggestionStatusTone? {
+        LibraryChatSuggestionList.statusTone(for: status)
+    }
+
+    private var colour: Color {
+        switch tone {
+        case .success: tokens.hifi.gold.resolve(scheme)
         case .warning: tokens.colors.warning.resolve(scheme)
-        case .advisory: tokens.colors.textTertiary.resolve(scheme)
-        // `.working` and the `nil` that draws nothing share the neutral role — the
-        // `nil` branch is unreachable inside the `if let` above and is spelled so the
-        // switch needs no `default:`.
-        case .working, nil: tokens.colors.textSecondary.resolve(scheme)
+        case .working, .advisory, nil: tokens.hifi.textSoft.resolve(scheme)
         }
     }
 }

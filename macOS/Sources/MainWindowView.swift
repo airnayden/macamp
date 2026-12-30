@@ -5,9 +5,8 @@ import SwiftUI
 import ViewModels
 
 struct MainWindowView: View {
-    // Members touched by the sibling `MainWindowActions.swift` and
-    // `MainWindowToolbar.swift` extensions are `internal` (not `private`),
-    // matching the LibraryBrowserView split pattern.
+    // Members touched by the sibling `MainWindowActions.swift` and `MainWindowLayout.swift`
+    // extensions are `internal` (not `private`), matching the LibraryBrowserView split pattern.
     @Environment(AppEnvironment.self) var environment
     @Environment(AppSettings.self) var settings
     @Environment(NavigationModel.self) var nav
@@ -17,48 +16,35 @@ struct MainWindowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State var isDropTargeted = false
     @State var tier = WindowPanes.Tier.wide
-    /// Count (not Bool): overlapping toggles must keep hit-testing suspended
-    /// until the LAST animation completes, not the first.
-    @State var paneTransitionCount = 0
     @State var showNewPlaylistSheet = false
-    @State var newItemName = ""
 
     var body: some View {
         @Bindable var nav = nav
-        ZStack(alignment: .top) {
-            mainSplit
-                .padding(.bottom, PlayerBarLayout.height)
-                .allowsHitTesting(!nav.showNowPlayingOverlay)
-                .hiddenFromAssistants(while: nav.showNowPlayingOverlay || nav.isSearchOpen)
-            if nav.showNowPlayingOverlay {
-                NowPlayingScreen(onClose: nav.closeNowPlaying)
-                    .transition(.opacity)
-                    .hiddenFromAssistants(while: nav.isSearchOpen)
-            }
-            if nav.isSearchOpen {
-                SearchPanel(onNewPlaylist: startNewPlaylist)
+        FillsWindow(smallest: CGSize(width: 880, height: 560)) {
+            ZStack(alignment: .top) {
+                screens
                     .padding(.bottom, PlayerBarLayout.height)
-                    .transition(.opacity)
-            }
-            playerBar
-            enrichmentProgressBar
-                .animation(.easeInOut(duration: tokens.motion.quick), value: environment.enrichmentViewModel.isRunning)
-            ToastOverlay()
-                .environment(environment.toast)
-        }
-        .overlay {
-            if nav.showEQOverlay {
-                ZStack {
-                    EQOverlayView(isPresented: $nav.showEQOverlay)
+                    .allowsHitTesting(!nav.showNowPlayingOverlay)
+                    .hiddenFromAssistants(while: nav.showNowPlayingOverlay || nav.isSearchOpen || nav
+                        .showProfileOverlay)
+                if nav.showNowPlayingOverlay {
+                    NowPlayingScreen(onClose: nav.closeNowPlaying)
+                        .transition(.opacity)
+                        .hiddenFromAssistants(while: nav.isSearchOpen || nav.showProfileOverlay)
                 }
-                .padding(.top, SidebarMetrics.titleBarHeight)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    ZStack {
-                        tokens.colors.canvas.resolve(scheme).opacity(0.6)
-                        MacAMPBackdrop()
-                    }
+                if nav.isSearchOpen {
+                    SearchPanel(onNewPlaylist: startNewPlaylist)
+                        .padding(.bottom, PlayerBarLayout.height)
+                        .transition(.opacity)
                 }
+                playerBar
+                enrichmentProgressBar
+                    .animation(
+                        .easeInOut(duration: tokens.motion.quick),
+                        value: environment.enrichmentViewModel.isRunning
+                    )
+                ToastOverlay()
+                    .environment(environment.toast)
             }
         }
         .overlay {
@@ -68,11 +54,11 @@ struct MainWindowView: View {
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { overlayBackdrop }
+                .background { MacAMPBackdrop(strength: .open) }
             }
         }
-        .background { MacAMPBackdrop(strength: .stage) }
-        .frame(minWidth: 880, minHeight: 560)
+        .background { MacAMPBackdrop(strength: nav.showsWelcome ? .open : .stage) }
+        .modifier(IdleDriveWatch())
         // The artwork and the panes run up under the window's three round buttons.
         .ignoresSafeArea(.container, edges: .top)
         .onGeometryChange(for: WindowPanes.Tier.self) { WindowPanes.Tier(width: $0.size.width) } action: { tier = $0 }
@@ -96,6 +82,13 @@ struct MainWindowView: View {
             nav.closeNowPlaying()
             nav.floatsSidebar = false
             nav.endSearch()
+            nav.closeReview()
+        }
+        .onChange(of: environment.libraryAccess.roots.isEmpty) { _, isEmpty in
+            if !isEmpty { nav.endWelcome() }
+        }
+        .onChange(of: environment.libraryFolders.revision) { _, _ in
+            if nav.isWelcoming, !environment.hasNoMusic { nav.endWelcome() }
         }
         .onChange(of: environment.profileService.activeProfile.id) { _, activeProfileId in
             let profileId = activeProfileId ?? ProfileRecord.guestID
@@ -154,21 +147,14 @@ struct MainWindowView: View {
             environment.player.setVolume(max(current - 0.05, 0.0))
             return .handled
         }
-        // The window-level review surface for every contextual AI action. The
-        // assistant pane keeps its own `.sheet` for a typed request: the two are
-        // driven by different state and can never be raised at once, because the
-        // pane and the browsers that own the contextual menus are different sidebar
-        // destinations and a raised sheet blocks the menu that would raise the other.
-        .sheet(item: $nav.pendingProposal) { proposal in
-            ProposalPreviewSheet(proposal: proposal)
-        }
         .sheet(isPresented: $showNewPlaylistSheet) {
-            newItemNameSheet(
-                title: MacAMPStrings.helpNewPlaylist,
-                placeholder: MacAMPStrings.helpNewPlaylist
+            PlaylistNameSheet(
+                title: MacAMPStrings.playlistsNew,
+                confirmLabel: MacAMPStrings.playlistsCreate
             ) { name in
                 Task { try? await environment.playlists.createPlaylist(named: name) }
             }
+            .designTokens(tokens)
         }
     }
 
@@ -181,46 +167,10 @@ struct MainWindowView: View {
             withAnimation(.easeInOut(duration: 0.3)) { nav.showProfileOverlay.toggle() }
         })
         .environment(\.colorScheme, nav.showNowPlayingOverlay ? .dark : scheme)
+        .hiddenFromAssistants(while: nav.showProfileOverlay)
         .offset(y: nav.nowPlayingShowsControls ? 0 : PlayerBarLayout.height + 24)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: nav.nowPlayingShowsControls)
         .frame(maxHeight: .infinity, alignment: .bottom)
-    }
-
-    private func newItemNameSheet(
-        title: LocalizedStringResource,
-        placeholder: LocalizedStringResource,
-        onCreate: @escaping (String) -> Void
-    ) -> some View {
-        VStack(spacing: 16) {
-            Text(title)
-                .font(.headline)
-            TextField(String(localized: placeholder), text: $newItemName)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 280)
-                .onSubmit {
-                    guard !newItemName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                    onCreate(newItemName)
-                    showNewPlaylistSheet = false
-                }
-            HStack {
-                Button(role: .cancel) {
-                    showNewPlaylistSheet = false
-                } label: {
-                    Text(MacAMPStrings.cancelButton)
-                }
-                .keyboardShortcut(.cancelAction)
-                Button {
-                    guard !newItemName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                    onCreate(newItemName)
-                    showNewPlaylistSheet = false
-                } label: {
-                    Text(MacAMPStrings.createButton)
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(newItemName.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding(24)
     }
 
     /// The id→path source is the incoming profile's PERSISTED folder-tree selection,
@@ -234,13 +184,6 @@ struct MainWindowView: View {
             rootPaths: rootPaths,
             pathForId: { rootId in selection.flatMap { $0.rootId == rootId ? $0.path : nil } }
         )
-    }
-
-    private var overlayBackdrop: some View {
-        ZStack {
-            tokens.colors.canvas.resolve(scheme).opacity(0.97)
-            MacAMPBackdrop()
-        }
     }
 }
 

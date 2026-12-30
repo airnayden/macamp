@@ -17,6 +17,10 @@ public enum MacAMP {
         var base: SettingsDictionary = [
             "SWIFT_VERSION": "6.0",
             "SWIFT_STRICT_CONCURRENCY": "complete",
+            // The Mac's default is UTF-16 XML, and `String(localized:)` reads the whole file
+            // again for every single text: 2.2 ms each in ours, against 0.05 ms in binary.
+            // A dozen labels in one view were enough to miss every frame of an animation.
+            "STRINGS_FILE_OUTPUT_ENCODING": "binary",
         ]
         base.merge(extra) { _, new in new }
         return .settings(base: base)

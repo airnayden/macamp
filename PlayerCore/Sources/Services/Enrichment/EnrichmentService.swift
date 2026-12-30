@@ -1,6 +1,7 @@
 // EnrichmentService — background, pausable auto-enrichment of imported tracks.
 //
-// After an import, this walks the library and fills MISSING metadata + lyrics:
+// Started by hand, or for the songs an import brought (see ``Pass``), this walks the
+// library and fills MISSING metadata + lyrics:
 //   1. MusicBrainz lookup → fill missing title/artist/album/albumArtist/year/
 //      genre/track-number (fill-missing only; a value already present is never
 //      overwritten);
@@ -51,6 +52,30 @@ public final class EnrichmentService {
     public private(set) var progress: (completed: Int, total: Int) = (0, 0)
     /// The title/filename of the track currently being processed, if any.
     public private(set) var currentTrack: String?
+    /// Songs that were given a detail they did not have, over all passes. Whatever shows the
+    /// library goes by this to know when to read it again.
+    public private(set) var changedSongs = 0
+
+    /// What a pass looks at, and how far it goes.
+    public struct Pass: Sendable, Equatable {
+        /// Only songs that came into the library after this moment, `nil` for all.
+        public var addedAfter: Double?
+        /// Whether what was found is also written into the songs' own files.
+        var writesFiles: Bool
+        /// Whether texts about the songs and artists are fetched ahead of time.
+        var fetchesInfo: Bool
+
+        /// Everything there is to fill in, for all songs.
+        public static let everything = Pass(writesFiles: true, fetchesInfo: true)
+        /// The missing details and lyrics of all songs, without the reading matter.
+        public static let details = Pass(writesFiles: true, fetchesInfo: false)
+
+        /// The same for new songs alone. Nobody asked for it at that moment, so what it finds
+        /// stays in the library and their files are left as they are.
+        public static func newSongs(after moment: Double) -> Pass {
+            Pass(addedAfter: moment, writesFiles: false, fetchesInfo: false)
+        }
+    }
 
     /// Invoked on the main actor after any state mutation so an observable
     /// projection (``EnrichmentViewModel``) can mirror it. The service itself is
@@ -63,6 +88,7 @@ public final class EnrichmentService {
     private let lyricsProvider: any LyricsProviding
     private let infoService: (any InfoPrefetching)?
     private let pageSize: Int
+    private var pass = Pass.everything
     private var task: Task<Void, Never>?
 
     public init(
@@ -86,8 +112,9 @@ public final class EnrichmentService {
 
 public extension EnrichmentService {
     /// Starts a pass over the present tracks. A no-op while already running.
-    func start() {
+    func start(_ pass: Pass = .everything) {
         guard !isRunning else { return }
+        self.pass = pass
         isRunning = true
         isPaused = false
         currentTrack = nil
@@ -96,6 +123,11 @@ public extension EnrichmentService {
         task = Task { [weak self] in
             await self?.run()
         }
+    }
+
+    /// Returns once the pass under way is over, or at once without one.
+    func finished() async {
+        await task?.value
     }
 
     /// Suspends a running pass at the next track boundary.
@@ -146,11 +178,11 @@ extension EnrichmentService {
 
         await prefetchInfo(for: record)
 
-        if !patch.isEmpty, Self.shouldWriteFile(url) {
+        if pass.writesFiles, !patch.isEmpty, Self.shouldWriteFile(url) {
             try? metadataWriter.writeMetadata(patch, to: url)
         }
         if record != track {
-            await commit(record)
+            await commit(record, over: track)
         }
         return record
     }
@@ -172,7 +204,7 @@ extension EnrichmentService {
     /// classification because a MusicBrainz fill can change `title`/`artistName`,
     /// and those are the cache key.
     func prefetchInfo(for track: TrackRecord) async {
-        guard let infoService else { return }
+        guard let infoService, pass.fetchesInfo else { return }
         guard await !infoService.hasCachedInfo(title: track.title, artist: track.artistName) else { return }
         if let title = track.title, !Self.isBlank(title) {
             _ = await infoService.trackInfo(title: title, artist: track.artistName, mbid: nil)
@@ -183,9 +215,10 @@ extension EnrichmentService {
     }
 
     /// `true` when this track still needs a rate-limited info prefetch. Always
-    /// `false` when no ``InfoPrefetching`` is injected — nothing to prefetch.
+    /// `false` when no ``InfoPrefetching`` is injected — nothing to prefetch — and in a
+    /// pass that leaves it out.
     func needsInfoPrefetch(_ track: TrackRecord) async -> Bool {
-        guard let infoService else { return false }
+        guard let infoService, pass.fetchesInfo else { return false }
         return await !infoService.hasCachedInfo(title: track.title, artist: track.artistName)
     }
 
@@ -287,105 +320,40 @@ private extension EnrichmentService {
 
 extension EnrichmentService {
     func presentTrackCount() async -> Int {
-        let present = Availability.present.rawValue
-        let count = try? await database.writer.read { db in
-            try TrackRecord
-                .filter(TrackRecord.Columns.availability == present)
-                .fetchCount(db)
-        }
-        return count ?? 0
+        await presentTrackCount(addedAfter: pass.addedAfter)
+    }
+
+    /// Songs that came into the library after a moment, or all of them.
+    public func presentTrackCount(addedAfter moment: Double?) async -> Int {
+        let songs = Self.presentTracks(addedAfter: moment)
+        return await (try? database.writer.read { try songs.fetchCount($0) }) ?? 0
+    }
+
+    private static func presentTracks(addedAfter moment: Double?) -> QueryInterfaceRequest<TrackRecord> {
+        let present = TrackRecord.filter(TrackRecord.Columns.availability == Availability.present.rawValue)
+        guard let moment else { return present }
+        return present.filter(TrackRecord.Columns.dateAdded > moment)
     }
 
     func nextPage(afterID lastID: Int64?) async -> [TrackRecord] {
-        let limit = pageSize
-        let present = Availability.present.rawValue
-        let page = try? await database.writer.read { db -> [TrackRecord] in
-            var request = TrackRecord
-                .filter(TrackRecord.Columns.availability == present)
-            if let lastID {
-                request = request.filter(TrackRecord.Columns.id > lastID)
-            }
-            return try request
-                .order(TrackRecord.Columns.id)
-                .limit(limit)
-                .fetchAll(db)
-        }
-        return page ?? []
+        var songs = Self.presentTracks(addedAfter: pass.addedAfter)
+        if let lastID { songs = songs.filter(TrackRecord.Columns.id > lastID) }
+        let page = songs.order(TrackRecord.Columns.id).limit(pageSize)
+        return await (try? database.writer.read { try page.fetchAll($0) }) ?? []
     }
 
-    func commit(_ track: TrackRecord) async {
-        try? await database.writer.write { db in
-            try track.update(db)
+    /// Writes what was filled in, and nothing else: a pass takes a while, and the listener
+    /// may have changed something about the song since it was read.
+    func commit(_ track: TrackRecord, over original: TrackRecord) async {
+        let isWritten = try? await database.writer.write { db in
+            var songs = [track]
+            var links = LibraryLinks()
+            try links.stamp(&songs, db)
+            return try songs[0].updateChanges(db, from: original)
         }
-    }
-}
-
-// MARK: - Fill-missing semantics (pure)
-
-private extension EnrichmentService {
-    static func needsMetadata(_ track: TrackRecord) -> Bool {
-        isBlank(track.title) || isBlank(track.artistName) || isBlank(track.albumTitle)
-            || isBlank(track.albumArtist) || isBlank(track.genre)
-            || track.year == nil || track.trackNumber == nil
-    }
-
-    static func applyTextFields(
-        from result: MetadataLookupResult,
-        to record: inout TrackRecord,
-        patch: inout WritableMetadata
-    ) {
-        if isBlank(record.title), let title = result.title {
-            record.title = title
-            record.sortTitle = SortKey.sortKeyOrNil(title)
-            patch.title = title
+        if isWritten == true {
+            changedSongs += 1
+            notify()
         }
-        if isBlank(record.artistName), let artist = result.artist {
-            record.artistName = artist
-            patch.artist = artist
-        }
-        if isBlank(record.albumTitle), let album = result.album {
-            record.albumTitle = album
-            patch.album = album
-        }
-        if isBlank(record.albumArtist), let albumArtist = result.albumArtist {
-            record.albumArtist = albumArtist
-            patch.albumArtist = albumArtist
-        }
-        if isBlank(record.genre), let genre = result.genre {
-            record.genre = genre
-            patch.genre = genre
-        }
-    }
-
-    static func applyNumericFields(
-        from result: MetadataLookupResult,
-        to record: inout TrackRecord,
-        patch: inout WritableMetadata
-    ) {
-        if record.year == nil, let year = result.year {
-            record.year = year
-            patch.year = year
-        }
-        if record.trackNumber == nil, let trackNumber = result.trackNumber {
-            record.trackNumber = trackNumber
-            patch.trackNumber = trackNumber
-        }
-        if record.discNumber == nil, let discNumber = result.discNumber {
-            record.discNumber = discNumber
-            patch.discNumber = discNumber
-        }
-    }
-
-    /// Writable only when the format can carry tags AND the file is not read-only;
-    /// .wav/.aiff and locked files fall out here so the file write is skipped.
-    static func shouldWriteFile(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        guard SFBMetadataWriter.writableExtensions.contains(ext) else { return false }
-        return FileManager.default.isWritableFile(atPath: url.path)
-    }
-
-    static func isBlank(_ value: String?) -> Bool {
-        guard let value else { return true }
-        return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

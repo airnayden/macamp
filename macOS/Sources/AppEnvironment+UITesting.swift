@@ -187,11 +187,13 @@ import Visualizer
             configuration.journalMode = .wal
             let database = try AppDatabase(DatabasePool(path: databaseURL.path, configuration: configuration))
             if !options.preserveExisting || !databaseExists {
-                try seedFixtureTracks(
-                    into: database,
-                    directory: folder,
-                    lifetimePlayCounts: options.lifetimePlayCounts
-                )
+                if !options.isEmpty {
+                    try seedFixtureTracks(
+                        into: database,
+                        directory: folder,
+                        lifetimePlayCounts: options.lifetimePlayCounts
+                    )
+                }
                 try options.seedExtras(into: database, directory: folder)
             }
             return database

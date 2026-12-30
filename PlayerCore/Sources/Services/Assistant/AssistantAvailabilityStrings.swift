@@ -51,7 +51,8 @@ public enum AssistantAvailabilityStrings {
     )
     public static let unavailableRetired = LocalizedStringResource(
         "assistant.availability.retired",
-        defaultValue: "Apple Intelligence is being retired. Choose an AI provider in Settings › Intelligence.",
+        defaultValue:
+        "Apple Intelligence is being retired. Choose who answers in Settings ▸ Assistant.",
         comment: "Shown when no AI provider is selected now that the Apple Intelligence tier has been retired"
     )
     public static let unavailableIntelligenceDisabled = LocalizedStringResource(

@@ -22,8 +22,8 @@ import Foundation
 import Services
 import Testing
 
-/// Fixtures at file scope so both suites share them without growing a type.
-private enum SelectionFixture {
+/// Fixtures at file scope so the suites share them without growing a type.
+enum SelectionFixture {
     /// A miss the enricher resolved to a real watch link — the `.video` kind.
     static func video(_ videoID: String, title: String = "Marrow") throws -> AssistantChatSuggestion {
         try AssistantChatSuggestion(
@@ -237,17 +237,32 @@ struct LibraryChatSuggestionSelectionTests {
         #expect(LibraryChatSuggestionList.selectedCount(Set(ids), in: rows) == 13)
     }
 
-    @Test("the button is disabled at zero and states the count once something is picked")
-    func theButtonIsDisabledAtZero() throws {
-        let rows = try SelectionFixture.linkable([SelectionFixture.video("dQw4w9WgXcQ")])
+    @Test("the button takes the ticked songs, and with none ticked every song still to fetch")
+    @MainActor
+    func theButtonTakesTheTickedSongsOrAllThatAreLeft() throws {
+        let rows = try SelectionFixture.linkable([
+            SelectionFixture.video("aaaaaaaaaaa"),
+            SelectionFixture.video("bbbbbbbbbbb"),
+            SelectionFixture.video("ccccccccccc"),
+            SelectionFixture.video("ddddddddddd"),
+        ])
+        let status: @MainActor (String) -> ChatDownloadRowStatus = { key in
+            switch key {
+            case "bbbbbbbbbbb": .downloaded
+            case "ccccccccccc": .queued
+            case "ddddddddddd": .notFound
+            default: .none
+            }
+        }
 
-        #expect(!LibraryChatSuggestionList.canDownload(selectedCount: 0))
-        #expect(LibraryChatSuggestionList.canDownload(selectedCount: 1))
+        #expect(LibraryChatSuggestionList.batchKeys(selected: ["bbbbbbbbbbb"], in: rows, status: status)
+            == ["bbbbbbbbbbb"])
+        #expect(LibraryChatSuggestionList.batchKeys(selected: [], in: rows, status: status)
+            == ["aaaaaaaaaaa", "ddddddddddd"])
+        #expect(LibraryChatSuggestionList.batchKeys(selected: [], in: [], status: status).isEmpty)
+
         #expect(LibraryChatSuggestionList.selectedCount([], in: rows) == 0)
-        #expect(LibraryChatSuggestionList.selectedCount(["dQw4w9WgXcQ"], in: rows) == 1)
-
-        // The label is a catalog key carrying the count, not a hand-built string.
-        #expect(LibraryChatStrings.downloadSelected(count: 3).key == "app.assistant.chat.download.selected")
+        #expect(LibraryChatSuggestionList.selectedCount(["aaaaaaaaaaa"], in: rows) == 1)
     }
 
     // MARK: What the press asks for
@@ -351,47 +366,5 @@ struct LibraryChatSuggestionSelectionTests {
 
         #expect(request.videoIDs == ["aaaaaaaaaaa"])
         #expect(LibraryChatSuggestionList.selectedCount(["aaaaaaaaaaa", "zzzzzzzzzzz"], in: rows) == 1)
-    }
-
-    // MARK: The captions
-
-    @Test("the no-playlist caption appears only when the turn named no playlist")
-    func theNoPlaylistCaptionIsDrivenByTheTarget() throws {
-        let rows = try SelectionFixture.linkable([SelectionFixture.video("dQw4w9WgXcQ")])
-
-        #expect(LibraryChatSuggestionList.showsNoPlaylistCaption(rows, isEnabled: true, appendTarget: nil))
-        #expect(!LibraryChatSuggestionList.showsNoPlaylistCaption(
-            rows,
-            isEnabled: true,
-            appendTarget: .playlist(42)
-        ))
-    }
-
-    @Test("the import warning appears only while the import preview says nothing is imported")
-    func theImportWarningIsDrivenByThePreview() throws {
-        let rows = try SelectionFixture.linkable([SelectionFixture.video("dQw4w9WgXcQ")])
-
-        #expect(LibraryChatSuggestionList.showsImportWarning(rows, isEnabled: true, isImportConfigured: false))
-        #expect(!LibraryChatSuggestionList.showsImportWarning(rows, isEnabled: true, isImportConfigured: true))
-    }
-
-    // MARK: Identifiers
-
-    @Test("each checkbox is addressed by its row key, and the button by the list's prefix")
-    func identifiersFollowTheListsScheme() {
-        let prefix = "assistant.chat.suggestions.2.0"
-
-        #expect(
-            LibraryChatSuggestionList.selectionIdentifier(prefix: prefix, rowKey: "dQw4w9WgXcQ")
-                == "assistant.chat.suggestions.2.0.select.dQw4w9WgXcQ"
-        )
-        #expect(
-            LibraryChatSuggestionList.selectionIdentifier(prefix: prefix, rowKey: "q:harrow|quarry")
-                == "assistant.chat.suggestions.2.0.select.q:harrow|quarry"
-        )
-        #expect(
-            LibraryChatSuggestionList.downloadIdentifier(prefix: prefix)
-                == "assistant.chat.suggestions.2.0.downloadSelected"
-        )
     }
 }

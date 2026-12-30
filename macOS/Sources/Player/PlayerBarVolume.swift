@@ -1,55 +1,143 @@
-// PlayerBarVolume — the volume knob at the trailing end of the player bar.
+// PlayerBarVolume — how loud it plays: a slider, its figure, and a key for silence.
 //
-// Drag it, scroll over it, or double-click it for silence and back. The arrow keys still
-// change the same volume, and the knob follows them.
+// Click anywhere on the slider or drag its handle, or turn the wheel over any part of this.
+// The arrow keys change the same volume, and the slider follows them.
 import AppKit
 import DesignSystem
 import SwiftUI
+import ViewModels
 
 struct PlayerBarVolume: View {
-    let diameter: CGFloat
+    enum Arrangement: Equatable {
+        /// The slider under the key and the figure, level with the keys beside it.
+        case stacked(width: CGFloat)
+        /// All in one line, as wide as there is room.
+        case line
+    }
 
-    @Environment(AppEnvironment.self) private var environment
-
-    /// What a second double-click brings back.
-    @State private var volumeBeforeMute: Float = 1
+    let arrangement: Arrangement
 
     var body: some View {
-        HiFiKnob(value: volume, label: DesignSystemStrings.volumeLabel, diameter: diameter)
-            .overlay { ScrollWheelCatcher(onScroll: turn).accessibilityHidden(true) }
-            .simultaneousGesture(TapGesture(count: 2).onEnded(toggleMute))
-            .pointingHandCursor()
-            .help(Text(MacAMPStrings.volumeHelp(percent: Int((environment.player.volume * 100).rounded()))))
-            .accessibilityIdentifier("player.volume")
-    }
-
-    private var volume: Binding<Double> {
-        Binding(
-            get: { Double(environment.player.volume) },
-            set: { environment.player.setVolume(Float($0)) }
-        )
-    }
-
-    private func turn(by amount: Double) {
-        let current = Double(environment.player.volume)
-        environment.player.setVolume(Float(min(1, max(0, current + amount))))
-    }
-
-    private func toggleMute() {
-        let current = environment.player.volume
-        if current > 0 {
-            volumeBeforeMute = current
-            environment.player.setVolume(0)
-        } else {
-            environment.player.setVolume(volumeBeforeMute)
+        Group {
+            switch arrangement {
+            case let .stacked(width):
+                VStack(spacing: PlayerBarLayout.keyGap) {
+                    HStack(spacing: PlayerBarLayout.keyGap) {
+                        MuteKey()
+                        VolumeFigure().frame(maxWidth: .infinity)
+                    }
+                    VolumeFader()
+                }
+                .frame(width: width)
+            case .line:
+                HStack(spacing: 12) {
+                    MuteKey()
+                    VolumeFader()
+                    VolumeFigure().frame(width: 54)
+                }
+            }
         }
+        .modifier(VolumeWheel())
+    }
+}
+
+private struct VolumeFader: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        HiFiFader(
+            value: Binding(
+                get: { Double(environment.player.volume) },
+                set: { environment.player.setVolume(Float($0)) }
+            ),
+            light: .cover,
+            label: DesignSystemStrings.volumeLabel,
+            valueText: Text(verbatim: environment.player.writtenVolume)
+        )
+        .pointingHandCursor()
+        .help(Text(MacAMPStrings.volumeHelp(environment.player.writtenVolume)))
+        .accessibilityIdentifier("player.volume")
+    }
+}
+
+private struct MuteKey: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let volume = environment.player.volume
+        let name = volume > 0 ? MacAMPStrings.playerMute : MacAMPStrings.playerUnmute
+        Button { environment.player.toggleMute() } label: {
+            Image(systemName: icon(for: volume))
+                .font(.system(size: 14, weight: .semibold))
+        }
+        .buttonStyle(HiFiKeyStyle(isLit: volume == 0, width: 40, height: PlayerBarLayout.extraKeyHeight))
+        .pointingHandCursor()
+        .help(Text(name))
+        .accessibilityLabel(Text(name))
+        .accessibilityIdentifier("player.mute")
+    }
+
+    private func icon(for volume: Float) -> String {
+        switch volume {
+        case ...0: "speaker.slash.fill"
+        case ..<0.34: "speaker.wave.1.fill"
+        case ..<0.67: "speaker.wave.2.fill"
+        default: "speaker.wave.3.fill"
+        }
+    }
+}
+
+private struct VolumeFigure: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.coverGlow) private var glow
+
+    var body: some View {
+        Text(verbatim: environment.player.writtenVolume)
+            .font(HiFiFont.display(14, bold: true))
+            .foregroundStyle(glow.clock.color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 3)
+            .frame(maxWidth: .infinity)
+            .frame(height: PlayerBarLayout.extraKeyHeight)
+            .onGlass(cornerRadius: 7)
+            // The slider says it already.
+            .accessibilityHidden(true)
+    }
+}
+
+private extension PlayerViewModel {
+    var writtenVolume: String {
+        Double(volume).formatted(.percent.precision(.fractionLength(0)))
+    }
+}
+
+// MARK: - The wheel
+
+private struct VolumeWheel: ViewModifier {
+    @Environment(AppEnvironment.self) private var environment
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            ScrollWheelCatcher { amount in
+                let player = environment.player
+                player.setVolume(Float((Double(player.volume) + amount).clampedToUnit))
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+private extension Double {
+    var clampedToUnit: Double {
+        min(1, max(0, self))
     }
 }
 
 /// Reports the scroll wheel and lets every other event through to the view below.
 ///
 /// AppKit, because SwiftUI has no scroll gesture. It answers `hitTest` for scroll events
-/// only, so the knob keeps its own drag, double-click and pointer.
+/// only, so the slider and the key keep their own clicks, drags and pointer.
 private struct ScrollWheelCatcher: NSViewRepresentable {
     /// Called with the change in volume, positive for louder.
     let onScroll: (Double) -> Void

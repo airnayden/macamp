@@ -23,6 +23,9 @@ struct NightPicture {
 extension NightPicture {
     static let tailFrames = tailLights.map(\.visibleFrame)
 
+    /// The words under the name with the line of sound below them, and room to fade out around both.
+    static let motto = CGRect(x: 424, y: 798, width: 688, height: 212)
+
     /// The windows of a tower: where its lit rows may go, `foot` being the lowest.
     struct Tower {
         let frame: CGRect
@@ -191,5 +194,16 @@ extension NightPicture {
         paint(light, on: context, isOpaque: false)
         context.endTransparencyLayer()
         return context.makeImage()
+    }
+}
+
+extension NightScene {
+    /// The water behind the motto, from its top down.
+    var water: [ColorValue] {
+        switch self {
+        case .dawn: [ColorValue(hex: 0x120B2B), ColorValue(hex: 0x0B0719)]
+        case .sunset: [ColorValue(hex: 0x1A0B26), ColorValue(hex: 0x0E0617)]
+        case .night: [ColorValue(hex: 0x08031E), ColorValue(hex: 0x070311)]
+        }
     }
 }

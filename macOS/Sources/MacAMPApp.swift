@@ -18,7 +18,7 @@ struct MacAMPApp: App {
     private let updaterController: SPUStandardUpdaterController
     /// Sparkle references its delegate weakly — this is the owning reference.
     private let updaterDelegate: SparkleUpdaterDelegate
-    /// Observable façade the Settings pane and the App menu bind to.
+    /// Observable façade the General settings and the App menu bind to.
     private let updater: UpdaterModel
     @State private var navigationModel: NavigationModel?
     @State private var stateRestorationController: StateRestorationController?
@@ -62,6 +62,7 @@ struct MacAMPApp: App {
                         .environment(settings)
                         .environment(navigationModel)
                         .environment(playIntent)
+                        .environment(updater)
                         .designTokens(settings.designTokens)
                         .preferredColorScheme(settings.appearance.colorScheme)
                         .stateRestoration(controller: stateRestorationController)
@@ -78,6 +79,7 @@ struct MacAMPApp: App {
                 }
                 .disabled(!updater.canCheckForUpdates)
             }
+            SettingsCommand(navigation: isLoading ? nil : navigationModel)
             CommandGroup(after: .newItem) {
                 Button { navigationModel?.openSearch() } label: {
                     Text(SearchStrings.menuItem)
@@ -96,36 +98,28 @@ struct MacAMPApp: App {
             CommandGroup(replacing: .textEditing) {}
         }
 
-        Settings {
-            Group {
-                if let environment, let navigationModel {
-                    PreferencesView()
-                        .environment(environment)
-                        .environment(settings)
-                        .environment(navigationModel)
-                        .environment(updater)
-                        .designTokens(settings.designTokens)
-                        .preferredColorScheme(settings.appearance.colorScheme)
-                }
-            }
-            // Both live OUTSIDE the `if let`: `environment` is nil for the ~1.5 s splash,
-            // so anything nested inside never attaches when Settings is opened during launch.
-            .frame(minWidth: PreferenceMetrics.windowMinWidth, minHeight: PreferenceMetrics.windowMinHeight)
-            .background(SettingsWindowResizable())
-        }
-        .defaultSize(width: 860, height: 580)
-        .windowResizability(.contentMinSize)
-        .windowToolbarStyle(.unifiedCompact)
-
-        MenuBarExtra {
+        MenuBarExtra(isInserted: showsMenuBarPlayer) {
             if let environment {
                 MenuBarView()
                     .environment(environment)
+                    .environment(settings)
+                    .environment(playIntent)
             }
         } label: {
             Image(systemName: "music.note")
         }
         .menuBarExtraStyle(.window)
+    }
+
+    /// Dragging the note out of the menu bar switches the setting off too.
+    ///
+    /// The scene writes the value back every time it is made anew. Writing one that has not
+    /// changed would make it anew again, and the app would never get past its start.
+    private var showsMenuBarPlayer: Binding<Bool> {
+        Binding(
+            get: { settings.showsMenuBarPlayer },
+            set: { if $0 != settings.showsMenuBarPlayer { settings.showsMenuBarPlayer = $0 } }
+        )
     }
 
     /// `.standard`, except under XCUITest: there settings live in the run's throwaway
@@ -150,7 +144,9 @@ struct MacAMPApp: App {
         stateRestorationController = restorationController
         await restorationController.restore()
         let profileId = env.profileService.activeProfile.id ?? ProfileRecord.guestID
-        navigationModel = NavigationModel(profileId: profileId)
+        let navigation = NavigationModel(profileId: profileId)
+        navigation.isWelcoming = env.hasNoMusic
+        navigationModel = navigation
         menuDelegate.terminationFlush = AppEnvironment.makeTerminationFlush(env)
         environment = env
         startInitialPlaylistLoad(env)
@@ -246,30 +242,25 @@ final class MenuPruningDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Makes the Settings window user-resizable. `.windowResizability(.contentMinSize)` lifts
-/// the window's maximum-size ceiling, but SwiftUI never inserts `.resizable` into a
-/// `Settings` scene's style mask, so the zoom button stays disabled and no edge drag
-/// resizes it. Inserting the flag once, as the host view joins the window, supplies the
-/// missing half — the same live style-mask seam ``SplashWindowChrome`` relies on below.
-private struct SettingsWindowResizable: NSViewRepresentable {
-    /// Only ever `insert` into the mask: assigning it wholesale drops `.titled` and
-    /// crashes SwiftUI's window management. The hop to the next run-loop turn is what
-    /// ``SplashWindowChrome`` does too — mutating the mask synchronously from inside
-    /// SwiftUI's own window setup hangs the app before its main window ever appears.
-    final class Helper: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            DispatchQueue.main.async { [weak self] in
-                self?.window?.styleMask.insert(.resizable)
+/// "Settings…" opens them inside the main window, and the window itself if it was closed.
+private struct SettingsCommand: Commands {
+    /// `nil` until the app has started.
+    let navigation: NavigationModel?
+
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button {
+                openWindow(id: "main")
+                navigation?.openSettings()
+            } label: {
+                Text(SettingsStrings.menuItem)
             }
+            .keyboardShortcut(",")
+            .disabled(navigation == nil)
         }
     }
-
-    func makeNSView(context _: Context) -> NSView {
-        Helper()
-    }
-
-    func updateNSView(_: NSView, context _: Context) {}
 }
 
 private struct SplashWindowChrome: NSViewRepresentable {
