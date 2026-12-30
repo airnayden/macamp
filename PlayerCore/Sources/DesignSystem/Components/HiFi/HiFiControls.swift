@@ -4,6 +4,8 @@ import SwiftUI
 /// the one filled button a screen may have.
 public enum HiFiControlMetrics {
     public static let height: CGFloat = 34
+    /// For a finger instead of a pointer.
+    public static let touchHeight: CGFloat = 44
     public static let cornerRadius: CGFloat = 8
 }
 
@@ -110,7 +112,10 @@ private struct HiFiControlFace<Label: View>: View {
     @ViewBuilder
     private var face: some View {
         let words = label
-            .font(.system(size: 13, weight: tone == .primary ? .bold : .semibold))
+            .font(.system(
+                size: height >= HiFiControlMetrics.touchHeight ? 15 : 13,
+                weight: tone == .primary ? .bold : .semibold
+            ))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, isIconOnly ? 0 : 13)

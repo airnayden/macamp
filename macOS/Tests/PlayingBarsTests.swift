@@ -7,7 +7,7 @@ import Testing
 struct PlayingBarsTests {
     @Test("the bars move only while the song plays, and only in a window")
     func movesWhilePlaying() {
-        let bars = PlayingBarsNSView(frame: NSRect(x: 0, y: 0, width: 17, height: 14))
+        let bars = PlayingBarsStage(frame: NSRect(x: 0, y: 0, width: 17, height: 14))
         bars.isMoving = true
         bars.layoutSubtreeIfNeeded()
         #expect(!Self.isAnyMoving(bars))
@@ -28,7 +28,7 @@ struct PlayingBarsTests {
 
     @Test("a click goes through to the play button below")
     func letsClicksThrough() {
-        let bars = PlayingBarsNSView(frame: NSRect(x: 0, y: 0, width: 17, height: 14))
+        let bars = PlayingBarsStage(frame: NSRect(x: 0, y: 0, width: 17, height: 14))
         #expect(bars.hitTest(NSPoint(x: 8, y: 7)) == nil)
     }
 

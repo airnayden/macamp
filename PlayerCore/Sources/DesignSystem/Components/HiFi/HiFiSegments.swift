@@ -26,6 +26,8 @@ public struct HiFiSegments<Value: Hashable>: View {
     private let label: LocalizedStringResource
     private let choices: [Choice]
     private let inset: CGFloat
+    private let height: CGFloat
+    private let fillsWidth: Bool
     @Binding private var selection: Value
 
     @Environment(\.designTokens) private var tokens
@@ -34,29 +36,41 @@ public struct HiFiSegments<Value: Hashable>: View {
     /// - Parameters:
     ///   - label: names the group for VoiceOver; not shown.
     ///   - inset: the room beside each choice's words.
+    ///   - fillsWidth: shares all the room there is between the choices, evenly where their words allow.
     public init(
         _ label: LocalizedStringResource,
         selection: Binding<Value>,
         choices: [Choice],
-        inset: CGFloat = 13
+        inset: CGFloat = 13,
+        height: CGFloat = HiFiControlMetrics.height,
+        fillsWidth: Bool = false
     ) {
         self.label = label
         self.choices = choices
         self.inset = inset
+        self.height = height
+        self.fillsWidth = fillsWidth
         _selection = selection
     }
 
     public var body: some View {
         let groove = RoundedRectangle(cornerRadius: 9, style: .continuous)
-        HStack(spacing: 2) {
+        let row = fillsWidth ? AnyLayout(SharedRow(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        row {
             ForEach(choices) { choice in
-                Segment(choice: choice, isOn: choice.value == selection, inset: inset) { selection = choice.value }
+                Segment(
+                    choice: choice,
+                    isOn: choice.value == selection,
+                    inset: inset,
+                    height: height - 6,
+                    fillsWidth: fillsWidth
+                ) { selection = choice.value }
             }
         }
         .padding(3)
         .background(tokens.hifi.groove.resolve(scheme), in: groove)
         .overlay { groove.strokeBorder(tokens.hifi.veil.resolve(scheme).opacity(0.13), lineWidth: 1) }
-        .fixedSize()
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(label))
     }
@@ -66,6 +80,8 @@ private struct Segment<Value: Hashable>: View {
     let choice: HiFiSegments<Value>.Choice
     let isOn: Bool
     let inset: CGFloat
+    let height: CGFloat
+    let fillsWidth: Bool
     let action: () -> Void
 
     @Environment(\.designTokens) private var tokens
@@ -77,11 +93,13 @@ private struct Segment<Value: Hashable>: View {
     var body: some View {
         Button(action: action) {
             Text(choice.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: height > HiFiControlMetrics.height ? 14 : 13, weight: .semibold))
                 .lineLimit(1)
+                .minimumScaleFactor(fillsWidth ? 0.75 : 1)
                 .foregroundStyle(ink)
                 .padding(.horizontal, inset)
-                .frame(height: HiFiControlMetrics.height - 6)
+                .frame(maxWidth: fillsWidth ? .infinity : nil)
+                .frame(height: height)
                 .background { if isOn { raised } }
                 .contentShape(shape)
         }

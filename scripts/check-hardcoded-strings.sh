@@ -49,6 +49,7 @@ cd "${REPO_ROOT}"
 SCAN_DIRS=(
   "macOS/Sources"
   "iOS/Sources"
+  "Shared/Sources"
   "Widget/Sources"
   "AIConnectorKit/Sources"
 )

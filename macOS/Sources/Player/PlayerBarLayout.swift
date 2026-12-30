@@ -172,22 +172,3 @@ struct PlayerDisplayLayout: Equatable {
         waveWidth = max(0, showsSpectrum ? besideSpectrum : wave)
     }
 }
-
-/// One of the glass tubes that each show a figure of the clock.
-struct NumberTubeSize: Equatable {
-    static let spacing: CGFloat = 2
-
-    let width: CGFloat
-
-    var height: CGFloat {
-        width * 2.3
-    }
-
-    var colonWidth: CGFloat {
-        (width * 0.3).rounded()
-    }
-
-    func width(ofDigits digits: Int, colons: Int) -> CGFloat {
-        CGFloat(digits) * width + CGFloat(colons) * colonWidth + CGFloat(digits + colons - 1) * Self.spacing
-    }
-}

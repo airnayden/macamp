@@ -68,6 +68,7 @@ DEFAULT_SURFACE="macOS/Sources/Downloads"
 # surface: see pass 1 above.
 DECLARATION_ROOTS=(
   "macOS/Sources"
+  "Shared/Sources"
 )
 
 # The catalog the macOS shell resolves at runtime.

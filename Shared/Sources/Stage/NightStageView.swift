@@ -6,20 +6,21 @@
 // few opacities and nothing is drawn. With reduced motion, or when Settings say so, the lights
 // stay on, evenly.
 //
-// It is also what notices that somebody moved the pointer: it lies under everything and
-// covers the whole window, so nothing on top can hide the pointer from it.
-import AppKit
+// On the Mac it is also what notices that somebody moved the pointer: it lies under everything
+// and covers the whole window, so nothing on top can hide the pointer from it.
 import DesignSystem
 import QuartzCore
 import SwiftUI
 import ViewModels
 import Visualizer
 
-struct NightStageView: NSViewRepresentable {
+struct NightStageView: StageHost {
     let scene: NightScene
     /// Free room on the left, as a share of the width, that the picture steps aside for.
     var inset = 0.0
-    let onPointer: (NightStagePointer) -> Void
+    /// Where the picture lies in a view of a given size.
+    var place: (CGSize) -> CGRect = StageGeometry.frame
+    var onPointer: (NightStagePointer) -> Void = { _ in }
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
@@ -27,14 +28,15 @@ struct NightStageView: NSViewRepresentable {
     @Environment(\.designTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func makeNSView(context _: Context) -> NightStageNSView {
-        let view = NightStageNSView()
+    func makeStage() -> NightStageLayers {
+        let view = NightStageLayers()
+        view.place = place
         let visualizer = environment.visualizer
         view.sample = { visualizer.sample() }
         return view
     }
 
-    func updateNSView(_ view: NightStageNSView, context _: Context) {
+    func updateStage(_ view: NightStageLayers) {
         view.onPointer = onPointer
         view.moves = settings.lightsFollowMusic && !reduceMotion
         view.isListening = environment.player.isPlaying
@@ -45,7 +47,7 @@ struct NightStageView: NSViewRepresentable {
 
 enum NightStagePointer { case moved, left }
 
-final class NightStageNSView: NSView {
+final class NightStageLayers: StageView {
     private let picture = CALayer()
     private let base = CALayer()
     private let lit = CALayer()
@@ -57,10 +59,6 @@ final class NightStageNSView: NSView {
     private var painted: Painted?
     private var painting: Task<Void, Never>?
     private var inset = 0.0
-    private var timer: Timer?
-    private var lastTick: CFTimeInterval = 0
-
-    private static let interval = 1.0 / 30.0
 
     private struct Painted: Equatable {
         let scene: NightScene
@@ -69,22 +67,22 @@ final class NightStageNSView: NSView {
     }
 
     var sample: () -> [Float] = { [] }
+    var place: (CGSize) -> CGRect = StageGeometry.frame
     var onPointer: (NightStagePointer) -> Void = { _ in }
 
     var isListening = false {
-        didSet { if oldValue != isListening { startClock() } }
+        didSet { if oldValue != isListening { wake() } }
     }
 
     var moves = true {
-        didSet { if oldValue != moves { startClock() } }
+        didSet { if oldValue != moves { wake() } }
     }
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.masksToBounds = true
-        layer?.backgroundColor = HiFiColors.standard.stage.dark.cgColor
-        layer?.addSublayer(picture)
+        stage.masksToBounds = true
+        stage.backgroundColor = HiFiColors.standard.stage.dark.cgColor
+        stage.addSublayer(picture)
         [base, lit].forEach(picture.addSublayer)
         tails.forEach(picture.addSublayer)
         for (tower, layer) in zip(NightPicture.towers, towers) {
@@ -95,29 +93,15 @@ final class NightStageNSView: NSView {
             layer.addSublayer(windows)
             picture.addSublayer(layer)
         }
-        setAccessibilityElement(false)
         shine()
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        nil
     }
 
     deinit {
         painting?.cancel()
     }
 
-    private static let artwork = picture(named: "Splash")
-    private static let amberArtwork = picture(named: "SplashTube")
-
-    private static func picture(named name: String) -> CGImage? {
-        NSImage(named: name)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
-    }
-
-    override var isFlipped: Bool {
-        true
-    }
+    private static let artwork = LayerDrawing.picture(named: "Splash")
+    private static let amberArtwork = LayerDrawing.picture(named: "SplashTube")
 
     // MARK: Picture
 
@@ -160,14 +144,9 @@ final class NightStageNSView: NSView {
         CATransaction.commit()
     }
 
-    override func layout() {
-        super.layout()
-        CALayer.still { arrange() }
-    }
-
-    private func arrange() {
+    override func arrange() {
         let aside = bounds.width * inset
-        let frame = StageGeometry.frame(in: CGSize(width: bounds.width - aside, height: bounds.height))
+        let frame = place(CGSize(width: bounds.width - aside, height: bounds.height))
         picture.frame = frame.offsetBy(dx: aside, dy: 0)
         base.frame = picture.bounds
         lit.frame = picture.bounds
@@ -207,42 +186,17 @@ final class NightStageNSView: NSView {
         }
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window == nil { stopClock() } else { startClock() }
-    }
-
-    private func startClock() {
+    override func wake() {
         guard window != nil else { return }
         guard moves else {
             stopClock()
             lights = .steady
             return CALayer.still { shine() }
         }
-        guard timer == nil else { return }
-        lastTick = 0
-        let clock = Timer(
-            timeInterval: Self.interval,
-            target: self,
-            selector: #selector(tick),
-            userInfo: nil,
-            repeats: true
-        )
-        clock.tolerance = Self.interval * 0.25
-        RunLoop.main.add(clock, forMode: .common)
-        timer = clock
+        startClock()
     }
 
-    private func stopClock() {
-        timer?.invalidate()
-        timer = nil
-    }
-
-    @objc private func tick() {
-        guard window?.occlusionState.contains(.visible) == true else { return }
-        let now = CACurrentMediaTime()
-        let elapsed = lastTick > 0 ? now - lastTick : Self.interval
-        lastTick = now
+    override func tick(elapsed: Double) {
         let before = lights
         lights.step(spectrum: isListening ? sample() : [], elapsed: elapsed)
         if lights != before { CALayer.still { shine() } }
@@ -251,30 +205,27 @@ final class NightStageNSView: NSView {
 
     // MARK: Pointer
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: .zero,
-            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
-            owner: self
-        ))
-    }
+    #if canImport(AppKit)
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(
+                rect: .zero,
+                options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                owner: self
+            ))
+        }
 
-    override func mouseMoved(with _: NSEvent) {
-        onPointer(.moved)
-    }
+        override func mouseMoved(with _: NSEvent) {
+            onPointer(.moved)
+        }
 
-    override func mouseEntered(with _: NSEvent) {
-        onPointer(.moved)
-    }
+        override func mouseEntered(with _: NSEvent) {
+            onPointer(.moved)
+        }
 
-    override func mouseExited(with _: NSEvent) {
-        onPointer(.left)
-    }
-
-    /// The picture is scenery: whatever is clicked on it belongs to the views above.
-    override func hitTest(_: NSPoint) -> NSView? {
-        nil
-    }
+        override func mouseExited(with _: NSEvent) {
+            onPointer(.left)
+        }
+    #endif
 }

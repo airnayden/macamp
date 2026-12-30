@@ -246,7 +246,7 @@ The clock, the song ruler and the format line of the player bar are set in **Pla
 - **Author**: Jonas Hecksher, Playtypes, e-types AS
 - **License**: SIL Open Font License 1.1, unmodified; the reserved font name is "Play"
 - **Source**: [https://fonts.google.com/specimen/Play](https://fonts.google.com/specimen/Play)
-- **Full text**: `macOS/Resources/Fonts/OFL-Play.txt`, shipped beside the font in the app
+- **Full text**: `Shared/Fonts/OFL-Play.txt`, shipped beside the font in the app
 
 ## Typeface — Josefin Sans (macOS only)
 
@@ -255,7 +255,7 @@ The headings and figures of the tube theme are set in **Josefin Sans**.
 - **Author**: Santiago Orozco, The Josefin Sans Project Authors
 - **License**: SIL Open Font License 1.1, unmodified; the reserved font name is "Josefin Sans"
 - **Source**: [https://fonts.google.com/specimen/Josefin+Sans](https://fonts.google.com/specimen/Josefin+Sans)
-- **Full text**: `macOS/Resources/Fonts/OFL-JosefinSans.txt`, shipped beside the font in the app
+- **Full text**: `Shared/Fonts/OFL-JosefinSans.txt`, shipped beside the font in the app
 
 ## Karaoke mode — AI model and tooling
 

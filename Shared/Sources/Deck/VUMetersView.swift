@@ -1,34 +1,33 @@
 // VUMetersView — the two level meters under the cassette.
 //
 // Real ones: each needle follows the loudness of its own channel, with the weight of a
-// needle (see `VUScale` and `VUNeedle`). Plain AppKit layers for the reason given in
+// needle (see `VUScale` and `VUNeedle`). Plain layers for the reason given in
 // `InlineSpectrumNSView`: thirty times a second only two layers turn, and the window
 // never lays itself out. The clock stops by itself once both needles lie still.
-import AppKit
 import DesignSystem
 import QuartzCore
 import SwiftUI
 import ViewModels
 import Visualizer
 
-struct VUMetersView: NSViewRepresentable {
+struct VUMetersView: StageHost {
     /// Between the two dials.
-    var gap = NowPlayingLayout.Deck.meterGap
+    var gap = VUDial.gap
     var isListening: Bool?
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.designTokens) private var tokens
     @Environment(\.locale) private var locale
 
-    func makeNSView(context _: Context) -> VUMetersNSView {
-        let view = VUMetersNSView()
+    func makeStage() -> VUMetersStage {
+        let view = VUMetersStage()
         let visualizer = environment.visualizer
         let engine = environment.engine
         view.level = { visualizer.sampleLevel(channelCount: Int(engine.currentConnectionFormat.channelCount)) }
         return view
     }
 
-    func updateNSView(_ view: VUMetersNSView, context _: Context) {
+    func updateStage(_ view: VUMetersStage) {
         view.names = [NowPlayingStrings.leftChannel, NowPlayingStrings.rightChannel].map { name in
             var name = name
             name.locale = locale
@@ -47,6 +46,8 @@ enum VUDial {
     static let pivot = CGPoint(x: 130, y: 158)
     static let radius: CGFloat = 118
     static let needleLength: CGFloat = 124
+    /// Between the two dials, in points.
+    static let gap: CGFloat = 16
 
     private static let ink = ColorValue(hex: 0x3A1D10)
 
@@ -129,14 +130,11 @@ enum VUDial {
         case .neon: bold ? HiFiFont.boldName : HiFiFont.regularName
         case .tube: HiFiFont.tubeBoldName
         }
-        return NSAttributedString(string: text, attributes: [
-            .font: NSFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular),
-            .foregroundColor: NSColor(cgColor: color.cgColor) ?? .black,
-        ])
+        return LayerDrawing.words(text, face: name, size: size, bold: bold, color)
     }
 }
 
-final class VUMetersNSView: NSView {
+final class VUMetersStage: StageView {
     private struct Meter {
         let dial = CALayer()
         let needle = CALayer()
@@ -145,12 +143,8 @@ final class VUMetersNSView: NSView {
     }
 
     private var meters = [Meter(), Meter()]
-    private var timer: Timer?
-    private var lastTick: CFTimeInterval = 0
     private var drawnSize = CGSize.zero
     private var drawnScale: CGFloat = 0
-
-    private static let interval = 1.0 / 30.0
 
     var level: () -> StereoLevel = { .silence }
 
@@ -158,7 +152,7 @@ final class VUMetersNSView: NSView {
         didSet { if oldValue != names { redraw() } }
     }
 
-    var gap = NowPlayingLayout.Deck.meterGap {
+    var gap = VUDial.gap {
         didSet { if oldValue != gap { redraw() } }
     }
 
@@ -168,7 +162,7 @@ final class VUMetersNSView: NSView {
 
     private func redraw() {
         drawnSize = .zero
-        needsLayout = true
+        arrangeSoon()
     }
 
     /// While music plays the needles follow it; without it they sink back and lie still.
@@ -176,9 +170,8 @@ final class VUMetersNSView: NSView {
         didSet { if oldValue != isListening { startClock() } }
     }
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        wantsLayer = true
         for meter in meters {
             meter.dial.masksToBounds = true
             meter.dial.cornerRadius = 8
@@ -191,38 +184,17 @@ final class VUMetersNSView: NSView {
             meter.hood.fillColor = ColorValue(hex: 0x151216).cgColor
             meter.dial.addSublayer(meter.needle)
             meter.dial.addSublayer(meter.hood)
-            layer?.addSublayer(meter.dial)
+            stage.addSublayer(meter.dial)
         }
-        setAccessibilityElement(false)
     }
 
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        nil
+    override func wake() {
+        startClock()
     }
 
-    override var isFlipped: Bool {
-        true
-    }
-
-    override func layout() {
-        super.layout()
-        CALayer.still { arrange() }
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        needsLayout = true
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window == nil { stopClock() } else { startClock() }
-    }
-
-    private func arrange() {
+    override func arrange() {
         let width = (bounds.width - gap) / 2
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = pixelScale
         guard width > 1, drawnSize != bounds.size || drawnScale != scale else { return }
         drawnSize = bounds.size
         drawnScale = scale
@@ -250,33 +222,7 @@ final class VUMetersNSView: NSView {
         meter.needle.transform = CATransform3DMakeRotation(meter.movement.angle * .pi / 180, 0, 0, 1)
     }
 
-    // MARK: Clock
-
-    private func startClock() {
-        guard timer == nil, window != nil else { return }
-        lastTick = 0
-        let clock = Timer(
-            timeInterval: Self.interval,
-            target: self,
-            selector: #selector(tick),
-            userInfo: nil,
-            repeats: true
-        )
-        clock.tolerance = Self.interval * 0.25
-        RunLoop.main.add(clock, forMode: .common)
-        timer = clock
-    }
-
-    private func stopClock() {
-        timer?.invalidate()
-        timer = nil
-    }
-
-    @objc private func tick() {
-        guard window?.occlusionState.contains(.visible) == true else { return }
-        let now = CACurrentMediaTime()
-        let elapsed = lastTick > 0 ? now - lastTick : Self.interval
-        lastTick = now
+    override func tick(elapsed: Double) {
         let sound = isListening ? level() : .silence
         for (index, loudness) in [sound.left, sound.right].enumerated() {
             meters[index].movement.follow(VUScale.angle(forLevel: Double(loudness)), elapsed: elapsed)

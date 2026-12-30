@@ -3,7 +3,7 @@
 // Core Animation on purpose, NOT a SwiftUI symbol effect: `.symbolEffect` draws the sign
 // again inside the app for every frame, which took a quarter of a core for as long as a
 // song played. These bars are handed over once and the system moves them by itself.
-import AppKit
+import QuartzCore
 import SwiftUI
 
 struct PlayingBars: View {
@@ -21,22 +21,24 @@ struct PlayingBars: View {
             .accessibilityLabel(Text(MacAMPStrings.nowPlayingIndicator))
     }
 
-    private struct Host: NSViewRepresentable {
+    private struct Host: StageHost {
         let color: Color
         let isMoving: Bool
 
-        func makeNSView(context _: Context) -> PlayingBarsNSView {
-            PlayingBarsNSView()
+        @Environment(\.self) private var environment
+
+        func makeStage() -> PlayingBarsStage {
+            PlayingBarsStage()
         }
 
-        func updateNSView(_ view: PlayingBarsNSView, context _: Context) {
-            view.color = NSColor(color)
+        func updateStage(_ view: PlayingBarsStage) {
+            view.color = color.resolve(in: environment).cgColor
             view.isMoving = isMoving
         }
     }
 }
 
-final class PlayingBarsNSView: NSView {
+final class PlayingBarsStage: StageView {
     /// How tall each bar stands, out of 1, at rest and on its way.
     static let heights: [[CGFloat]] = [
         [0.45, 0.8, 0.35, 0.6],
@@ -46,10 +48,10 @@ final class PlayingBarsNSView: NSView {
         [0.35, 0.6, 0.9, 0.4],
     ]
 
-    var color: NSColor = .white {
+    var color = CGColor(gray: 1, alpha: 1) {
         didSet {
             guard color != oldValue else { return }
-            withoutFades { bars.forEach { $0.backgroundColor = color.cgColor } }
+            CALayer.still { bars.forEach { $0.backgroundColor = color } }
         }
     }
 
@@ -61,42 +63,32 @@ final class PlayingBarsNSView: NSView {
 
     private let bars = heights.map { _ in CALayer() }
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        wantsLayer = true
         for bar in bars {
-            bar.backgroundColor = color.cgColor
-            layer?.addSublayer(bar)
+            bar.backgroundColor = color
+            stage.addSublayer(bar)
         }
     }
 
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("init(coder:) is not used")
-    }
-
-    /// The bars lie on a button, which takes the click.
-    override func hitTest(_: NSPoint) -> NSView? {
-        nil
-    }
-
-    override func layout() {
-        super.layout()
+    override func arrange() {
         let step = bounds.width / CGFloat(bars.count)
         let width = (step * 0.62).rounded()
-        withoutFades {
-            for (index, bar) in bars.enumerated() {
-                bar.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height * Self.heights[index][0])
-                bar.position = CGPoint(x: step * (CGFloat(index) + 0.5), y: bounds.midY)
-                bar.cornerRadius = width / 2
-            }
+        for (index, bar) in bars.enumerated() {
+            bar.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height * Self.heights[index][0])
+            bar.position = CGPoint(x: step * (CGFloat(index) + 0.5), y: bounds.midY)
+            bar.cornerRadius = width / 2
         }
         move()
     }
 
-    /// A layer that leaves its window loses its movement.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
+    /// A layer that leaves its window loses its movement, and on the iPhone also one whose app
+    /// went to the background.
+    override func wake() {
+        move()
+    }
+
+    override func rest() {
         move()
     }
 
@@ -118,11 +110,4 @@ final class PlayingBarsNSView: NSView {
     }
 
     private static let movement = "movement"
-
-    private func withoutFades(_ change: () -> Void) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        change()
-        CATransaction.commit()
-    }
 }

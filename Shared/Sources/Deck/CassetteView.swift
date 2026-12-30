@@ -1,15 +1,15 @@
 // CassetteView — the cassette in the deck, with reels that turn.
 //
-// A plain AppKit view of layers. The system turns the hubs by itself, so a playing tape
+// A plain view of layers. The system turns the hubs by itself, so a playing tape
 // costs the app nothing, and nothing here ever makes the window lay itself out again
 // (see `InlineSpectrumNSView` for what that costs). A new tape drops in from above; the
 // other side of the same tape comes round with a turn.
-import AppKit
 import DesignSystem
+import QuartzCore
 import SwiftUI
 import ViewModels
 
-struct CassetteView: NSViewRepresentable {
+struct CassetteView: StageHost {
     let face: CassetteFace
     let side: Tape.Side
     /// How much of this side has been played, `0...1`.
@@ -20,17 +20,17 @@ struct CassetteView: NSViewRepresentable {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func makeNSView(context _: Context) -> CassetteNSView {
-        CassetteNSView()
+    func makeStage() -> CassetteStage {
+        CassetteStage()
     }
 
-    func updateNSView(_ view: CassetteNSView, context _: Context) {
+    func updateStage(_ view: CassetteStage) {
         view.show(face, side: side, played: played, tapeID: tapeID, animated: !reduceMotion)
         view.isTurning = isTurning && !reduceMotion
     }
 }
 
-final class CassetteNSView: NSView {
+final class CassetteStage: StageView {
     private let cartridge = CALayer()
     private let shell = CALayer()
     private let opening = CALayer()
@@ -48,10 +48,9 @@ final class CassetteNSView: NSView {
     private static let turnTime = 1.0
     private static let hubTurn = 3.6
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.sublayerTransform.m34 = -1 / 1300
+        stage.sublayerTransform.m34 = -1 / 1300
         for reel in reels {
             reel.backgroundColor = ColorValue(hex: 0x4B2F2A).cgColor
             opening.addSublayer(reel)
@@ -60,16 +59,7 @@ final class CassetteNSView: NSView {
         cartridge.addSublayer(shell)
         cartridge.addSublayer(opening)
         hubs.forEach(cartridge.addSublayer)
-        layer?.addSublayer(cartridge)
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        nil
-    }
-
-    override var isFlipped: Bool {
-        true
+        stage.addSublayer(cartridge)
     }
 
     var isTurning = false {
@@ -96,28 +86,18 @@ final class CassetteNSView: NSView {
         }
     }
 
-    override func layout() {
-        super.layout()
-        CALayer.still { arrange() }
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        needsLayout = true
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        // Layers forget their endless animations while they are in no window.
+    /// Layers forget their endless animations while they are in no window, and on the iPhone
+    /// also while the app is in the background.
+    override func wake() {
         turnHubs()
     }
 
     // MARK: Standing still
 
-    private func arrange() {
+    override func arrange() {
         guard bounds.width > 1, let face else { return }
         let unit = bounds.width / CassetteFace.size.width
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = pixelScale
         cartridge.bounds = CGRect(origin: .zero, size: bounds.size)
         cartridge.position = CGPoint(x: bounds.midX, y: bounds.midY)
         shell.frame = cartridge.bounds

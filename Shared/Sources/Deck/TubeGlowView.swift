@@ -3,26 +3,25 @@
 // Every lit tube is a picture laid over the cold one; a frame of music changes only how much
 // of it shows. A heated wire is slow: it follows the music gently, and takes a few seconds to
 // go out once nothing plays. Then the clock stops.
-import AppKit
 import DesignSystem
 import QuartzCore
 import SwiftUI
 import ViewModels
 
-struct TubeGlowView: NSViewRepresentable {
+struct TubeGlowView: StageHost {
     /// Whether the light goes with the music, or stays even.
     let moves: Bool
 
     @Environment(AppEnvironment.self) private var environment
 
-    func makeNSView(context _: Context) -> TubeGlowNSView {
-        let view = TubeGlowNSView()
+    func makeStage() -> TubeGlowStage {
+        let view = TubeGlowStage()
         let visualizer = environment.visualizer
         view.sample = { visualizer.sample() }
         return view
     }
 
-    func updateNSView(_ view: TubeGlowNSView, context _: Context) {
+    func updateStage(_ view: TubeGlowStage) {
         view.moves = moves
         view.isListening = environment.player.isPlaying
     }
@@ -62,13 +61,9 @@ struct TubeHeat: Equatable {
     }
 }
 
-final class TubeGlowNSView: NSView {
+final class TubeGlowStage: StageView {
     private let lights = Amplifier.glowPlaces.map { _ in CALayer() }
     private var heat = TubeHeat()
-    private var timer: Timer?
-    private var lastTick: CFTimeInterval = 0
-
-    private static let interval = 1.0 / 30.0
 
     var sample: () -> [Float] = { [] }
 
@@ -80,47 +75,26 @@ final class TubeGlowNSView: NSView {
         didSet { if oldValue != moves { startClock() } }
     }
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.masksToBounds = false
+        stage.masksToBounds = false
         for (index, light) in lights.enumerated() {
-            light.contents = NSImage(named: index < 4 ? "TubeGlow" : "TubeGlowSmall")?
-                .cgImage(forProposedRect: nil, context: nil, hints: [.ctm: AffineTransform(scale: 2)])
+            light.contents = LayerDrawing.picture(named: index < 4 ? "TubeGlow" : "TubeGlowSmall")
             light.contentsGravity = .resize
-            layer?.addSublayer(light)
+            stage.addSublayer(light)
         }
-        setAccessibilityElement(false)
         CALayer.still { shine() }
     }
 
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        nil
-    }
-
-    override var isFlipped: Bool {
-        true
-    }
-
-    /// The light is scenery.
-    override func hitTest(_: NSPoint) -> NSView? {
-        nil
-    }
-
-    override func layout() {
-        super.layout()
+    override func arrange() {
         let unit = bounds.width / Amplifier.size.width
-        CALayer.still {
-            for (light, place) in zip(lights, Amplifier.glowPlaces) {
-                light.frame = place.applying(CGAffineTransform(scaleX: unit, y: unit))
-            }
+        for (light, place) in zip(lights, Amplifier.glowPlaces) {
+            light.frame = place.applying(CGAffineTransform(scaleX: unit, y: unit))
         }
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window == nil { stopClock() } else { startClock() }
+    override func wake() {
+        startClock()
     }
 
     private func shine() {
@@ -129,31 +103,7 @@ final class TubeGlowNSView: NSView {
         }
     }
 
-    private func startClock() {
-        guard timer == nil, window != nil else { return }
-        lastTick = 0
-        let clock = Timer(
-            timeInterval: Self.interval,
-            target: self,
-            selector: #selector(tick),
-            userInfo: nil,
-            repeats: true
-        )
-        clock.tolerance = Self.interval * 0.25
-        RunLoop.main.add(clock, forMode: .common)
-        timer = clock
-    }
-
-    private func stopClock() {
-        timer?.invalidate()
-        timer = nil
-    }
-
-    @objc private func tick() {
-        guard window?.occlusionState.contains(.visible) == true else { return }
-        let now = CACurrentMediaTime()
-        let elapsed = lastTick > 0 ? now - lastTick : Self.interval
-        lastTick = now
+    override func tick(elapsed: Double) {
         let before = heat
         heat.step(spectrum: isListening ? (moves ? sample() : []) : nil, elapsed: elapsed)
         CALayer.still { shine() }

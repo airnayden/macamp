@@ -7,8 +7,9 @@
 // half faded-in picture is exactly a half as bright light, not an approximation.
 //
 // Places are in pixels of the 1536 by 1024 artwork.
-import AppKit
+import CoreGraphics
 import DesignSystem
+import Foundation
 
 struct NightPicture {
     static let size = CGSize(width: 1536, height: 1024)

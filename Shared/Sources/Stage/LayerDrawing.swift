@@ -2,8 +2,19 @@
 //
 // The moving parts there (reels, needles, city lights) are plain layers that only move;
 // what they show is drawn once, here, and again only when its size or its words change.
-import AppKit
 import DesignSystem
+import QuartzCore
+import SwiftUI
+
+#if canImport(AppKit)
+    import AppKit
+
+    typealias StageFont = NSFont
+#else
+    import UIKit
+
+    typealias StageFont = UIFont
+#endif
 
 enum LayerDrawing {
     /// Draws an image in points, with the origin at the top left like a view.
@@ -12,10 +23,16 @@ enum LayerDrawing {
         guard let context = bitmap(width: size.width * scale, height: size.height * scale) else { return nil }
         context.translateBy(x: 0, y: size.height * scale)
         context.scaleBy(x: scale, y: -scale)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
-        draw(context)
-        NSGraphicsContext.restoreGraphicsState()
+        #if canImport(AppKit)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+            draw(context)
+            NSGraphicsContext.restoreGraphicsState()
+        #else
+            UIGraphicsPushContext(context)
+            draw(context)
+            UIGraphicsPopContext()
+        #endif
         return context.makeImage()
     }
 
@@ -38,6 +55,45 @@ enum LayerDrawing {
             colors: stops.map(\.color.cgColor) as CFArray,
             locations: stops.map(\.at)
         )
+    }
+
+    /// A picture of the app, in its own pixels.
+    static func picture(named name: String) -> CGImage? {
+        #if canImport(AppKit)
+            NSImage(named: name)?.cgImage(
+                forProposedRect: nil, context: nil, hints: [.ctm: AffineTransform(scale: 2)]
+            )
+        #else
+            UIImage(named: name)?.cgImage
+        #endif
+    }
+
+    /// Lettering in one of the app's faces, or in the system's where that is not there.
+    static func words(
+        _ text: String, face: String, size: CGFloat, bold: Bool, _ color: ColorValue
+    ) -> NSAttributedString {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        #if canImport(AppKit)
+            let ink = NSColor(cgColor: color.cgColor) ?? .black
+        #else
+            let ink = UIColor(cgColor: color.cgColor)
+        #endif
+        return NSAttributedString(string: text, attributes: [
+            .font: StageFont(name: face, size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular),
+            .foregroundColor: ink,
+            .paragraphStyle: paragraph,
+        ])
+    }
+
+    /// Draws one line, cut short with dots where it does not fit.
+    @MainActor
+    static func draw(_ words: NSAttributedString, baseline: CGPoint, width: CGFloat) {
+        guard words.length > 0, let font = words.attribute(.font, at: 0, effectiveRange: nil) as? StageFont
+        else { return }
+        let height = ceil(font.ascender - font.descender)
+        let place = CGRect(x: baseline.x, y: baseline.y - font.ascender, width: width, height: height)
+        words.draw(with: place, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
     }
 }
 

@@ -1,5 +1,5 @@
-// LibraryGridModels — keyset-paginated, off-main backing models for the macOS
-// Albums and Artists grids and the album/artist detail screens.
+// LibraryGridModels — keyset-paginated, off-main backing models for the
+// Albums and Artists grids and the album/artist detail screens of both apps.
 //
 // Each model is `@MainActor @Observable` (its published state is read on the main
 // actor by SwiftUI) but every database read runs on a detached task so the GRDB

@@ -30,25 +30,6 @@ extension AppSettings {
     }
 }
 
-/// Where the picture sits in a window of a given size.
-enum StageGeometry {
-    /// Height over width of both pictures.
-    static let aspect: CGFloat = 1024 / 1536
-
-    /// Fills the window and is centred sideways. What does not fit in height is taken
-    /// mostly from the bottom, so the bolt keeps its tip and the name stays in view.
-    static func frame(in size: CGSize) -> CGRect {
-        let width = max(size.width, size.height / aspect)
-        let height = width * aspect
-        return CGRect(
-            x: (size.width - width) / 2,
-            y: (size.height - height) * 0.24,
-            width: width,
-            height: height
-        )
-    }
-}
-
 private struct StagePicture: View {
     let strength: MacAMPBackdrop.Strength
 

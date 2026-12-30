@@ -440,7 +440,7 @@ Opened with the cover or the title in the player bar, over the list and under th
 everything on the bar keeps working. Always dark. Esc, **Close**, the cover again or any
 sidebar row closes it. [`NowPlayingScreen`](Sources/NowPlaying/NowPlayingScreen.swift) puts
 one of three faces on the same moving city
-([`NightStageView`](Sources/NowPlaying/NightStageView.swift)); the choice, the tab and the
+([`NightStageView`](../Shared/Sources/Stage/NightStageView.swift)); the choice, the tab and the
 time of night are kept in [`NowPlayingState`](Sources/NowPlaying/NowPlayingState.swift).
 
 - **Cassette** ([`NowPlayingDeck`](Sources/NowPlaying/NowPlayingDeck.swift) beside
@@ -453,8 +453,8 @@ time of night are kept in [`NowPlayingState`](Sources/NowPlaying/NowPlayingState
   (click a line to play from it), **Up next** (the queue can be reordered and cleared, then
   what the list plays) and **Tapes** (the playlists; a click puts one in the deck).
 - **Amplifier**, in the tube theme in place of the cassette
-  ([`AmplifierDeck`](Sources/NowPlaying/AmplifierDeck.swift)): four large tubes that follow a
-  quarter of the spectrum each ([`TubeGlowView`](Sources/NowPlaying/TubeGlowView.swift)), two
+  ([`AmplifierDeck`](../Shared/Sources/Deck/AmplifierDeck.swift)): four large tubes that follow a
+  quarter of the spectrum each ([`TubeGlowView`](../Shared/Sources/Deck/TubeGlowView.swift)), two
   meters and the cover. A key at the top swaps it for the cassette deck and back.
 - **Night drive**: the picture alone with the line being sung. Its controls and the player
   bar slide away after 3.5 s without the pointer and come back when it moves, never while a
@@ -467,7 +467,7 @@ time of night are kept in [`NowPlayingState`](Sources/NowPlaying/NowPlayingState
 Everything that moves is a plain AppKit view of layers that changes nothing but opacity,
 position or angle, thirty times a second at most, and stops while nothing plays or nobody
 can see the window. The city is painted twice, dark and fully lit
-([`NightPicture`](Sources/NowPlaying/NightPicture.swift)); the music only fades one into the
+([`NightPicture`](../Shared/Sources/Stage/NightPicture.swift)); the music only fades one into the
 other (`StageLights` in PlayerCore). With Reduce Motion the lights stand still, and nothing
 turns or slides.
 
@@ -726,7 +726,7 @@ playback. The filters and whether they are on are kept between starts
 
 **Lettering.** Clocks, ruler and format line use Play, in the tube theme Josefin Sans
 (`designTokens.display`), both bundled in
-[`Resources/Fonts`](Resources/Fonts) under the SIL Open Font License.
+[`Shared/Fonts`](../Shared/Fonts) under the SIL Open Font License.
 
 #### Karaoke key ([`Player/KaraokeButtonSpec.swift`](Sources/Player/KaraokeButtonSpec.swift))
 

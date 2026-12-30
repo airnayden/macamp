@@ -62,7 +62,7 @@ struct NowPlayingLayout: Equatable {
         static let glassPadding = CGSize(width: 26, height: 18)
         static let lipHeight: CGFloat = 34
         static let lipGap: CGFloat = 14
-        static let meterGap: CGFloat = 16
+        static let meterGap = VUDial.gap
 
         let width: CGFloat
         let showsMeters: Bool

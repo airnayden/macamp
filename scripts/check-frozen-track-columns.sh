@@ -70,6 +70,7 @@ SCAN_DIRS=(
   "PlayerCore/TestSupport"
   "macOS/Sources"
   "iOS/Sources"
+  "Shared/Sources"
   "Sources"
 )
 

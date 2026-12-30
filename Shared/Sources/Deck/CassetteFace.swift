@@ -2,8 +2,9 @@
 //
 // Drawn in units of a 640 by 400 cassette. The reels and hubs are not part of it; they
 // turn, so `CassetteView` puts them on top as layers of their own.
-import AppKit
+import CoreGraphics
 import DesignSystem
+import Foundation
 import ViewModels
 
 struct CassetteFace: Equatable {
@@ -95,18 +96,18 @@ struct CassetteFace: Equatable {
             context.fill(CGRect(x: 60, y: 48, width: 40, height: 40), radius: 5, label.shell)
             let letter = Self.words(side == .front ? "A" : "B", size: 28, bold: true, Self.paper)
             let letterWidth = letter.size().width
-            Self.draw(letter, baseline: CGPoint(x: 80 - letterWidth / 2, y: 78), width: 40)
+            LayerDrawing.draw(letter, baseline: CGPoint(x: 80 - letterWidth / 2, y: 78), width: 40)
         }
 
         let room = 582 - wordsLeft
         let full = Self.words(title, size: 29, bold: true, ColorValue(hex: 0x2A1240))
         let size = max(19, min(29, 29 * room / max(1, full.size().width)))
-        Self.draw(
+        LayerDrawing.draw(
             Self.words(title, size: size, bold: true, ColorValue(hex: 0x2A1240)),
             baseline: CGPoint(x: wordsLeft, y: 70),
             width: room
         )
-        Self.draw(
+        LayerDrawing.draw(
             Self.words(detail, size: 19, bold: false, ColorValue(hex: 0x5A4468)),
             baseline: CGPoint(x: wordsLeft, y: 97),
             width: room
@@ -147,26 +148,6 @@ struct CassetteFace: Equatable {
     }
 
     private static func words(_ text: String, size: CGFloat, bold: Bool, _ color: ColorValue) -> NSAttributedString {
-        let name = bold ? HiFiFont.boldName : HiFiFont.regularName
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byTruncatingTail
-        return NSAttributedString(string: text, attributes: [
-            .font: NSFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular),
-            .foregroundColor: NSColor(cgColor: color.cgColor) ?? .black,
-            .paragraphStyle: paragraph,
-        ])
-    }
-
-    /// Draws one line, cut short with dots where it does not fit.
-    @MainActor
-    private static func draw(_ words: NSAttributedString, baseline: CGPoint, width: CGFloat) {
-        guard words.length > 0, let font = words.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return }
-        let height = ceil(font.ascender - font.descender)
-        words.draw(with: CGRect(
-            x: baseline.x,
-            y: baseline.y - font.ascender,
-            width: width,
-            height: height
-        ), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        LayerDrawing.words(text, face: bold ? HiFiFont.boldName : HiFiFont.regularName, size: size, bold: bold, color)
     }
 }

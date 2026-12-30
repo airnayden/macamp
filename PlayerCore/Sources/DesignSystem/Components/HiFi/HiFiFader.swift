@@ -67,6 +67,16 @@ public struct HiFiFader: View {
     /// Where on the handle the pointer holds it, for as long as it does.
     @State private var hold: CGFloat?
 
+    /// How far a finger or the pointer goes before the handle follows. A finger that comes down
+    /// here may want to scroll the page the fader stands on.
+    private static var start: CGFloat {
+        #if os(iOS)
+            12
+        #else
+            0
+        #endif
+    }
+
     /// - Parameters:
     ///   - restsInMiddle: fills it from the middle, where the handle clicks into place.
     ///   - label: names it for VoiceOver; not shown.
@@ -106,7 +116,7 @@ public struct HiFiFader: View {
             }
             .contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 0)
+                DragGesture(minimumDistance: Self.start)
                     .onChanged { gesture in
                         let start = gesture.startLocation.x
                         let held = hold ?? HiFiFaderGeometry.hold(at: start, handleAt: position)

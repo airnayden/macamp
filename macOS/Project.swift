@@ -213,7 +213,7 @@ private let downloaderToolResources: ResourceFileElements = [
 /// licence text the font must ship beside. A folder reference because
 /// `ATSApplicationFontsPath` in ``appInfoPlist`` names a FOLDER; flattened files would
 /// have to register the whole resource directory.
-private let displayFonts: ResourceFileElement = .folderReference(path: "Resources/Fonts")
+private let displayFonts: ResourceFileElement = .folderReference(path: "../Shared/Fonts")
 
 /// The optional model, the downloader paperwork and its yt-dlp tree, plus the
 /// curated projectM preset + texture packs, which are committed under
@@ -254,6 +254,7 @@ let project = Project(
             resources: appResources,
             buildableFolders: [
                 "Sources",
+                "../Shared/Sources",
                 "ProjectM",
                 "ExternalOAuth",
             ],
