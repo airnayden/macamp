@@ -36,6 +36,28 @@ public enum EqualizerMode: String, Codable, Sendable, CaseIterable, Hashable, Id
     }
 }
 
+// MARK: - Remembering
+
+/// The filters in use, as a shell keeps them from one launch to the next: which equalizer
+/// plays, the filters with their trim, and the name of the preset they came from.
+///
+/// The names of the properties are the stored format.
+public struct ParametricEQState: Codable, Sendable, Equatable {
+    public var mode: EqualizerMode
+    public var configuration: ParametricEQConfiguration
+    public var presetName: String?
+
+    public init(
+        mode: EqualizerMode = .graphic,
+        configuration: ParametricEQConfiguration = ParametricEQConfiguration(),
+        presetName: String? = nil
+    ) {
+        self.mode = mode
+        self.configuration = configuration
+        self.presetName = presetName
+    }
+}
+
 // MARK: - Failure
 
 /// Everything the parametric editor can refuse to do.

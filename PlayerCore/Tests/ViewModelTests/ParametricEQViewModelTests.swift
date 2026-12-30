@@ -252,3 +252,36 @@ struct ParametricEQImportTests {
         #expect(model.lastFailure == nil)
     }
 }
+
+// MARK: - Remembering
+
+@MainActor
+@Suite("Parametric EQ state")
+struct ParametricEQStateTests {
+    @Test("every change is reported, and a restored state is the same again")
+    func reportsAndRestores() {
+        let (model, _) = makeModel()
+        var last: ParametricEQState?
+        model.stateDidChange = { last = $0 }
+        model.importProfile(from: ParametricFixtures.autoEqProfile)
+        #expect(last == model.state)
+        model.setPreamp(-2)
+        #expect(last?.configuration.preampDB == -2)
+
+        let (next, engine) = makeModel()
+        next.restore(model.state)
+        #expect(next.state == model.state)
+        #expect(engine.parametricConfiguration == model.configuration)
+    }
+
+    @Test("a state with too many filters changes nothing")
+    func refusesTooMany() {
+        let (model, engine) = makeModel()
+        let filters = ParametricFixtures.filters(count: ParametricEQConfiguration.maximumFilterCount + 1)
+        model.restore(ParametricEQState(
+            mode: .parametric, configuration: ParametricEQConfiguration(filters: filters), presetName: "Too much"
+        ))
+        #expect(model.state == ParametricEQState())
+        #expect(engine.parametricConfiguration == nil)
+    }
+}

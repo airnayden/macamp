@@ -229,8 +229,8 @@ public final class AppEnvironment {
     /// The parametric-EQ editor, shared by the EQ panel's mode toggle and the
     /// Equalizer preferences pane so both surfaces read one bank and one mode.
     ///
-    /// `lazy` for the same reason ``loudness`` is: a launch that never opens either
-    /// surface builds no preset store. It deliberately does NOT replace
+    /// Its filters outlast the launch, see ``connectParametricEqualizer(defaults:)``.
+    /// It deliberately does NOT replace
     /// ``equalizer`` — the graphic and parametric stages are independent nodes in
     /// different processing slots, and selecting Graphic detaches this one rather
     /// than touching the ten band gains.

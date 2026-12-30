@@ -120,6 +120,9 @@ enum AppSettingsKeys {
     static let crossfeedPreset = "com.example.macamp.settings.crossfeed.preset"
     static let crossfeedCustomCutFrequency = "com.example.macamp.settings.crossfeed.customCutFrequency"
     static let crossfeedCustomFeedDB = "com.example.macamp.settings.crossfeed.customFeedDB"
+    /// The filters for headphones as they were last: a JSON `ParametricEQState`. One value on
+    /// purpose, since half a set of filters would be worse than none.
+    static let parametricEqualizer = "com.example.macamp.settings.parametricEQ"
     /// LANGUAGE — the interface language the listener chose, or ABSENT for "follow the
     /// system". A key of our own beside the `AppleLanguages` array macOS actually reads,
     /// NOT instead of it: `UserDefaults.standard.object(forKey: "AppleLanguages")` answers

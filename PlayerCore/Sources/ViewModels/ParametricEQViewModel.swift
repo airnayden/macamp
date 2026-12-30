@@ -46,11 +46,20 @@ public final class ParametricEQViewModel {
 
     /// Which equalizer is driving the graph. Defaults to ``EqualizerMode/graphic``
     /// so a launch behaves exactly as it did before this editor existed.
-    public private(set) var mode: EqualizerMode = .graphic
+    public private(set) var mode: EqualizerMode = .graphic {
+        didSet { if mode != oldValue { stateDidChange?(state) } }
+    }
+
     /// The filter bank, in profile order.
-    public private(set) var filters: [ParametricFilter] = []
+    public private(set) var filters: [ParametricFilter] = [] {
+        didSet { if filters != oldValue { stateDidChange?(state) } }
+    }
+
     /// The global pre-amp trim in dB (routed to the gain composer by the engine).
-    public private(set) var preampDB: Double = 0
+    public private(set) var preampDB: Double = 0 {
+        didSet { if preampDB != oldValue { stateDidChange?(state) } }
+    }
+
     /// Persisted presets, ordered by name, including unreadable ones.
     ///
     /// The four properties below are `internal(set)` rather than `private(set)`
@@ -58,12 +67,18 @@ public final class ParametricEQViewModel {
     /// outside this module can set them.
     public internal(set) var presets: [ParametricPresetRow] = []
     /// The name of the applied preset, or `nil` after a manual edit or an import.
-    public internal(set) var selectedPresetName: String?
+    public internal(set) var selectedPresetName: String? {
+        didSet { if selectedPresetName != oldValue { stateDidChange?(state) } }
+    }
+
     /// The most recent refusal, or `nil`. Cleared by ``clearFailure()``.
     public internal(set) var lastFailure: ParametricEQFailure?
     /// The base name of the last successfully imported profile — the shell's
     /// suggested preset name after an AutoEq import.
     public internal(set) var lastImportedProfileName: String?
+
+    /// Told after every change to ``state``, so the shell can keep it for the next launch.
+    @ObservationIgnored public var stateDidChange: ((ParametricEQState) -> Void)?
 
     @ObservationIgnored private let engine: any PlaybackEngine
     @ObservationIgnored let presetStore: any ParametricEQPresetStoring
@@ -86,6 +101,11 @@ public extension ParametricEQViewModel {
     /// save persists.
     var configuration: ParametricEQConfiguration {
         ParametricEQConfiguration(filters: filters, preampDB: preampDB)
+    }
+
+    /// Everything worth keeping for the next launch.
+    var state: ParametricEQState {
+        ParametricEQState(mode: mode, configuration: configuration, presetName: selectedPresetName)
     }
 
     /// Whether the parametric stage is the one in the graph.
@@ -114,6 +134,12 @@ public extension ParametricEQViewModel {
 // MARK: - Mode + band editing
 
 public extension ParametricEQViewModel {
+    /// Puts back what an earlier launch kept. A state the engine refuses changes nothing.
+    func restore(_ state: ParametricEQState) {
+        guard commit(state.configuration, mode: state.mode) else { return }
+        selectedPresetName = state.presetName
+    }
+
     /// Selects the active equalizer.
     ///
     /// Switching to ``EqualizerMode/graphic`` pushes `nil`, which **detaches** the

@@ -721,7 +721,8 @@ Sound key: what the sound goes through right now on black glass, the ten faders 
 curve they make and their presets
 ([`EqualizerBoard`](Sources/Player/EqualizerBoard.swift)), the filters for headphones
 ([`HeadphoneSheet`](Sources/Player/HeadphoneSheet.swift)), balance, crossfeed and gapless
-playback.
+playback. The filters and whether they are on are kept between starts
+([`AppEnvironment+ParametricEqualizer.swift`](Sources/AppEnvironment+ParametricEqualizer.swift)).
 
 **Lettering.** Clocks, ruler and format line use Play, in the tube theme Josefin Sans
 (`designTokens.display`), both bundled in

@@ -59,6 +59,7 @@ public extension AppEnvironment {
         environment.connectNewSongs(settings: settings)
         environment.connectOutputRouting(settings: settings)
         environment.connectCrossfeed()
+        environment.connectParametricEqualizer()
         return environment
     }
 
