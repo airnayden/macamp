@@ -1,6 +1,6 @@
 ---
 title: Equalizer and ReplayGain
-description: The 10-band graphic EQ, parametric EQ, crossfeed, presets, and ReplayGain normalization modes.
+description: The Sound screen on macOS, the 10-band equalizer, headphone profiles, crossfeed, presets, and even loudness with ReplayGain.
 ---
 
 ## 10-band graphic EQ
@@ -20,19 +20,25 @@ MacAMP includes a 10-band graphic equalizer covering the standard ISO octave cen
 | 9 | 8 kHz |
 | 10 | 16 kHz |
 
-Each band has a ±12 dB range. The preamp value shown at the bottom is read-only and reflects the gain applied by the active preset.
+Each band has a ±12 dB range.
 
-### macOS — EQ panel
+### macOS — the Sound screen
 
-Click the **Sound** button beside the volume knob in the player bar. Choose **Graphic** at the top of the panel to adjust the ten bands. The lamp on the button is lit while the equalizer or the balance is changing the sound.
+Press **Sound** in the player bar. Everything that shapes the sound is on this one screen; **✕** or **Esc** brings back the screen you came from. The button glows while the equalizer or the balance is changing the sound.
 
-- Ten vertical faders, one per band. Drag up to boost, down to cut.
-- The gain value above each fader updates as you drag.
-- A **Preset** picker in the top-right lets you apply a named preset instantly. All faders animate to the preset shape.
-- **Reset** (arrow counterclockwise icon) returns all bands to 0 dB.
-- **Balance**, at the foot of the panel, moves the sound left or right. Click **L** or **R** to send it all to one side, and the arrow beside the slider to centre it again.
+![The Sound screen: what the sound goes through, the ten faders with their curve, balance and crossfeed](/assets/mac-eq-panel.webp)
 
-![macOS EQ panel with ten faders set to the Rock preset](/assets/mac-eq-panel.png)
+**The line at the top** shows what the sound goes through right now: the file, ReplayGain, the equalizer, crossfeed and the output. A lamp marks each part that takes part.
+
+**The ten faders** — drag up to boost, down to cut. A curve behind them shows the shape they make together, and the number above each one is its gain.
+
+- **Flat**, **Rock**, **Bass Boost** and **Vocal** have a button of their own. **More** holds all the other presets and the ones you saved. In a narrow window everything is in that menu.
+- **Pre-amp** appears beside the title when the chosen preset brings one. It lowers or raises everything a little.
+- **Headphone profile…** opens the [filters for headphones](#headphone-profiles-parametric-eq).
+
+**Balance** moves the sound to the left or right. Drag the slider: it rests in the middle by itself when you come near, and a double click centres it. **L** and **R** send all of the sound to one side.
+
+**Playing through**, **Even loudness**, **No gaps** and **Crossfeed** are the same as in [Settings](./settings#playback), within reach while you listen.
 
 ### iOS — EQ sheet
 
@@ -51,18 +57,18 @@ From the Now Playing screen, tap the **EQ** button (slider icon) in the toolbar.
 
 MacAMP ships a set of built-in presets covering common listening scenarios (Flat, Bass Boost, Treble Boost, Vocal, Classical, Rock, Electronic, and others). Select a preset from the picker and the EQ adjusts immediately.
 
-When you move any fader away from a preset's shape, the picker shows **Custom**. Your custom settings persist until you apply another preset or reset.
+When you move any fader away from a preset's shape, it becomes **Custom**. Your custom settings persist until you apply another preset or reset.
 
 The default preset applied at launch is configurable:
 
-- **macOS:** Settings > Equalizer > Default Preset.
+- **macOS:** **Settings > Playback > Equalizer at the start**.
 - **iOS:** Settings > Equalizer > Default Preset.
 
 ---
 
 ## ReplayGain
 
-ReplayGain normalizes loudness across tracks so you don't have to reach for the volume knob between albums. MacAMP applies gain through the EQ's global gain stage, clamped to −96…+24 dB.
+ReplayGain normalizes loudness across tracks so you don't have to reach for the volume between albums. MacAMP applies gain through the EQ's global gain stage, clamped to −96…+24 dB.
 
 ### Modes
 
@@ -76,47 +82,41 @@ ReplayGain normalizes loudness across tracks so you don't have to reach for the 
 
 ### Changing the mode
 
-**macOS:** Choose **Settings > Playback > ReplayGain**.
+**macOS:** Choose **Settings > Playback > Even loudness**. **Song** is the Track mode, **Album** the Album mode.
 
 **iOS:** On the Now Playing screen, use the segmented control below the transport row.
 
-The mode can also be set as a launch default:
+The choice is kept for the next start. On iOS, **Settings > Playback > ReplayGain** sets the same thing.
 
-- **macOS:** Settings > Playback > ReplayGain.
-- **iOS:** Settings > Playback > ReplayGain.
+Many files carry ReplayGain values already. On the Mac, **Measure the loudness** in the same place finds them for the ones that don't.
 
 ---
 
-## Parametric EQ
+## Headphone profiles (parametric EQ)
 
-The macOS EQ panel includes a **Graphic | Parametric** mode selector above the band controls. **Parametric** adds a second filter stage alongside the ten graphic bands. Switching back to **Graphic** bypasses the parametric stage and keeps its settings. To use only the parametric filters, start with the graphic EQ set to Flat.
+Every model of headphones colours the sound a little. A headphone profile is a set of filters that evens this out. Press **Headphone profile…** on the [Sound screen](#macos--the-sound-screen), and switch on **Use these filters**. The filters work together with the ten faders; to hear the filters alone, choose **Flat** there.
 
-![Parametric EQ tab with the filter curve and an Import AutoEq button](/assets/mac-eq-parametric.png)
+![The headphone profile with its filters and the button to import an AutoEq profile](/assets/mac-eq-parametric.webp)
 
 macOS only. The iOS EQ sheet remains the 10-band graphic equalizer.
 
-### Band editor
-
-- **Add Band** — adds a new filter. Up to 16 bands.
-- **Remove** (trash icon on each row) — removes that band.
-- Each band has four fields: **Type**, **Frequency** (Hz), **Gain** (dB), and **Q** factor.
-
-| Type | Description |
-|---|---|
-| Peaking | Boost or cut a frequency range, width controlled by Q |
-| Low Shelf | Boost or cut all frequencies below Fc |
-| High Shelf | Boost or cut all frequencies above Fc |
-
-- **Preamp** — a global gain trim applied before the filter bank, routing through the gain composer alongside ReplayGain.
-- **Reset** — clears all bands and resets the preamp to 0.
-
-### Presets
-
-A preset list below the band editor lets you save your current configuration under a name, load it later, or delete it.
-
 ### Importing an AutoEq profile
 
-**Import Profile** opens a file picker for a plain-text AutoEq `.txt` file. [AutoEq](https://autoeq.app) is a community project that publishes headphone-correction EQ profiles for hundreds of headphone models. MacAMP reads the `Filter N:` lines and the optional `Preamp:` line and builds the band list from them. A malformed or unrecognised file shows a clear error; nothing is changed.
+[AutoEq](https://autoeq.app) is a community project that publishes profiles for hundreds of headphones. Download the **ParametricEQ.txt** of your model, click **Import AutoEq profile…** and pick the file. MacAMP reads its filters and its pre-amp line. If the file can't be understood, MacAMP says so and nothing is changed.
+
+### Setting filters by hand
+
+- **Add filter** adds one, up to 16. **Clear filters** removes them all.
+- Each filter has a **Type**, a **Frequency** (Hz), a **Gain** (dB) and a **Q**, which says how narrow it is.
+- **Pre-amp** lowers everything before the filters, so that boosted ones don't clip.
+
+| Type | What it does |
+|---|---|
+| Peak | Boosts or cuts a range around its frequency |
+| Low shelf | Boosts or cuts everything below its frequency |
+| High shelf | Boosts or cuts everything above its frequency |
+
+**Save as preset…** keeps the filters under a name, for a second pair of headphones, for example. **Apply** brings them back.
 
 ---
 
@@ -124,17 +124,17 @@ A preset list below the band editor lets you save your current configuration und
 
 Crossfeed blends a small amount of each stereo channel into the other, at frequencies below a cutoff. The effect reduces the exaggerated stereo width of hard-panned recordings — the kind where the bass guitar sits entirely in one ear on headphones. On speakers, the room mixes the channels naturally; crossfeed approximates that on headphones.
 
-The controls live in **Settings > Playback**. See [Settings](./settings#playback) for the full pane.
+The switch is on the [Sound screen](#macos--the-sound-screen) and in **Settings > Playback**. The strength is chosen in Settings.
 
 | Setting | Options | Default |
 |---|---|---|
 | Crossfeed | On / Off | Off |
-| Preset | Default / Chu Moy / Jan Meier / Custom | Default |
-| Cut frequency (Custom only) | 300–2000 Hz | — |
-| Feed (Custom only) | 1–15 dB | — |
+| Strength | Default / Chu Moy / Jan Meier / Custom | Default |
+| Crossover frequency (Custom only) | 300–2000 Hz | — |
+| Feed level (Custom only) | 1–15 dB | — |
 
-**Default**, **Chu Moy**, and **Jan Meier** are the three canonical profiles published by the bs2b library. **Custom** lets you dial the exact cutoff frequency and feed level; selecting it reveals two sliders below the preset picker.
+**Default**, **Chu Moy**, and **Jan Meier** are the three canonical profiles published by the bs2b library. **Custom** lets you dial the exact cutoff frequency and feed level; selecting it reveals two sliders.
 
-An **In effect** readout at the bottom of the section shows the cutoff and feed the engine actually programmed. If the stage failed to install, it reads "not in path" even when the toggle is on.
+**In effect** shows the frequency and the level the sound really goes through. If crossfeed could not be put in place, it says "Not in the signal path", even while the switch is on.
 
 macOS only.

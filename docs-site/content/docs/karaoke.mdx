@@ -14,16 +14,16 @@ between it and the original during playback.
 
 ## Turning karaoke mode on
 
-1. Open **MacAMP > Settings** (or press **⌘,**).
-2. Select the **Karaoke** section.
-3. Toggle **Karaoke mode** on.
+1. Press **⌘,** to open Settings.
+2. Choose **Karaoke**.
+3. Switch on **Karaoke mode**.
 
-Once the toggle is on, a **Karaoke** button appears in the player bar, next to
-the shuffle button. In a narrow window it shows a mic icon instead of its name.
+Once it is on, a **Karaoke** button appears in the player bar, next to
+the shuffle and repeat buttons. It is a mic icon.
 Turning karaoke mode on does **not** start rendering anything
 by itself — you choose which songs to prepare (see below).
 
-To turn karaoke mode off, flip the same toggle. The Karaoke button disappears and
+To turn karaoke mode off, use the same switch. The Karaoke button disappears and
 MacAMP goes back to playing the original audio.
 
 ---
@@ -53,13 +53,12 @@ shows everything in progress and lets you manage it.
 
 ## The render queue
 
-When karaoke mode is on, a **Karaoke Queue** section appears in the sidebar,
-alongside the **Karaoke** section. Each row shows a count — how many tracks are
-ready to sing (Karaoke) and how many are rendering or waiting (Karaoke Queue) — so
-you can see the backlog at a glance. Open **Karaoke Queue** to manage everything
+When karaoke mode is on, the sidebar has a **Karaoke** section with two rows:
+**Karaoke** counts the songs that are ready to sing, and **Karaoke queue** the ones
+that are being made or are waiting. Open **Karaoke queue** to manage everything
 MacAMP is preparing.
 
-![Karaoke Queue rendering a track, with its progress bar](/assets/mac-karaoke-queue.png)
+![The karaoke queue: a song whose singer is being taken out, and three songs waiting](/assets/mac-karaoke-queue.webp)
 
 - **Now** shows the song being made, with a bar that fills as MacAMP takes the singer
   out. MacAMP makes one version at a time. Click **Stop** (the square) to stop it. The song
@@ -81,17 +80,16 @@ macOS asks permission; if you decline, the in-app messages still appear.
 
 ## The Karaoke button
 
-The Karaoke button in the player bar has a small lamp that shows what karaoke mode
-is doing for the current track. In a narrow window, and in the full player, the
-button is a mic icon.
+The Karaoke button in the player bar shows what karaoke mode is doing for the
+current track.
 
 | Button appearance | What it means |
 |---|---|
 | **Not visible** | Karaoke mode is turned off in Settings. |
 | **Greyed out** | Karaoke is on but not available on this build (see [Limitations](#limitations)). Hover over the button to see why. |
-| **Lamp off** (mic icon with a **+**) | No instrumental yet. Click to create one on demand. |
+| **Mic icon with a +** | No instrumental yet. Click to create one on demand. |
 | **A line filling along the lower edge** | MacAMP is preparing the instrumental for the current track. |
-| **Amber lamp** | The instrumental is ready. Press to switch to karaoke playback. |
+| **A small amber lamp under the mic** | The instrumental is ready. Press to switch to karaoke playback. |
 | **Lit in the cover's colour** (mic icon with a slash) | Karaoke is active — you're hearing the instrumental. Press to switch back to the original. |
 
 Pressing the button while the instrumental is ready switches playback. There
@@ -103,9 +101,11 @@ is a brief pause while MacAMP loads the new audio stream.
 
 Click the cover in the player bar to open the
 [full player](./playback#the-full-player), then choose **Karaoke** at the top. The
-line to sing stands large in the middle, between the one before and the one after.
+line to sing stands large between the one before and the one after.
 It fills with colour as you sing: word by word when the lyrics carry a time for each
 word, otherwise line by line. The song that comes next is named at the bottom.
+
+![The karaoke stage: the line to sing in large letters, filled with colour up to the word being sung](/assets/mac-karaoke-stage.webp)
 
 - **Singer's voice** turns the voice on and off. The lamp is lit while you can hear
   the singer. It does the same as the Karaoke button in the player bar.
@@ -123,13 +123,12 @@ word, otherwise line by line. The song that comes next is named at the bottom.
   render queue shows a **clock** — click it to remove that track from the queue.
   These badges stay consistent across every list, so a song's karaoke status looks
   the same wherever you see it.
-- **Karaoke sidebar section.** When karaoke mode is available, a **Karaoke**
-  section appears in the sidebar. It lists every track in the current profile that
-  has a ready instrumental. Use **Filter songs** at the top to find one by title or
+- **The Karaoke screen.** Open **Karaoke** in the sidebar. It lists every song of
+  whoever is listening that is ready to sing. Use **Filter songs** at the top to find one by title or
   artist. Double-click a row to play it without the singer. The list updates as renders
-  finish and is scoped to the active profile.
+  finish.
 
-![Karaoke view listing songs with ready instrumentals while synced lyrics scroll](/assets/mac-karaoke.png)
+![The Karaoke screen with the songs that are ready to sing, and the words of the playing one beside them](/assets/mac-karaoke.webp)
 
 ---
 
@@ -150,8 +149,8 @@ A few things to know:
   many versions were removed. If one was kept because it was in use, the message
   says so.
 
-You can also clear the entire cache at once from **Settings > Karaoke > Clear
-Karaoke Cache**.
+You can also delete all of them at once with **Settings > Karaoke > Clear karaoke
+cache**.
 
 ---
 
@@ -159,7 +158,7 @@ Karaoke Cache**.
 
 Open **Settings > Karaoke > Instrumental quality**:
 
-![Settings › Karaoke with render quality, cache location and cache size](/assets/mac-prefs-karaoke.png)
+![Settings, Karaoke: the switch, the quality and the cache](/assets/mac-prefs-karaoke.webp)
 
 - **Standard** *(default)* — 256 kbps AAC. Smaller files that are transparent for
   karaoke playback, so more instrumentals fit in the cache before anything is
@@ -178,18 +177,17 @@ Cached instrumentals are stored, by default, in
 `~/Library/Application Support/MacAMP/Instrumentals/`. Everything about the cache
 lives in **Settings > Karaoke**:
 
-- **Cache location.** Click **Choose...** to store instrumentals in a different
-  folder, or **Reset to Default** to go back. MacAMP moves the existing cache to
+- **Cache location.** Click **Choose…** to store instrumentals in a different
+  folder, or **Reset to default** to go back. MacAMP moves the existing cache to
   the new folder. A folder that overlaps one of your music library folders (in
   either direction) is rejected, so the cache is never scanned as part of your
   library.
-- **Limit cache size.** Turn this on to cap the cache and let MacAMP prune it
-  automatically. Pick a maximum of **1, 2, 5, or 10 GiB** (2 GiB by default). When
-  the cache exceeds the cap, the least-recently-used instrumentals are removed
-  first. Turn the limit off to keep every instrumental until you clear the cache
-  by hand.
-- **Cached instrumentals.** Shows the current cache size, with a **Clear Karaoke
-  Cache** button that deletes all cached files.
+- **Limit cache size.** On by default, with a maximum of 2 GB; you can choose 1, 2,
+  5 or 10 GB. When the cache grows beyond it, the instrumentals you haven't used for
+  the longest time are removed first. Turn the limit off to keep every one of them
+  until you clear the cache by hand.
+- **Cached instrumentals.** Shows the current cache size, with a **Clear karaoke
+  cache** button that deletes all of them.
 
 Clearing the cache doesn't turn karaoke mode off — you can re-create any
 karaoke version on demand the next time you want it.

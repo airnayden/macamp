@@ -9,32 +9,31 @@ MacAMP watches folders for changes using FSEvents. Add a folder once and every n
 
 ### Add a folder
 
-1. Open **MacAMP > Settings** (or press **⌘,**).
-2. Select **Library** in the Settings sidebar.
-3. Click **Add Folder** (the **+** button at the bottom of the pane).
+1. Press **⌘,** to open Settings.
+2. Choose **Library**.
+3. Click **Add folder…**.
 4. Choose a folder in the file picker and click **Open**.
 
-MacAMP immediately scans the folder and imports every supported audio file it finds. A progress indicator appears in the Library pane while the scan runs.
+MacAMP looks through the folder at once and imports every supported audio file it finds. The songs appear as it goes.
 
-![macOS Preferences — Library pane](/assets/mac-prefs-library.png)
+![Settings, Library: the music folders and what is looked up online](/assets/mac-prefs-library.webp)
 
-### Folder access status
+### When a folder can't be read
 
-Each folder in the list shows a status badge:
+A folder that can't be read says so beside its name:
 
-| Badge | Meaning |
+| Note | Meaning |
 |---|---|
-| Green checkmark | Folder is readable |
-| Yellow triangle | macOS denied access (TCC) |
-| Red X | Folder no longer exists |
+| **No access** | macOS doesn't let MacAMP read it. |
+| **Unavailable** | The folder is no longer there, or its drive isn't connected. |
 
-If a folder shows a yellow triangle, click **Open System Settings** in the banner that appears, then grant MacAMP Full Disk Access or Files and Folders access under **Privacy & Security**.
+For **No access**, click **Open System Settings**, and give MacAMP Files and Folders or Full Disk Access under **Privacy & Security**. Then click **Refresh**.
 
 ### Remove a folder
 
-Click the trash icon next to any folder in the Library pane. MacAMP stops watching the folder and removes its tracks from your library, together with their play history and playlist entries. Your files on disk are never touched, so adding the folder again brings the tracks back as new.
+Click the bin beside the folder in **Settings > Library**. MacAMP stops watching the folder and removes its tracks from your library, together with their play history and playlist entries. Your files on disk are never touched, so adding the folder again brings the tracks back as new.
 
-If another profile still has the same folder, or the folder sits inside one that's still in your library, its tracks stay.
+If another [listener](./settings#listeners) still has the same folder, or the folder sits inside one that's still in your library, its tracks stay.
 
 ### FSEvents live watching
 

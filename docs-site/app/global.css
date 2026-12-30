@@ -676,34 +676,21 @@ body {
 
 /* Retina crops of small windows/sheets: show at their natural point size, centred. */
 #nd-page img:is(
-    [src$='/mac-mini-player.png'],
-    [src$='/mac-lyrics-panel.png']
+    [src$='/mac-mini-player.webp'],
+    [src$='/mac-lyrics-panel.webp'],
+    [src$='/mac-signal-path.webp'],
+    [src$='/mac-right-panel-tags.webp'],
+    [src$='/mac-right-panel-stats.webp']
   ) {
-  max-width: 320px;
+  max-width: 323px;
   margin-inline: auto;
 }
-#nd-page img:is(
-    [src$='/mac-profile-pin.png'],
-    [src$='/mac-downloads-paste.png'],
-    [src$='/mac-downloads-playlist.png']
-  ) {
+#nd-page img:is([src$='/mac-profile-pin.webp'], [src$='/mac-prefs-external-access.webp']) {
   max-width: 460px;
   margin-inline: auto;
 }
-#nd-page img:is([src$='/mac-eq-panel.png'], [src$='/mac-prefs-external-access.png']) {
-  max-width: 640px;
-  margin-inline: auto;
-}
-#nd-page img:is([src$='/mac-signal-path.png'], [src$='/mac-right-panel-tags.png'], [src$='/mac-right-panel-stats.png']) {
-  max-width: 340px;
-  margin-inline: auto;
-}
-#nd-page img:is([src$='/mac-organize-menu.png'], [src$='/mac-visualizer-modes.png']) {
-  max-width: 520px;
-  margin-inline: auto;
-}
-#nd-page img:is([src$='/mac-prefs-intelligence-providers.png'], [src$='/mac-prefs-intelligence-no-provider.png'], [src$='/mac-prefs-intelligence.png']) {
-  max-width: 720px;
+#nd-page img[src$='/mac-profile-editor.webp'] {
+  max-width: 680px;
   margin-inline: auto;
 }
 

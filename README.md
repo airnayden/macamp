@@ -14,7 +14,7 @@
 ![iOS beta](https://img.shields.io/badge/iOS%20%26%20iPadOS-beta-4de2f0)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-8c1eff)](LICENSE)
 
-<img src="docs-site/public/assets/mac-now-playing-expanded.png" alt="MacAMP's expanded Now Playing view: large album art, a live spectrum and transport controls over a neon city backdrop" width="860">
+<img src="docs-site/public/assets/mac-now-playing-expanded.webp" alt="MacAMP's full player: a cassette in a tape deck with two level meters, the synced lyrics beside it and a hi-fi player bar below, in front of a neon city at night" width="860">
 
 </div>
 
@@ -27,23 +27,24 @@ MacAMP plays the files on your drive, from MP3 to 24-bit FLAC and DSD, and adds 
 - **AI playlist assistant.** Describe a mood and it searches your library first, proposes a playlist you review before anything is saved, and suggests missing songs with verified YouTube links you can download in one click. Works with Claude, ChatGPT, OpenAI or a local [Ollama](https://ollama.com) server.
 - **YouTube downloads.** Paste songs or whole playlists; MacAMP saves them as M4A, MP3, Opus or FLAC, up to four at a time, straight into your library.
 - **Karaoke on your Mac.** A Mel-Band Roformer model removes the vocals from any track offline, with synced lyrics on screen.
+- **Two looks.** A neon hi-fi, black by night and silver by day, or a warm tube amplifier with glowing tubes, lit dials and a magic eye.
 - **Listening stats.** A listening clock, top tracks, artists and genres, and a replay heatmap of the parts you keep going back to.
 - **Sound.** 10-band graphic EQ, parametric EQ with AutoEq headphone profiles, crossfeed, ReplayGain, gapless playback and a signal-path view.
 - **Library.** Live folder watching, instant search, smart playlists, M3U/PLS/JSPF import and export, and safe tag editing.
-- **Profiles.** Separate libraries, playlists and stats per person, with an optional PIN.
+- **Listeners.** Separate libraries, playlists and stats per person, with an optional PIN.
 - **MCP server.** Let AI apps on your Mac, like Claude Desktop, search and play your library. Off by default.
-- **Everywhere on the Mac.** Album-art theming, a menu-bar mini player, media keys and Control Center.
+- **Everywhere on the Mac.** A look that is dark by night and pastel by day, keys that take the colours of the cover, a menu-bar player, media keys and Control Center.
 
 **Formats:** FLAC, ALAC, AAC/M4A, MP3, Opus, Ogg Vorbis, WavPack, Monkey's Audio, Musepack, WAV, AIFF, DSD (DSF/DFF) and tracker modules (MOD, XM, IT, S3M).
 
 <table>
   <tr>
-    <td><img src="docs-site/public/assets/mac-assistant-suggestions.png" alt="The assistant answering a playlist request with songs from the library and suggestions not in the library"></td>
-    <td><img src="docs-site/public/assets/mac-downloads-queue.png" alt="The download queue converting three tracks in parallel"></td>
+    <td><img src="docs-site/public/assets/mac-assistant-suggestions.webp" alt="The assistant answering a playlist request with a tape of twelve songs from the library and four songs that are not in it"></td>
+    <td><img src="docs-site/public/assets/mac-downloads-queue.webp" alt="The Downloads screen with three songs on their way, two waiting and the finished ones beside them"></td>
   </tr>
   <tr>
-    <td><img src="docs-site/public/assets/mac-stats.png" alt="The listening stats dashboard with insights and the listening clock"></td>
-    <td><img src="docs-site/public/assets/mac-karaoke.png" alt="The Karaoke view with ready tracks and synced lyrics"></td>
+    <td><img src="docs-site/public/assets/mac-stats.webp" alt="The listening stats with the busiest hours, the busiest days and the most played songs"></td>
+    <td><img src="docs-site/public/assets/mac-karaoke.webp" alt="The Karaoke screen with the songs that are ready to sing and the words of the playing one"></td>
   </tr>
 </table>
 

@@ -13,7 +13,7 @@ The MacAMP artwork fills the window behind everything: neon night in Dark appear
 
 The **player bar** runs across the bottom of the window.
 
-![macOS main window with the song list, synced lyrics in the right panel and the player bar](/assets/mac-library-main.png)
+![The MacAMP window: the sidebar, the song list in front of the city, lyrics in the right panel and the player bar](/assets/mac-library-main.webp)
 
 In a narrow window the sidebar shrinks to a strip of icons, and the right panel opens over the list instead of beside it. Click the sidebar button to open the full sidebar for a moment; it closes again when you choose something.
 
@@ -52,6 +52,8 @@ In a folder you can also open subfolders in the list, and drag songs into an ord
 
 While music is being imported, new albums show up as they are found, and a line above the covers says how far the import is.
 
+If your songs don't say which album they are from, the screen is empty and offers to [look up the albums](./troubleshooting#my-songs-are-there-but-the-albums-screen-is-empty).
+
 ### Artists
 
 **Artists** shows every artist as a round picture. Click one to open their page: a short text about them, their songs with the most played first, and their albums. **All artists** leads back.
@@ -64,21 +66,21 @@ You can also **drag** songs onto a playlist, **Favourites** or **Queue** in the 
 
 ### The player bar
 
-The bar at the bottom of the window looks like a hi-fi: black metal in Dark appearance, silver in Light. From left to right it has:
+The bar at the bottom of the window looks like a hi-fi: black metal at night, silver by day, or a tube amplifier in the [tube theme](./settings#look). **Settings > Look** chooses. From left to right it has:
 
+- **Previous, Play/Pause and Next** — inside one long neon tube. It glows while a song plays and goes grey when you pause.
 - **The song** — the album cover, title and artist, and a heart to add the song to your favourites. Click the cover or the title to open the [full player](#the-full-player). The gold line shows the file's format; click it for the [signal path](#signal-path).
-- **Previous, Play/Pause and Next.**
 - **The display** — the elapsed time, a wave showing how loud the song is from start to end, and the time left. Click or drag in the wave to jump to that moment. A gold bar under the wave marks the part you play most.
-- **Shuffle, Repeat and Sound** — **Sound** opens the [equalizer](./equalizer) and the balance slider. A **Karaoke** button joins them when [karaoke mode](./karaoke) is on.
-- **The volume knob** — drag it up or down, or scroll over it. Double-click it for silence, and again to bring the sound back.
+- **Shuffle, Repeat and Sound** — in a slimmer tube. A symbol lights up while it is on. **Sound** opens the [Sound screen](./equalizer#macos--the-sound-screen) with the equalizer, headphone profiles, balance and crossfeed. A **Karaoke** button joins them when [karaoke mode](./karaoke) is on.
+- **Volume** — the line below them. Drag the slider, click anywhere on it, or scroll over it. The speaker beside it is a switch: one click for silence, another to bring the sound back.
 
-The play button, the wave and the ring around the knob take their colours from the album cover.
+The neon tube, the wave and the volume slider take their colours from the album cover.
 
 MacAMP reads each song once to draw its wave. The first time you play a song, the wave can take a moment to appear.
 
-In a narrow window the Karaoke and Sound buttons show icons instead of names, and the live spectrum makes room for the wave.
+In a narrow window everything gets a little smaller, and the live spectrum makes room for the wave. No button goes away.
 
-![macOS player bar playing a track, with the format badge, scrubber, spectrum, EQ button and volume](/assets/mac-player-bar.png)
+![The player bar: previous, pause and next in a glowing neon tube, the song with its wave and spectrum on black glass, and shuffle, repeat, karaoke and sound above the volume slider](/assets/mac-player-bar.webp)
 
 ### The right panel
 
@@ -88,23 +90,30 @@ Use **Toggle Right Panel**, the last button above the list, to show or hide the 
 
 Click the cover or the title in the player bar. The full player opens over the list, and the player bar stays where it is. **Close**, **Esc** or a second click on the cover brings the list back.
 
-The switch at the top picks one of three views. MacAMP remembers your choice.
+The switch at the top picks one of four views. MacAMP remembers your choice.
 
 **Cassette** — a tape deck, with the song beside it.
 
-- A playlist or an album is a tape with two sides, in the order it plays. The reels show how much of the side is left, and so does the line under them. **Turn over** plays the other side from its start.
+- A playlist or an album is a tape, in the order it plays. The reels show how much of it is left, and so does the line under them.
+- An album has two sides, and so does a playlist on a cassette of [46, 60 or 90 minutes](./playlists#how-long-is-the-drive). **Turn over** plays the other side from its start. A playlist set to **All** is on one side.
 - A single song has no sides. Its name stands on the label, and **Choose a tape** shows your playlists.
 - **Show cover** puts the album cover in the deck instead of the cassette.
-- The two level meters follow the left and the right channel. They make room in a low window, and **Show Visualizer in Player Bar** in Settings switches them off.
+- The two level meters follow the left and the right channel. They make room in a low window, and **Settings > Look > Moving meters** switches them off.
 - Next to the deck, **Lyrics** follows the song, and a click on a line plays from there. **Up next** lists what comes; drag the songs of your queue into another order there. **Tapes** holds your playlists, and a click puts one in the deck.
 
-**Night drive** — only the MacAMP city, with its lights moving to the music, and the line being sung. The controls and the player bar slide away when you leave the pointer alone. Move it to bring them back. The menu at the top right picks **Dawn**, **Sunset** or **Night**, or follows the clock.
+**Amplifier** — takes the place of the cassette in the [tube theme](./settings#look): four large tubes that glow with the music, two level meters and the cover. **Show cassette** at the top brings the tape deck back, and **Show amplifier** the tubes.
+
+![The amplifier: four glowing tubes on top, two level meters and the cover in front, the lyrics beside it](/assets/mac-theme-tube-player.webp)
+
+**Night drive** — only the MacAMP city, with its lights moving to the music, and the line being sung. It also starts by itself when nobody has touched the Mac for two minutes; **Settings > Look > Night drive when idle** switches that off. The controls and the player bar slide away when you leave the pointer alone. Move it to bring them back. The menu at the top right picks **Dawn**, **Sunset** or **Night**, or follows the clock.
 
 **Karaoke** — the words in large letters, for when you sing. It appears when [karaoke mode](./karaoke) is on.
 
+**Visualizer** — the sound itself, in lights in front of the city. See [Visualizer](./visualizer).
+
 With **Reduce Motion** on in System Settings, the lights and the reels stand still.
 
-![Expanded Now Playing view with large artwork, spectrum and transport over the neon backdrop](/assets/mac-now-playing-expanded.png)
+![The full player: a cassette in the tape deck, with the lyrics beside it](/assets/mac-now-playing-expanded.webp)
 
 ---
 
@@ -113,10 +122,17 @@ With **Reduce Motion** on in System Settings, the lights and the reels stand sti
 | Shortcut | Action |
 |---|---|
 | **Space** | Play / Pause |
-| **⌘ →** | Next track |
-| **⌘ ←** | Previous track |
-| **⌘ ↑** | Volume up (+5%) |
-| **⌘ ↓** | Volume down (−5%) |
+| **⌘ →** | Next song |
+| **⌘ ←** | Previous song |
+| **→** / **←** | Seek 5 seconds forward or back |
+| **⌘ ↑** or **↑** | Volume up (+5%) |
+| **⌘ ↓** or **↓** | Volume down (−5%) |
+| **⌘F** | Search everything |
+| **⌘,** | Settings |
+| **Esc** | Close settings, the search panel or the full player |
+
+The arrow keys on their own leave the player alone while you type in a field or move
+through a list.
 
 Media keys (F7 / F8 / F9 or Touch Bar) and Control Center controls also work.
 
@@ -170,7 +186,7 @@ Both platforms share the same transport model:
 
 The queue is the ordered list of tracks MacAMP will play through. You build it from the library browser:
 
-![Queue view listing upcoming tracks with a Clear Queue button](/assets/mac-queue.png)
+![The queue: the songs you put there, and what MacAMP goes on to after that](/assets/mac-queue.webp)
 
 - **Play** starts right away. MacAMP goes on with the rest of the list you play from.
 - **Play Next** inserts tracks immediately after the current position.
@@ -194,7 +210,7 @@ DSD64 files (`.dsf`, `.dff`, `.dsdiff`) play directly, decoded to PCM on the fly
 
 Click the gold format line in the player bar — it sits under the artist and reads, for example, **MP3, 320 kbps** or **FLAC, 96 kHz** — to open the signal-path panel. The panel shows exactly what is happening to the audio between the file and your speakers.
 
-![Signal Path panel listing the source format, processing stages and output, with a Processed verdict](/assets/mac-signal-path.png)
+![The signal path above the player bar: the source, everything the sound goes through and the output](/assets/mac-signal-path.webp)
 
 ### Source
 
@@ -207,7 +223,7 @@ Each active stage is highlighted; inactive stages show their neutral state.
 | Row | What it shows |
 |---|---|
 | ReplayGain | The gain applied for the active ReplayGain mode, in dB |
-| Total gain | The composed gain from all contributors (ReplayGain + EQ preamp + headroom trim) |
+| Total gain | The composed gain from all contributors (ReplayGain + EQ pre-amp + headroom trim) |
 | Graphic EQ | On (any band non-zero) or Flat |
 | Parametric EQ | On or Off |
 | Crossfeed | On or Off |

@@ -1,6 +1,6 @@
 ---
 title: Listening Stats
-description: What MacAMP tracks about your listening, how long it keeps the data, how stats survive library changes, the scrubber heat overlay, and how to export and import your stats with a profile archive.
+description: What MacAMP tracks about your listening, how long it keeps the data, how stats survive library changes, the parts you replay, and how to take your stats to another Mac.
 ---
 
 ## What gets captured
@@ -32,9 +32,9 @@ This means your top-artist and top-genre history is permanent, while the per-pla
 
 MacAMP samples the playhead once per second while a track is playing. Over time, those samples accumulate into a **replay heatmap**: 100 relative buckets covering the track from start to finish, each counting how many times you've listened through that section.
 
-![Most Replayed list with replay affinity and a small replay curve per track](/assets/mac-stats-replayed.png)
+![The most replayed songs, with the parts you replay drawn beside each](/assets/mac-stats-replayed.webp)
 
-The heatmap is per-track and per-profile. It survives track deletion the same way play events do — the artist, title, album, and genre are stored alongside the bucket counts.
+Every song has one for every listener. It survives track deletion the same way play events do — the artist, title, album, and genre are stored alongside the bucket counts.
 
 ### Scrubber heat overlay
 
@@ -71,20 +71,20 @@ The only thing that changes when you remove a track is that the track no longer 
 
 ## Exporting and importing your stats
 
-Your listening stats travel with your profile. Open **Preferences > Profiles**, select a profile, and choose **Export Profile** to save a `.macampprofile` file. The archive contains:
+Your listening stats belong to you as a [listener](./settings#listeners). Open **Settings > Listeners** and click **Export…** to save a `.macampprofile` file for whoever is listening now. The file contains:
 
 - Your full play-event log and monthly rollups.
 - Your replay heatmaps.
-- Your per-track favourites, play counts, and custom positions.
-- Optionally, your settings and EQ presets (you choose at export time).
+- Your favourites, play counts, and custom positions.
+- Your settings and equalizer presets.
 
-**What the archive does not contain:** your PIN (always stripped), your library folder paths, your karaoke cache location, or any file paths to audio files or instrumentals.
+**What the file does not contain:** your PIN (always stripped), your library folder paths, your karaoke cache location, or any file paths to audio files or instrumentals.
 
 ### Importing on another Mac
 
-Choose **Import Profile** in the Profiles pane and select a `.macampprofile` file. Import always creates a **new profile** — it never overwrites an existing one. MacAMP attempts to match archived tracks to your local library by title, artist, album, and duration. Matched tracks get their stats linked to the local file; unmatched tracks keep their stats as historical data that still feeds your top-artist and top-genre summaries.
+Click **Import…** in **Settings > Listeners** and pick the `.macampprofile` file. This always adds a **new listener**; nobody's data is overwritten. MacAMP looks for the songs in this library by title, artist, album, and duration. Songs it finds get their stats linked to the local file; for the others, the history stays and still counts for your most played artists and genres.
 
-If the archive includes settings and EQ presets, MacAMP asks whether to apply them. Settings apply globally; EQ presets are added to your preset list (renamed if a preset with the same name already exists).
+MacAMP asks whether to take over the settings and equalizer presets too. Everyone on this Mac shares the settings, so doing that changes yours. The presets are added to your own, and renamed if the name is taken.
 
 ---
 
@@ -94,7 +94,7 @@ If the archive includes settings and EQ presets, MacAMP asks whether to apply th
 
 Click **Your listening** in the sidebar.
 
-![Your listening with the busiest hours, the busiest days and the most played songs](/assets/mac-stats.png)
+![Your listening with the busiest hours, the busiest days and the most played songs](/assets/mac-stats.webp)
 
 Choose the period at the top: **7 days**, **30 days**, **12 months** or **All time**. These parts follow it:
 
@@ -116,4 +116,4 @@ At the bottom, **All time** ignores the period. It holds three lists:
 
 **About this song** in the right panel shows the same for the song that is playing: how often you played it, how often you heard it to the end or skipped it, when you first and last played it, how long you listened in total, and **Parts you replay**.
 
-![Right panel with the listening history of the playing song](/assets/mac-right-panel-stats.png)
+![Right panel with the listening history of the playing song](/assets/mac-right-panel-stats.webp)

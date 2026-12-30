@@ -20,7 +20,7 @@ them to your MacAMP library is a separate, opt-in step — see
 Open **Downloads**, at the foot of the sidebar. The field at the top is where every link
 goes in. **File > Add YouTube Links…** takes you there from any other screen.
 
-![Downloads screen with links pasted into the field at the top](/assets/mac-downloads-paste.png)
+![Downloads screen with links pasted into the field at the top](/assets/mac-downloads-paste.webp)
 
 1. Paste one or more YouTube links, one per line. The field grows with them.
 2. Press **Return** or **Download**.
@@ -33,7 +33,7 @@ The menu beside the field sets the [format and quality](#output-format-and-quali
 any. A playlist can bring in at most 500 videos at a time; for a longer one MacAMP offers
 the first 500 and says so.
 
-![Question under the field saying that the link is a playlist, with a button to add its videos](/assets/mac-downloads-playlist.png)
+![Question under the field saying that the link is a playlist, with a button to add its videos](/assets/mac-downloads-playlist.webp)
 
 **Links of both kinds.** You can paste single videos and playlists together. The same
 video in two of them downloads once.
@@ -52,7 +52,7 @@ download works all the same.
 Everything is on one screen: what is on its way, and what has arrived. In a wide window the
 two stand side by side.
 
-![Downloads screen with running, waiting and finished downloads](/assets/mac-downloads-queue.png)
+![Downloads screen with running, waiting and finished downloads](/assets/mac-downloads-queue.webp)
 
 ### Now
 
@@ -75,7 +75,7 @@ it.
 
 What has arrived, the newest first.
 
-![List of finished downloads](/assets/mac-downloads-history.png)
+![List of finished downloads](/assets/mac-downloads-history.webp)
 
 - **Play** — if the file is in your library, point at its picture and click the play
   button, or double-click the row. Right-click it for the same menu as in every song list.
@@ -90,21 +90,20 @@ The list is stored on your Mac and is never synced.
 
 ### Simultaneous downloads
 
-MacAMP can download multiple tracks at the same time. Open **Preferences >
-Downloads** and adjust **Simultaneous downloads** (1 to 4, default 3) to control
-how many run in parallel.
+MacAMP can download several songs at the same time. **Settings > Downloads >
+Simultaneous downloads** says how many (1 to 4, default 3).
 
 A higher number gets through a queue faster, but some sites rate-limit aggressive
 download patterns. If you see frequent failures or slow speeds, try lowering it to
 1 or 2.
 
-Engine updates are deferred while any download is active. Finish or cancel the
+The download engine cannot be updated while a download is running. Finish or cancel the
 current downloads before updating the engine.
 
 ### Where downloads land
 
-Downloaded files go to the folder set in **Preferences > Downloads > Destination
-folder** (default: `~/Music/MacAMP Downloads`). That folder stays yours — MacAMP
+Downloaded files go to the folder in **Settings > Downloads > Save downloads to**
+(default: `~/Music/MacAMP Downloads`). That folder stays yours — MacAMP
 never scans or watches it on its own, so existing files in it are not affected.
 
 Changing the destination only affects future downloads. Files already downloaded
@@ -116,8 +115,8 @@ of your library.
 **Downloads do not join your library unless you ask them to.** A download is a
 file you asked for, not a library decision, so this ships switched **off**.
 
-To turn it on, open **Preferences > Downloads** and enable **Add finished
-downloads to my library**. From then on each finished download is imported on its
+To turn it on, switch on **Settings > Downloads > Add finished downloads to my
+library**. From then on each finished download is imported on its
 own the moment it is saved, and shows up under Songs just like any other
 file. MacAMP imports each file individually rather than watching the folder.
 
@@ -127,8 +126,7 @@ them. There are two ways to play them in MacAMP:
 
 - **Turn the switch on.** It applies to downloads that finish from then on, not
   to ones already on disk.
-- **Add the destination folder as a library folder** in **Preferences >
-  Library**. MacAMP then scans and watches it like any other library folder,
+- **Add the destination folder as a music folder** in **Settings > Library**. MacAMP then scans and watches it like any other library folder,
   which also picks up everything already in it. See
   [Importing Music](./importing).
 
@@ -140,13 +138,13 @@ decides whether MacAMP scans it.
 ## Output format and quality
 
 Choose how MacAMP saves downloads in the menu beside the field for links, or in
-**Preferences > Downloads**. It is the same setting.
+**Settings > Downloads**. It is the same setting.
 
-![Settings › Downloads with save folder, add-to-library switch, format, quality and simultaneous downloads](/assets/mac-prefs-downloads.png)
+![Settings, Downloads: the folder, the library, the format, the quality and the download engine](/assets/mac-prefs-downloads.webp)
 
-| Container | Quality options | Notes |
+| Format | Quality options | Notes |
 |---|---|---|
-| **M4A** *(default)* | Best / High / Medium | Re-encoded as AAC. Widely compatible. |
+| **M4A** *(default)* | Best / High / Medium | AAC. Widely compatible. When YouTube serves the audio as AAC already, it is kept as it is; otherwise MacAMP converts it. |
 | **MP3** | Best / High / Medium | Re-encoded as MP3 via libmp3lame. |
 | **Opus** | Best / High / Medium | Note: when YouTube already serves a track as opus, the file is remuxed rather than re-encoded, so the quality setting has no effect for those tracks. |
 | **FLAC** | Lossless only | Quality picker is disabled; FLAC is always lossless. |
@@ -162,11 +160,11 @@ MacAMP bundles `yt-dlp` and `ffmpeg` directly. As sites change their APIs,
 yt-dlp releases updates to keep downloads working. MacAMP can update the engine
 without a full app update.
 
-**Check for updates.** Open **Preferences > Downloads** and look at the engine
-version row. Click **Check for Updates** to see if a newer version of yt-dlp is
+**Check for updates.** **Settings > Downloads > Download engine** shows the version
+MacAMP has. Click **Check for updates** to see if a newer version of yt-dlp is
 available.
 
-**Update engine.** If an update is available, click **Update Engine**. MacAMP
+**Update engine.** If an update is available, click **Update engine**. MacAMP
 downloads the new binary, verifies its checksum, and swaps it in. The old binary
 is kept as a fallback — if the new one fails its own version check, MacAMP rolls
 back automatically.
@@ -186,18 +184,15 @@ A few things to know about engine updates:
 
 ## Downloads from the AI assistant
 
-The AI assistant can send tracks directly to this queue. When you ask it for
-specific songs and some aren't in your library, those appear as suggestion rows
-in the chat with checkboxes. Ticking rows and pressing **Download selected**
-queues them here exactly like a manual paste — and if your request named a
-playlist, successfully imported tracks are automatically added to it once each
-finishes.
+The assistant can send songs to this queue. When you ask it for specific songs
+and some aren't in your library, they appear under its answer as **Not in your
+library**. **Download** beside a song, or **Download all**, puts them in this queue
+as if you had pasted their links. If your request named a playlist, the songs are
+added to it once they have arrived in your library.
 
-![Assistant showing suggested songs downloading](/assets/mac-assistant-downloading.png)
+![The assistant with songs that are not in the library on their way](/assets/mac-assistant-downloading.webp)
 
-See [Downloading missing tracks](./intelligence#downloading-missing-tracks) for
-the full details, including how verified and unresolved songs differ, and what the
-library import setting means for playlist appending.
+See [Songs you don't have](./intelligence#songs-you-dont-have) for the details.
 
 ---
 
@@ -216,8 +211,8 @@ rights holder has explicitly granted permission for offline use.
 ## Troubleshooting
 
 **"Download failed" for a specific track.** The most common cause is a site API
-change that the current yt-dlp version does not yet handle. Try **Check for
-Updates** in Preferences > Downloads to see if a newer engine is available.
+change that the current yt-dlp version does not yet handle. Try
+**Settings > Downloads > Check for updates** to see if a newer engine is available.
 
 **The destination folder is rejected.** MacAMP refuses a destination that overlaps
 with the karaoke instrumental cache or with the app's own internal folders. Pick a
@@ -231,6 +226,6 @@ the links when you relaunch.
 **Add finished downloads to my library** is off — which is how MacAMP ships. The
 file is in your destination folder, and [Joining your library](#joining-your-library)
 covers the two ways to bring it in. If that switch is already *on* and the track
-still does not appear, the destination folder is intentionally never a library
-root, so re-check it in **Preferences > Downloads**; you can always drag the file
-from Finder into the MacAMP window to import it manually.
+still does not appear, remember that MacAMP never looks through the destination
+folder by itself, so look at the switch in **Settings > Downloads** again; you can always
+drag the file from Finder into the MacAMP window to import it manually.

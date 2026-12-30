@@ -1,30 +1,40 @@
 ---
 title: Visualizer
-description: The compact spectrum on macOS and the Metal visualizer sheet on iOS.
+description: The visualizer in the macOS full player, the small spectrum in the player bar, and the visualizer sheet on iOS.
 ---
 
-MacAMP displays a compact spectrum in the macOS player and a dedicated visualizer sheet on iOS.
+## Kinds
+
+MacAMP can show the sound in four ways:
+
+| macOS | iOS | What it shows |
+|---|---|---|
+| **Bars** | Bars | A column for every range of pitch, from the bass on the left to the treble on the right |
+| **Wave** | Oscilloscope | The sound wave itself |
+| **Sparks** | Particles | Points of light that jump with the beat |
+| **Aurora** | Aurora | Curtains of light that sway with the music |
+
+![The four kinds of visualizer in front of the MacAMP city: bars, wave, sparks and aurora](/assets/mac-visualizer-modes.webp)
 
 ---
 
-## Modes
+## macOS — the visualizer
 
-Both players offer four modes:
+Click the cover in the player bar to open the [full player](./playback#the-full-player), and choose **Visualizer** at the top. The lights play in front of the MacAMP city, in two colours taken from the cover of the album.
 
-![The four compact spectrum modes: particles, aurora, bars and oscilloscope](/assets/mac-visualizer-modes.png)
+- The buttons at the lower left pick the kind. They slide away when you leave the pointer alone; move it to bring them back.
+- **Full screen**, at the top right, fills the display. Press it again to leave.
+- Type "visualizer" in the [search panel](./playback#search) (**⌘F**) to get here from anywhere.
 
-| Mode | Description |
-|---|---|
-| **Bars** | Classic frequency-spectrum bar graph, accent-colored |
-| **Oscilloscope** | Waveform trace of the audio signal |
-| **Particles** | Particle system driven by the spectrum amplitude |
-| **Aurora** | Flowing aurora-style gradient animated by the spectrum |
+**Settings > Look > Visualizer** chooses the kind it starts with. With **Reduce Motion** on in System Settings, the visualizer moves less.
 
-## macOS — compact spectrum
+### In the player bar
 
-Look for the spectrum at the right end of the [player bar](./playback#the-player-bar)'s display. In a narrow window it makes room for the song's wave; widen the window to bring it back. Click the spectrum to cycle through the modes, or choose a mode in **Settings > Visualizer**.
+The [player bar](./playback#the-player-bar) has a small spectrum at the right end of its display. Click it to go through the same four kinds. In a narrow window it makes room for the song's wave; widen the window to bring it back.
 
-Use **Show Visualizer in Player Bar** in that section to show or hide it, together with the level meters of the [full player](./playback#the-full-player).
+In the [tube theme](./settings#look) a green magic eye stands in its place, the way old radios had one: it closes as the music gets louder.
+
+**Settings > Look > Moving meters** switches it off, together with the level meters of the tape deck.
 
 ---
 
@@ -32,12 +42,6 @@ Use **Show Visualizer in Player Bar** in that section to show or hide it, togeth
 
 From the Now Playing screen, tap the **Visualizer** button (waveform circle icon) in the toolbar.
 
-Use the mode buttons at the bottom of the sheet. Tap **Done** to return to Now Playing.
+Use the mode buttons at the bottom of the sheet. Tap **Done** to return to Now Playing. **Settings > Visualizer > Default Mode** changes the kind as well.
 
 ![iOS visualizer sheet](/assets/ios-visualizer-sheet.png)
-
----
-
-## Choosing the mode in Settings
-
-**Settings > Visualizer > Default Mode** changes the current mode on both platforms. On macOS, MacAMP also remembers this choice for its next launch.

@@ -3,277 +3,204 @@ title: Settings and Preferences
 description: All configurable options in MacAMP on macOS and iOS.
 ---
 
-## macOS — Preferences window
+## macOS — Settings
 
-Open **MacAMP > Settings** (or press **⌘,**) to open the Preferences window. It opens at **860×580 points** by default and is **user-resizable** (minimum content size 800×520; window chrome adds height). Drag any edge or corner to resize; panes expand to fill the available width.
+Press **⌘,**, or click **Settings** at the foot of the sidebar. Settings open inside the main window. Press **Esc** or click **✕** at the top right to go back to exactly where you were.
 
-Choose among **thirteen sections in the sidebar**: General, Library, Downloads, Playback, Output, Equalizer, Visualizer, Karaoke, Intelligence, Online, Profiles, Updates, and Acknowledgments.
+The kinds of settings stand on the left: [General](#general), [Look](#look), [Library](#library), [Playback](#playback), [Downloads](#downloads), [Karaoke](#karaoke), [Listeners](#listeners) and [Assistant](#assistant). Every change takes effect at once, unless this page says otherwise.
+
+**Find a setting.** Type a word at the top, and MacAMP shows every setting that has to do with it, whichever kind it belongs to. Other names work too: "ReplayGain" finds **Even loudness**, "dark mode" finds **Appearance**. The [search panel](./playback#search) (**⌘F**) finds settings as well.
 
 ---
 
 ### General
 
-![macOS Preferences — General](/assets/mac-prefs-general.png)
+![Settings, General: language, the player in the menu bar, updates and About MacAMP](/assets/mac-prefs-general.webp)
 
 | Setting | Options | Default |
 |---|---|---|
-| Language | System (Automatic) / English / Български / Deutsch / Español / Français / Italiano / Русский | System (Automatic) |
-| Appearance | System / Light / Dark | System |
-| Accent Color | MacAMP | MacAMP |
+| Language | System (automatic) / English / Български / Deutsch / Español / Français / Italiano / Русский | System (automatic) |
+| Player in the menu bar | On / Off | On |
+| Updates | Stable / Beta | Stable |
 
-**Language** sets the interface language. **System (Automatic)** follows the macOS language setting. The change applies after a restart; after choosing a language, a button offers to relaunch MacAMP.
+**Language** — the new language appears the next time MacAMP starts. **Relaunch now** does that right away.
 
-**Appearance** forces a color scheme regardless of the system setting. **System** follows macOS Light/Dark automatically.
+**Player in the menu bar** keeps the [mini player](./now-playing-surfaces#macos--menu-bar-mini-player) within reach when the window is closed.
 
-**Accent Color** selects the interface theme. This build offers the MacAMP theme.
+**Updates** — **Stable** offers finished releases only. **Beta** gets new things first, and may have more bugs. Switching back to Stable stops offering betas; it does not downgrade a beta you already installed.
+
+**Check for Updates…** looks for a new version right now and tells you the outcome either way, including "you're up to date" and network errors. It is dimmed only while a check is running. MacAMP also checks in the background, which stays silent unless there is something to install. Every update is cryptographically signed and verified before it installs; anything that fails is discarded. See [Install and First Open](./install#keeping-macamp-up-to-date).
+
+**About MacAMP** shows the version. **Open source…** lists the libraries bundled with MacAMP, with their licenses. The list includes the projectM section only in the DMG build.
+
+---
+
+### Look
+
+![Settings, Look: the theme, appearance, the artwork behind the lists, the time of night and the lights](/assets/mac-prefs-look.webp)
+
+| Setting | Options | Default |
+|---|---|---|
+| Theme | Neon / Tubes | Neon |
+| Appearance | Night / Day / Same as the Mac | Night |
+| Artwork behind the lists | Plain … Full picture | 40 % |
+| Time of night | Dawn / Sunset / Night / Follow the clock | Night |
+| Colours from the cover | On / Off | On |
+| Lights follow the music | On / Off | On |
+| Dim it while I browse | On / Off | On |
+| Night drive when idle | On / Off | On |
+| Moving meters | On / Off | On |
+| Visualizer | Bars / Wave / Sparks / Aurora | Bars |
+
+**Theme** — **Neon** is the hi-fi with glowing neon, by night or by day. **Tubes** turns MacAMP into a warm tube amplifier: walnut and brass, a clock made of number tubes, lit dials, and the MacAMP city in amber. The full player gets an [amplifier](./playback#the-full-player). This theme is always dark and lit by its own tubes, so **Appearance** and **Colours from the cover** rest while it is on. It changes how MacAMP looks, not how it sounds.
+
+![MacAMP in the tube theme: the playing song on a lit amber dial in the list, number tubes and a magic eye in the player bar](/assets/mac-theme-tube.webp)
+
+**Appearance** — **Night** is black metal, **Day** is silver. The [full player](./playback#the-full-player) stays dark in both.
+
+**Artwork behind the lists** decides how much of the MacAMP picture you see. It is always darker behind the words, so they stay easy to read.
+
+**Time of night** changes the light in the picture.
+
+**Colours from the cover** lets the meters, keys and lights take the colours of the album that is playing.
+
+**Lights follow the music** — the city windows show the level; the sun, the neon and the brake lights glow with it.
+
+**Dim it while I browse** — a picture brighter than 40 % steps back to that while you point at a list, and returns when you leave it.
+
+**Night drive when idle** — while music plays and nobody touches the Mac for two minutes, only the picture and the lyrics stay. Move the pointer to come back to where you were.
+
+**Moving meters** — the player bar and the full player show the sound as it moves. Switch them off for a calmer window.
+
+**Visualizer** is the kind the [visualizer](./visualizer) starts with.
 
 ---
 
 ### Library
 
-![macOS Preferences — Library](/assets/mac-prefs-library.png)
+![Settings, Library: the music folders and what is looked up online](/assets/mac-prefs-library.webp)
 
-Manage the folders MacAMP watches for music. See [Importing Music](./importing) for full details.
+**Music folders** are the folders MacAMP watches. **Add folder…** picks a new one, **Refresh** looks through them again, and the bin beside a folder removes it from the library. See [Importing Music](./importing).
 
-- **Add Folder** — open a folder picker to add a new watch root.
-- **Refresh** — re-probe access status for all listed folders.
-- Each folder row shows its path, access status badge, and a remove button.
+| Setting | Options | Default |
+|---|---|---|
+| Fill in missing details | On / Off | On |
+| Online song, artist & album info | On / Off | On |
+| Online lyrics | On / Off | On |
+| Online album covers | On / Off | On |
+
+**Fill in missing details** — when songs are added, their missing details and lyrics are looked up at MusicBrainz and LRCLIB. What is found this way goes into the library, and your files stay as they are. A line below it says how many songs have lyrics and how many still miss something. **Enrich now** goes through the whole library, and also writes what it finds into the files.
+
+**Online song, artist & album info** fetches descriptions, biographies and album details from MusicBrainz and Wikipedia.
+
+**Online lyrics** controls whether MacAMP asks LRCLIB when a song has no lyrics of its own. Embedded tags and `.lrc` files always come first, whatever this setting says.
+
+**Online album covers** looks up covers that are missing from your files on iTunes. MacAMP first checks the pictures embedded in the album's songs and a cover image in their folder (`cover.jpg`, `folder.jpg` and similar), and only then sends the artist and album name to Apple. A cover is used only when both names match. Covers are kept in a cache on your Mac and are never written into your music files. iTunes allows about 20 lookups a minute, so a large library fills in gradually as you browse. Turn it off to keep artist and album names from being sent to Apple.
 
 ---
 
 ### Playback
 
-![macOS Preferences — Playback](/assets/mac-prefs-playback.png)
+![Settings, Playback: even loudness, gaps, crossfeed and the output](/assets/mac-prefs-playback.webp)
 
 | Setting | Options | Default |
 |---|---|---|
-| ReplayGain | Off / Track / Album | Off |
-| Gapless | On / Off | On |
-| Crossfade | (disabled) | Off |
-
-**ReplayGain** sets the normalization mode applied at launch. See [Equalizer and ReplayGain](./equalizer) for details.
-
-**Gapless** enables seamless playback between queued tracks.
-
-**Crossfade** is shown but disabled. The current audio architecture (single-stream player) defers crossfade to a future update.
-
-#### Loudness
-
-The **Loudness** section measures integrated loudness (BS.1770-4) for your library. A coverage line shows how many tracks have been measured.
-
-- **Scan** — starts a background loudness pass over unmeasured tracks. MacAMP never starts this automatically; it only runs when you press the button.
-- **Re-scan** — re-measures all tracks, including ones measured before. A confirmation sheet appears first.
-- While a pass runs, the section shows a progress bar, the current track filename, and **Pause / Resume** and **Stop** controls.
-
-Two additional actions live in the track context menu (right-click in the library):
-
-- **Analyze Loudness** — measures the selected tracks and stores the results. No tags are written.
-- **Write ReplayGain Tags…** — writes the stored loudness measurements back to the audio files as standard ReplayGain tags (MP3 and FLAC only). A confirmation sheet names the exact file count before anything is written. MacAMP never writes tags automatically.
-
-#### Crossfeed
-
-The **Crossfeed** section controls a headphone blending stage. See [Equalizer and ReplayGain](./equalizer#crossfeed) for a description of what crossfeed does.
-
-| Setting | Options | Default |
-|---|---|---|
+| Even loudness | Album / Song / Off | Off |
+| No gaps between songs | On / Off | On |
 | Crossfeed | On / Off | Off |
-| Preset | Default / Chu Moy / Jan Meier / Custom | Default |
-| Cut frequency (Custom only) | 300–2000 Hz | — |
-| Feed (Custom only) | 1–15 dB | — |
+| Playing through | System default / any output device | System default |
+| Match the file | On / Off | On |
+| Equalizer at the start | Any preset | Flat |
+
+**Even loudness** is ReplayGain: quiet and loud songs play at the same level. See [Equalizer and ReplayGain](./equalizer#replaygain).
+
+**Measure the loudness** finds out how loud your songs really are (BS.1770-4), for the ones whose files don't say. It runs only when you press the button, and never on import. A progress bar shows how far it is, with **Pause** and **Stop**. **Measure all again…** starts over with every song and asks first.
+
+Two more actions are in the right-click menu of a song:
+
+- **Analyze Loudness** measures the selected songs and keeps the results. No tags are written.
+- **Write ReplayGain Tags…** writes the results into the audio files as standard ReplayGain tags (MP3 and FLAC only). MacAMP names the exact number of files and asks first. It never writes tags by itself.
+
+**No gaps between songs** plays live albums and mixes without a pause.
+
+**Crossfeed** makes headphones sound more like speakers. **Strength** offers **Default**, **Chu Moy**, **Jan Meier** and **Custom**; Custom brings a slider for the crossover frequency (300–2000 Hz) and one for the feed level (1–15 dB). See [Crossfeed](./equalizer#crossfeed).
+
+**Playing through** — pick a device to keep MacAMP on it, whatever the rest of the Mac uses. The choice survives a replug or a reboot. While the device is unplugged, the setting says so and the sound goes to the system default; plug it back in and MacAMP returns to it.
+
+**Match the file** switches the output to the sample rate of the song you start, so macOS doesn't have to resample it. Songs that follow without a gap keep that rate, because changing it in between would be heard. The line below shows the rate the device runs at right now.
+
+**Equalizer at the start** is the preset MacAMP starts with. Choosing one also applies it right away.
+
+**Equalizer, balance and headphones** are on a screen of their own. **Open Sound** leads there. See [The Sound screen](./equalizer#macos--the-sound-screen).
 
 ---
 
-### Output
+### Downloads
 
-The Output pane controls which audio device MacAMP plays through and how it handles sample rates.
-
-![Settings › Output with output device, sample-rate matching and the current device rate](/assets/mac-prefs-output.png)
-
-#### Device
-
-The **Output Device** picker lists every available output device. Choose **System Default** to follow macOS automatically, or pick a specific device by name.
-
-The selection is saved by device UID, not by position in the list, so it survives a replug or reboot. When the saved device is unplugged, the pane shows an inline notice — e.g. "MyDAC (unavailable)" — and playback falls back to the system default. Plugging the device back in restores it with no further action.
-
-#### Sample rate
-
-The **Auto Sample Rate** toggle (on by default) retunes the output device to match each track's native sample rate at the start of playback. This avoids the resampling step the OS would otherwise apply.
-
-One caveat: the retune fires only on explicit track starts. During gapless album playback, MacAMP keeps the current device rate rather than retuning between tracks — interrupting the stream to change the rate mid-album would create an audible gap. If a gapless album has tracks at mixed sample rates, those tracks play at the rate set by the first track.
-
-#### Current readout
-
-The bottom section shows the device MacAMP is actually routing to right now, and that device's current nominal sample rate. These reflect the live state — they can differ from the stored selection if the chosen device is unplugged.
-
----
-
-### Equalizer
-
-![macOS Preferences — Equalizer](/assets/mac-prefs-eq.png)
+![Settings, Downloads: the folder, the library, the format and the download engine](/assets/mac-prefs-downloads.webp)
 
 | Setting | Options | Default |
 |---|---|---|
-| Default Preset | Any named preset | Flat |
+| Save downloads to | Any folder | `~/Music/MacAMP Downloads` |
+| Add finished downloads to my library | On / Off | Off |
+| Format | M4A / MP3 / Opus / FLAC | M4A |
+| Quality | Best / High / Medium | Best |
+| Simultaneous downloads | 1–4 | 3 |
 
-Sets the EQ preset applied when MacAMP launches. Changing this also applies the preset immediately to the live engine.
-
----
-
-### Visualizer
-
-![macOS Preferences — Visualizer](/assets/mac-prefs-visualizer.png)
-
-| Setting | Options | Default |
-|---|---|---|
-| Show Visualizer in Player Bar | On / Off | On |
-| Default Mode | Bars / Oscilloscope / Particles / Aurora | Bars |
-
-**Show Visualizer in Player Bar** toggles the spectrum in the player bar and the level meters in the [full player](./playback#the-full-player).
-
-**Default Mode** sets the visualizer mode on launch and switches the current display immediately.
+**Download engine** shows the version of the tool that does the downloading, and **Check for updates** looks for a newer one. [Downloads](./downloads) explains all of these.
 
 ---
 
 ### Karaoke
 
-The Karaoke pane controls vocal removal. See [Karaoke Mode](./karaoke) for the full feature guide.
-
-![Settings › Karaoke with render quality, cache location and cache size](/assets/mac-prefs-karaoke.png)
+![Settings, Karaoke: the switch, the quality and the cache](/assets/mac-prefs-karaoke.webp)
 
 | Setting | Options | Default |
 |---|---|---|
 | Karaoke mode | On / Off | Off |
-| Instrumental quality | Standard (256 kbps AAC) / High (24-bit ALAC) | Standard |
+| Instrumental quality | Standard (AAC 256 kbps) / High (lossless) | Standard |
 | Cache location | Any folder | `~/Library/Application Support/MacAMP/Instrumentals/` |
-| Limit cache size | On / Off | Off |
-| Cache size cap | 1 / 2 / 5 / 10 GiB | 2 GiB |
+| Limit cache size | On / Off, with a maximum of 1 / 2 / 5 / 10 GB | On, 2 GB |
+
+**Cached instrumentals** shows the space they take, with **Clear karaoke cache** beside it. See [Karaoke Mode](./karaoke).
 
 ---
 
-### Intelligence
+### Listeners
 
-The Intelligence pane controls MacAMP's AI assistant and the features it powers.
-See [AI Features](./intelligence) for the full feature guide.
+Several people can share MacAMP, each with their own music folders, favourites, plays and playlists. The settings themselves are shared.
 
-![Settings › Intelligence with Claude Subscription selected and the Apple Intelligence retirement notice](/assets/mac-prefs-intelligence.png)
+![Settings, Listeners: the switch, a card for each person, and moving one to another Mac](/assets/mac-prefs-profiles.webp)
 
-The pane has five sections:
+- **Separate listeners** switches this on. MacAMP then asks **Who's listening?** when it starts, and the picture at the top of the window switches between people.
+- **People** has a card for everyone. Click a card to switch to that person, or the pencil to change the name, the picture or the PIN. **Add someone** makes a new listener.
+- **PIN** — someone with a PIN has to type it before MacAMP switches to them. It keeps children and flatmates out of each other's lists; it is no protection for secrets, and nobody can recover a forgotten one.
+- **Move a listener to another Mac** — **Export…** saves the listening history of whoever is listening now to a `.macampprofile` file, and **Import…** adds a listener from one. PIN, folders and photo stay behind. See [Listening Stats](./stats#exporting-and-importing-your-stats).
 
-**Enable** — the master Intelligence toggle. Until you connect a provider,
-MacAMP's built-in matcher answers single-shot requests on your Mac; multi-turn
-chat requires a provider with library-browsing consent.
+![Who's listening? with Guest, Alex, who has a PIN, and Mia](/assets/mac-profiles.webp)
 
-**Provider** — choose who answers your requests. The picker lists **None (built-in matcher)** and five providers. Apple Intelligence is no longer offered and will be removed in a future update:
+![The question for a listener's PIN](/assets/mac-profile-pin.webp)
 
-| Provider | Setup |
-|---|---|
-| Ollama | Host address (default `http://127.0.0.1:11434`), optional API key |
-| Anthropic Claude | API key (stored in Keychain) |
-| OpenAI | API key (stored in Keychain) |
-| Claude Subscription | Sign in with a Claude Pro or Max account |
-| ChatGPT | Sign in with a ChatGPT subscription via browser |
+![Changing a listener: the name, the picture and the PIN](/assets/mac-profile-editor.webp)
 
-Switching the provider takes effect immediately. A model picker appears once a
-provider is connected; **Automatic** lets the provider choose.
+---
 
-Providers that send data off your Mac (everything except a local Ollama server) show a second consent
-sheet the first time you start a chat conversation. That sheet covers the
-library-browsing scope — what the model may look up during the session — and is
-separate from the one-time setup consent. See [AI Features](./intelligence#library-browsing-consent)
-for the full breakdown.
+### Assistant
 
-**Features** — six individually toggleable bundles: NL Creation (assistant
-requests and chat), Auto Mixes (Surprise Me), Organization (Organize playlist
-actions), Rediscovery, Insights, and Hygiene (Library Health). All are on by
-default when Intelligence is enabled; turn any off to hide that feature.
+![Settings, Assistant: who answers, and what the assistant may do](/assets/mac-prefs-intelligence.webp)
 
-**Playback Control** — lets the in-app assistant start and stop playback, skip
-tracks, and read what's currently playing. On by default. Turn it off for a
-read-only assistant that can search and propose playlists but never touch the
-player.
-
-| Setting | Options | Default |
+| Setting | What it does | Default |
 |---|---|---|
-| Playback Control | On / Off | On |
+| Use the assistant | The main switch. Off, the assistant and everything it suggests is gone from MacAMP. | On |
+| Who answers | The provider and its model | None (built-in matcher) |
+| What it may do | A switch for each of its six abilities | All on |
+| Let it press play | It plays, pauses and skips when you ask it to | On |
+| Look up music on the web | Finds songs you don't have | Off |
+| Tempo and energy | Measures your songs for mixes and running orders | Runs only when you start it |
+| Other AI apps | Lets apps on this Mac read your library through MacAMP | Off |
+| More tools | Tool servers (MCP) the assistant may use | None |
 
-**Audio Analysis** — opt-in background pass that extracts tempo, energy, and
-brightness from your tracks. Powers **Reorder by Energy** and the `sample_tracks`
-tool the AI uses for mood-based requests. Shows library coverage and a
-Start / Re-analyze / Cancel control.
-
-**External Access** — the built-in MCP server that lets external AI clients browse
-your library and file proposals for review inside MacAMP. Off by default; requires
-a one-time disclosure before first use. See [External Access](./external-access)
-for the full guide.
-
-| Setting | Options | Default |
-|---|---|---|
-| Allow external access | On / Off | Off |
-| Allow control access | On / Off | Off |
-| Port | Any valid port | 46114 |
-
----
-
-### Online
-
-| Setting | Options | Default |
-|---|---|---|
-| Online data | On / Off | On |
-| Online lyrics | On / Off | On |
-| Online album covers | On / Off | On |
-| Auto-enrich on import | On / Off | On |
-
-![Settings › Online with switches for online song, artist and album info and online lyrics](/assets/mac-prefs-online.png)
-
-**Online data** enables background enrichment (artist bios, album notes from MusicBrainz and Wikipedia). Online lyrics and album covers have their own switches below.
-
-**Online lyrics** controls whether MacAMP queries LRCLIB when no local lyrics are found. Offline sources (embedded tags and `.lrc` files) are always tried first regardless of this setting.
-
-**Online album covers** looks up covers that are missing from your files on iTunes. MacAMP first checks the pictures embedded in the album's tracks and a cover image in their folder (`cover.jpg`, `folder.jpg` and similar), and only then sends the artist and album name to Apple. A cover is used only when both names match. Covers appear in Albums, Artists and the player, are kept in a cache on your Mac, and are never written into your music files. iTunes allows about 20 lookups a minute, so a large library fills in gradually as you browse. Turn it off to keep artist and album names from being sent to Apple.
-
-**Auto-enrich on import** starts the enrichment service automatically after a library scan completes.
-
----
-
-### Profiles
-
-Manage per-profile libraries and listening stats. Each profile has its own library roots, favourites, play history, and replay heatmaps.
-
-![Settings › Profiles with the Enable Profiles switch and export and import buttons](/assets/mac-prefs-profiles.png)
-
-![Who’s Listening? profile picker with Guest, Alex (PIN-locked) and Mia](/assets/mac-profiles.png)
-
-![PIN prompt for a locked profile](/assets/mac-profile-pin.png)
-
-- **Create Profile** — add a new profile with a name and optional avatar.
-- **Switch Profile** — click a profile row to make it active.
-- **Export Profile** — save a `.macampprofile` archive containing the profile's stats, favourites, and optionally its settings and EQ presets. See [Listening Stats](./stats) for details.
-- **Import Profile** — load a `.macampprofile` file as a new profile.
-- **PIN** — set a short PIN to gate switching away from a profile (soft child-proofing; no recovery if forgotten).
-
----
-
-### Updates
-
-How software updates are delivered. macOS only — macampiOS has no public release yet.
-
-![Settings › Updates with the update channel and Check for Updates button](/assets/mac-prefs-updates.png)
-
-| Setting | Options | Default |
-|---|---|---|
-| Update channel | Stable / Beta | Stable |
-
-**Update channel** — **Stable** offers finished releases only. **Beta** additionally offers pre-release builds: newer features, more rough edges. Switching back to Stable stops offering betas; it does not downgrade a beta you already installed.
-
-**Check for Updates…** runs a check right now and reports the outcome either way, including "you're up to date" and network errors. The button greys out only while a check is already in flight. MacAMP also checks automatically in the background — that runs silently unless there's something to install.
-
-Every update is cryptographically signed and verified before it installs; anything that fails verification is discarded. See [Install and First Open](./install#keeping-macamp-up-to-date) for the full update story.
-
----
-
-### Acknowledgments
-
-Lists the open-source libraries bundled with MacAMP, with their licenses. The list includes the projectM section only in the DMG build.
+[AI Features](./intelligence) explains all of them, and [External Access](./external-access) the one for other AI apps.
 
 ---
 
