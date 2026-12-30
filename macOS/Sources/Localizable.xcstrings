@@ -44745,44 +44745,9 @@
             "state": "translated",
             "value": "BPM"
           }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "BPM"
-          }
         }
-      }
+      },
+      "shouldTranslate": false
     },
     "app.songs.column.bpm.help": {
       "comment": "Hover tooltip of the BPM column heading in the song list. The three names are screens and a section in the app's settings",
