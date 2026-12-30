@@ -20,7 +20,9 @@ let project = Project(
                     // Version / build number (App Store required).
                     "CFBundleShortVersionString": "1.0",
                     "CFBundleVersion": "1",
-                    "UILaunchScreen": [:],
+                    "UILaunchScreen": ["UIColorName": "LaunchGround"],
+                    // The lettering on the glass and on the tube amplifier.
+                    "UIAppFonts": ["Fonts/Play-Regular.ttf", "Fonts/Play-Bold.ttf", "Fonts/JosefinSans.ttf"],
                     // Background audio playback (Task 34): keep rendering when backgrounded.
                     "UIBackgroundModes": ["audio"],
                     // Required device capabilities — arm64 only (no 32-bit support).
@@ -29,8 +31,10 @@ let project = Project(
                     "ITSAppUsesNonExemptEncryption": false,
                 ]
             ),
+            resources: [.folderReference(path: "../Shared/Fonts")],
             buildableFolders: [
                 "Sources",
+                "../Shared/Sources",
             ],
             entitlements: "macampiOS.entitlements",
             dependencies: [

@@ -24,13 +24,13 @@ import Visualizer
 
 // MARK: - ThemePreset
 
-/// MacAMP ships exactly one skin. The enum is retained (rather than dropped for a
-/// bare constant) so the persisted `rawValue` and the design-token switch keep their
-/// existing shapes — and so a second skin costs one `case` rather than a schema
-/// change. Declared independently of the macOS shell's identically-named enum: the
-/// two shells hold separate preference stores and neither imports the other.
+/// The two looks of MacAMP. Declared independently of the macOS shell's identically-named
+/// enum: the two shells hold separate preference stores and neither imports the other.
 public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
+    /// Black or silver metal, black glass and neon, lit in the colours of the cover.
     case macAMP
+    /// A tube amplifier: brass, walnut, lit dials and glowing wire. Always dark.
+    case tube
 
     public var id: String {
         rawValue
@@ -38,15 +38,14 @@ public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
 
     /// Resolves the persisted preference, rewriting any legacy skin id (`viceCity`,
     /// `purple`, `midnight`, …), any unrecognised value, and a missing value to the
-    /// one shipped skin.
+    /// look MacAMP ships with.
     ///
     /// The write-back is explicit because `AppSettings` hydrates in `init`, where
     /// the stored property's `didSet` never fires — without it the stale string
     /// would survive in the App Group suite and every launch would re-migrate it.
     static func migratingStoredValue(in defaults: UserDefaults, forKey key: String) -> ThemePreset {
-        if defaults.string(forKey: key) != ThemePreset.macAMP.rawValue {
-            defaults.set(ThemePreset.macAMP.rawValue, forKey: key)
-        }
+        if let stored = defaults.string(forKey: key).flatMap(ThemePreset.init) { return stored }
+        defaults.set(ThemePreset.macAMP.rawValue, forKey: key)
         return .macAMP
     }
 }
@@ -119,6 +118,12 @@ public final class AppSettings {
         didSet { defaults.set(defaultEQPresetName, forKey: Keys.defaultEQPresetName) }
     }
 
+    /// The ten gains the listener set by hand after choosing ``defaultEQPresetName``; `nil`
+    /// while a preset is on.
+    public var handSetGains: [Float]? {
+        didSet { defaults.set(handSetGains, forKey: Keys.handSetGains) }
+    }
+
     /// Visualizer mode shown when the visualizer first opens.
     public var defaultVisualizerMode: VisualizerMode {
         didSet { defaults.set(defaultVisualizerMode.rawValue, forKey: Keys.defaultVisualizerMode) }
@@ -139,7 +144,7 @@ public final class AppSettings {
         didSet { defaults.set(autoEnrichOnImport, forKey: Keys.autoEnrichOnImport) }
     }
 
-    /// The accent-color preset applied to the design tokens.
+    /// Which of the two looks the app wears.
     public var themePreset: ThemePreset {
         didSet { defaults.set(themePreset.rawValue, forKey: Keys.themePreset) }
     }
@@ -189,7 +194,7 @@ public final class AppSettings {
         false
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
 
     /// Creates a settings store backed by `defaults` (App Group suite in the app).
     public init(defaults: UserDefaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard) {
@@ -198,6 +203,7 @@ public final class AppSettings {
         replayGainMode = ReplayGainMode(rawValue: defaults.string(forKey: Keys.replayGainMode) ?? "") ?? .off
         gaplessEnabled = defaults.object(forKey: Keys.gaplessEnabled) as? Bool ?? true
         defaultEQPresetName = defaults.string(forKey: Keys.defaultEQPresetName) ?? EQPreset.flat.name
+        handSetGains = defaults.array(forKey: Keys.handSetGains) as? [Float]
         defaultVisualizerMode = VisualizerMode(rawValue: defaults.string(forKey: Keys.defaultVisualizerMode) ?? "")
             ?? .bars
         updateChannel = UpdateChannel(rawValue: defaults.string(forKey: Keys.updateChannel) ?? "") ?? .stable
@@ -207,16 +213,6 @@ public final class AppSettings {
         intelligenceEnabled = defaults.object(forKey: Keys.intelligenceEnabled) as? Bool ?? true
         autoMixesEnabled = defaults.object(forKey: Keys.autoMixesEnabled) as? Bool ?? true
         rediscoveryEnabled = defaults.object(forKey: Keys.rediscoveryEnabled) as? Bool ?? true
-    }
-
-    public var designTokens: DesignTokens {
-        switch themePreset {
-        case .macAMP:
-            DesignTokens(
-                colors: .macAMP,
-                spacing: .standard, typography: .standard, radii: .standard, elevation: .standard, motion: .standard
-            )
-        }
     }
 
     public static var preview: AppSettings {
@@ -229,6 +225,7 @@ public final class AppSettings {
         static let replayGainMode = "com.example.macamp.settings.replayGainMode"
         static let gaplessEnabled = "com.example.macamp.settings.gaplessEnabled"
         static let defaultEQPresetName = "com.example.macamp.settings.defaultEQPresetName"
+        static let handSetGains = "com.example.macamp.settings.handSetGains"
         static let defaultVisualizerMode = "com.example.macamp.settings.defaultVisualizerMode"
         static let updateChannel = "com.example.macamp.settings.updateChannel"
         static let showVisualizer = "com.example.macamp.settings.showVisualizer"

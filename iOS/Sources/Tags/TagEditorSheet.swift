@@ -86,6 +86,9 @@ private extension TagEditorSheet {
     func performSave() async {
         guard let model else { return }
         await model.save()
+        // Another cover may have been written, and the lists show the new names.
+        environment.songCovers.forget(records)
+        environment.noteLibraryChange()
         if model.results.contains(where: \.isFailure) {
             showsResultAlert = true
         } else {
@@ -117,13 +120,18 @@ private extension TagEditorSheet {
 private extension TagEditorSheet {
     func form(_ model: TagEditorViewModel) -> some View {
         Form {
-            if model.isReadOnly { readOnlyBanner }
-            autoFillSection(model)
-            detailsSection(model)
-            numberingSection(model)
-            artworkSection(model)
+            // Only what is inside the form can choose the ground of its rows.
+            Group {
+                if model.isReadOnly { readOnlyBanner }
+                autoFillSection(model)
+                detailsSection(model)
+                numberingSection(model)
+                artworkSection(model)
+            }
+            .hiFiRows()
         }
         .disabled(model.phase == .saving)
+        .sheetOnStage()
     }
 
     @ViewBuilder
@@ -135,7 +143,7 @@ private extension TagEditorSheet {
                         ProgressView()
                         Text(MacAMPStrings.tagsAutoFillBusy)
                             .font(tokens.typography.body.font)
-                            .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+                            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                     }
                 } else {
                     Button { Task { await performAutoFill() } } label: {
@@ -147,7 +155,7 @@ private extension TagEditorSheet {
                 if autoFillNoMatch {
                     Text(MacAMPStrings.tagsAutoFillNoMatch)
                         .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 }
             }
         }
@@ -157,14 +165,14 @@ private extension TagEditorSheet {
         Section {
             HStack(alignment: .top, spacing: tokens.spacing.small) {
                 Image(systemName: "lock.fill")
-                    .foregroundStyle(tokens.colors.warning.resolve(scheme))
+                    .foregroundStyle(tokens.hifi.gold.resolve(scheme))
                 VStack(alignment: .leading, spacing: tokens.spacing.xxSmall) {
                     Text(MacAMPStrings.tagsReadOnlyBadge)
                         .font(tokens.typography.headline.font)
-                        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+                        .foregroundStyle(tokens.hifi.text.resolve(scheme))
                     Text(MacAMPStrings.tagsReadOnlyMessage)
                         .font(tokens.typography.caption.font)
-                        .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 }
             }
         }
@@ -205,7 +213,7 @@ private extension TagEditorSheet {
             Text(label)
         }
         .font(tokens.typography.body.font)
-        .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
+        .foregroundStyle(tokens.hifi.text.resolve(scheme))
         .keyboardType(numeric ? .numbersAndPunctuation : .default)
         .textInputAutocapitalization(numeric ? .never : .words)
         .disableAutocorrection(numeric)
@@ -235,11 +243,11 @@ private extension TagEditorSheet {
             if model.isBatch {
                 Text(MacAMPStrings.tagsArtworkBatchNote)
                     .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             } else {
                 Text(MacAMPStrings.tagsArtworkDropHint)
                     .font(tokens.typography.caption.font)
-                    .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             }
         } header: {
             Text(MacAMPStrings.tagsSectionArtwork)
@@ -262,11 +270,11 @@ private extension TagEditorSheet {
                 .clipShape(RoundedRectangle(cornerRadius: tokens.radii.small))
         } else {
             RoundedRectangle(cornerRadius: tokens.radii.small)
-                .fill(tokens.colors.surfaceRaised.resolve(scheme))
+                .fill(tokens.hifi.panel.resolve(scheme))
                 .frame(width: side, height: side)
                 .overlay {
                     Image(systemName: "photo")
-                        .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+                        .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
                 }
                 .accessibilityLabel(Text(MacAMPStrings.tagsArtworkNone))
         }

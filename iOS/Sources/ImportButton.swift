@@ -88,7 +88,10 @@ private extension ImportButton {
         guard case let .success(urls) = result, !urls.isEmpty else { return }
         activateImporter()
         guard let importer else { return }
-        Task { await importer.importPicked(urls) }
+        Task {
+            await importer.importPicked(urls)
+            environment.noteLibraryChange()
+        }
     }
 
     enum Strings {

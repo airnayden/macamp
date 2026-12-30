@@ -121,6 +121,22 @@ final class AppEnvironment {
     /// available); treat it as read-only everywhere else.
     var intelligence: AIStack?
 
+    // MARK: What the screens show beside it
+
+    /// The playlist, album or list the playing songs were started from.
+    private(set) var currentSource: PlaybackSource?
+    /// Goes up when songs were added or edited, so lists and missing covers are read again.
+    private(set) var libraryRevision = 0
+    /// The small covers of the lists.
+    @ObservationIgnored let songCovers = SongCoverStore()
+    /// The loudness curve behind each song's wave.
+    @ObservationIgnored private(set) lazy var waveforms = AppEnvironment.makeWaveforms()
+    /// Which songs have a heart.
+    @ObservationIgnored private(set) lazy var favourites = FavouriteSongs(
+        repository: TrackRepository(database),
+        profileId: activeProfileId
+    )
+
     private init(_ dependencies: Dependencies) {
         let database = dependencies.database
         self.database = database
@@ -176,6 +192,11 @@ final class AppEnvironment {
         enrichment = enrichmentGraph.service
         enrichmentViewModel = enrichmentGraph.viewModel
         Self.wireReplayGain(self, coordinator: coordinator)
+        coordinator.playbackSourceDidChange = { [weak self] in self?.currentSource = $0 }
+    }
+
+    func noteLibraryChange() {
+        libraryRevision += 1
     }
 }
 
@@ -190,10 +211,11 @@ extension AppEnvironment {
         let libraryAccess = SecurityScopedAccessOwner(roots: roots.map(\.url))
         let metadataReader = SFBMetadataReader()
         let limiter = MusicBrainzRateLimiter()
+        let engine = SFBPlaybackEngine()
         let environment = AppEnvironment(
             Dependencies(
                 database: database,
-                engine: SFBPlaybackEngine(),
+                engine: engine,
                 artworkProvider: ArtworkService(metadataReader: metadataReader),
                 lyricsProvider: LyricsService(
                     metadataReader: metadataReader,
@@ -201,7 +223,8 @@ extension AppEnvironment {
                     lrclib: LRCLIBClient()
                 ),
                 presetStore: GRDBEQPresetStore(database),
-                spectrumSource: SpectrumProvider(),
+                // The one the engine fills, or every light and meter stands still.
+                spectrumSource: engine.spectrumProvider,
                 scanner: LibraryScanner(
                     database: database,
                     metadataReader: metadataReader,

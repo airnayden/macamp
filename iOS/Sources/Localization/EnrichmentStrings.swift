@@ -10,11 +10,6 @@
 import Foundation
 
 extension MacAMPStrings {
-    static let settingsMetadata = LocalizedStringResource(
-        "ios.settings.section.metadata",
-        defaultValue: "Metadata",
-        comment: "Settings section grouping online metadata-enrichment options"
-    )
     static let settingsAutoEnrich = LocalizedStringResource(
         "ios.settings.autoEnrich",
         defaultValue: "Auto-fill Tags on Import",

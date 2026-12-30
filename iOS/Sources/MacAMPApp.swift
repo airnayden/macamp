@@ -24,6 +24,7 @@ struct MacAMPApp: App {
         let settings = AppSettings()
         let environment = AppEnvironment.live()
         environment.connectAI(settings: settings)
+        environment.rememberSound(in: settings)
         _settings = State(initialValue: settings)
         _environment = State(initialValue: environment)
     }
@@ -31,10 +32,11 @@ struct MacAMPApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .followsCoverColours()
                 .environment(environment)
                 .environment(settings)
                 .designTokens(settings.designTokens)
-                .preferredColorScheme(settings.appearance.colorScheme)
+                .preferredColorScheme(settings.colorScheme)
         }
     }
 }

@@ -1,7 +1,7 @@
 // VisualizerSheet — the iOS visualizer sheet, bound to `VisualizerViewModel`.
 //
 // Hosts the Metal visualizer surface (``MetalVisualizerView``) edge-to-edge with
-// an auto-hiding glass mode switcher (bars / oscilloscope / particles / aurora).
+// the switch between its modes (bars / oscilloscope / particles / aurora).
 // iOS ships Metal modes ONLY — projectM is macOS-only. Frames are PULLED on the
 // render cadence; nothing is pushed from the audio thread, and the GPU pauses
 // whenever the sheet is dismissed or the app deactivates.
@@ -15,7 +15,7 @@ struct VisualizerSheet: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.coverGlow) private var glow
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -38,9 +38,9 @@ struct VisualizerSheet: View {
                 .ignoresSafeArea(edges: .bottom)
                 modeSwitcher
             }
-            .navigationTitle(Text(MacAMPStrings.visualizerTitle))
+            .navigationTitle(Text(MacAMPStrings.visualizerModeName(model.mode)))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(tokens.colors.canvas.dark.color, for: .navigationBar)
+            .toolbarBackground(tokens.hifi.stage.dark.color, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
@@ -54,33 +54,23 @@ struct VisualizerSheet: View {
 
 private extension VisualizerSheet {
     var modeSwitcher: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
+        HStack(spacing: 0) {
             ForEach(VisualizerMode.allCases, id: \.self) { mode in
-                modeButton(mode)
+                Button { model.setMode(mode) } label: {
+                    ExtraKeyFace(icon: symbol(for: mode), isLit: model.mode == mode)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(MacAMPStrings.visualizerModeName(mode)))
+                .accessibilityAddTraits(model.mode == mode ? .isSelected : [])
+                .accessibilityIdentifier("visualizer.\(mode)")
             }
         }
-        .padding(tokens.spacing.small)
-        .background(.regularMaterial, in: Capsule())
+        .inSlimTube(ground: 0.8)
+        .frame(maxWidth: 420)
+        .padding(.horizontal, ScreenLayout.edge)
         .padding(.bottom, tokens.spacing.xLarge)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(MacAMPStrings.visualizerModeLabel))
-    }
-
-    func modeButton(_ mode: VisualizerMode) -> some View {
-        let isActive = model.mode == mode
-        return Button {
-            model.setMode(mode)
-        } label: {
-            Image(systemName: symbol(for: mode))
-                .font(tokens.typography.headline.font)
-                .frame(width: 46, height: 36)
-                .foregroundStyle(activeTint(isActive))
-                .background { if isActive { Capsule().fill(tokens.colors.accent.resolve(scheme)) } }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(MacAMPStrings.visualizerModeName(mode)))
-        .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
     }
 
     var doneButton: some View {
@@ -90,21 +80,11 @@ private extension VisualizerSheet {
     }
 
     var stageBackground: some View {
-        tokens.colors.canvas.value(for: .dark).color.ignoresSafeArea()
-    }
-
-    func activeTint(_ isActive: Bool) -> Color {
-        isActive
-            ? tokens.colors.onAccent.resolve(scheme)
-            : tokens.colors.textSecondary.resolve(scheme)
+        tokens.hifi.stage.dark.color.ignoresSafeArea()
     }
 
     var accentSIMD: SIMD4<Float> {
-        tokens.colors.accent.value(for: scheme).simd4
-    }
-
-    var backgroundSIMD: SIMD4<Float> {
-        tokens.colors.canvas.dark.simd4
+        glow.high.simd4
     }
 
     func symbol(for mode: VisualizerMode) -> String {
@@ -114,6 +94,10 @@ private extension VisualizerSheet {
         case .particles: "sparkles"
         case .aurora: "sun.haze.fill"
         }
+    }
+
+    var backgroundSIMD: SIMD4<Float> {
+        tokens.hifi.stage.dark.simd4
     }
 }
 

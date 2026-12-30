@@ -33,7 +33,9 @@ struct PlaylistNameSheet: View {
                 .focused($fieldFocused)
                 .submitLabel(.done)
                 .onSubmit(commit)
+                .hiFiRows()
             }
+            .sheetOnStage()
             .navigationTitle(Text(title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

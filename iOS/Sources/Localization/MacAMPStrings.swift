@@ -24,11 +24,6 @@ enum MacAMPStrings {
         defaultValue: "Playlists",
         comment: "Tab-bar item for the playlists browser"
     )
-    static let tabNowPlaying = LocalizedStringResource(
-        "ios.tab.nowPlaying",
-        defaultValue: "Now Playing",
-        comment: "Tab-bar item for the now-playing screen"
-    )
     static let tabSearch = LocalizedStringResource(
         "ios.tab.search",
         defaultValue: "Search",
@@ -61,11 +56,6 @@ enum MacAMPStrings {
         "ios.library.scope.artists",
         defaultValue: "Artists",
         comment: "Library browser scope showing artists"
-    )
-    static let librarySearchPrompt = LocalizedStringResource(
-        "ios.library.search.prompt",
-        defaultValue: "Search your library",
-        comment: "Placeholder text in the library search field"
     )
     static let badgeMissing = LocalizedStringResource(
         "ios.badge.missing",
@@ -120,11 +110,6 @@ enum MacAMPStrings {
         defaultValue: "Try a different word or check your spelling.",
         comment: "Body shown when a search returns nothing"
     )
-    static let searchResultsHeader = LocalizedStringResource(
-        "ios.search.results.header",
-        defaultValue: "Results",
-        comment: "Header label above the ranked search results list"
-    )
 
     // MARK: Playlists
 
@@ -161,16 +146,6 @@ enum MacAMPStrings {
         defaultValue: "Settings",
         comment: "Navigation title of the settings screen"
     )
-    static let settingsPlayback = LocalizedStringResource(
-        "ios.settings.section.playback",
-        defaultValue: "Playback",
-        comment: "Settings section grouping playback options"
-    )
-    static let settingsEqualizer = LocalizedStringResource(
-        "ios.settings.section.equalizer",
-        defaultValue: "Equalizer",
-        comment: "Settings section grouping equalizer options"
-    )
     static let settingsVisualizer = LocalizedStringResource(
         "ios.settings.section.visualizer",
         defaultValue: "Visualizer",
@@ -181,35 +156,10 @@ enum MacAMPStrings {
         defaultValue: "About",
         comment: "Settings section showing app information"
     )
-    static let settingsReplayGain = LocalizedStringResource(
-        "ios.settings.replayGain",
-        defaultValue: "ReplayGain",
-        comment: "Settings row for the ReplayGain normalization mode"
-    )
     static let settingsPlaybackFooter = LocalizedStringResource(
         "ios.settings.section.playback.footer",
         defaultValue: "Normalize loudness so every track plays at a consistent volume.",
         comment: "Explanatory footer under the Playback settings section"
-    )
-    static let settingsEqualizerFooter = LocalizedStringResource(
-        "ios.settings.section.equalizer.footer",
-        defaultValue: "Apply this preset automatically when playback begins.",
-        comment: "Explanatory footer under the Equalizer settings section"
-    )
-    static let settingsVisualizerFooter = LocalizedStringResource(
-        "ios.settings.section.visualizer.footer",
-        defaultValue: "Choose the visualization shown on the Now Playing screen.",
-        comment: "Explanatory footer under the Visualizer settings section"
-    )
-    static let settingsDefaultPreset = LocalizedStringResource(
-        "ios.settings.defaultPreset",
-        defaultValue: "Default Preset",
-        comment: "Settings row for the default EQ preset"
-    )
-    static let settingsVisualizerMode = LocalizedStringResource(
-        "ios.settings.visualizerMode",
-        defaultValue: "Default Mode",
-        comment: "Settings row for the default visualizer mode"
     )
     static let settingsVersion = LocalizedStringResource(
         "ios.settings.version",

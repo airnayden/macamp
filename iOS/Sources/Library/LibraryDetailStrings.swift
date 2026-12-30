@@ -20,11 +20,6 @@ extension MacAMPStrings {
         defaultValue: "Shuffle",
         comment: "Button that plays an album in shuffled order"
     )
-    static let albumSongsHeader = LocalizedStringResource(
-        "ios.album.songs",
-        defaultValue: "Songs",
-        comment: "Section header above an album's track list"
-    )
     static let albumEmptyTitle = LocalizedStringResource(
         "ios.album.empty.title",
         defaultValue: "No Songs",
@@ -38,26 +33,6 @@ extension MacAMPStrings {
 
     // MARK: Artist detail
 
-    static let artistPlay = LocalizedStringResource(
-        "ios.artist.play",
-        defaultValue: "Play",
-        comment: "Button that plays every track by an artist from the first"
-    )
-    static let artistShuffle = LocalizedStringResource(
-        "ios.artist.shuffle",
-        defaultValue: "Shuffle",
-        comment: "Button that plays every track by an artist in shuffled order"
-    )
-    static let artistAlbumsHeader = LocalizedStringResource(
-        "ios.artist.albums",
-        defaultValue: "Albums",
-        comment: "Section header above an artist's album grid"
-    )
-    static let artistSongsHeader = LocalizedStringResource(
-        "ios.artist.songs",
-        defaultValue: "Songs",
-        comment: "Section header above an artist's track list"
-    )
     static let artistEmptyTitle = LocalizedStringResource(
         "ios.artist.empty.title",
         defaultValue: "Nothing Here",

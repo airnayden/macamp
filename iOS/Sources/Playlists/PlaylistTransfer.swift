@@ -27,8 +27,8 @@ enum PlaylistTransferTypes {
     }()
 }
 
-/// A playlist chosen for export (the row long-press target).
-struct PlaylistExportRequest: Identifiable {
+/// A playlist chosen for export.
+struct PlaylistExportRequest {
     let id: Int64
     let name: String
 }
@@ -49,20 +49,25 @@ struct PlaylistExportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker(selection: $format) {
-                    ForEach(PlaylistFormat.allCases, id: \.self) { option in
-                        Text(verbatim: option.displayName).tag(option)
+                Section {
+                    Picker(selection: $format) {
+                        ForEach(PlaylistFormat.allCases, id: \.self) { option in
+                            Text(verbatim: option.displayName).tag(option)
+                        }
+                    } label: {
+                        Text(MacAMPStrings.playlistExportFormat)
                     }
-                } label: {
-                    Text(MacAMPStrings.playlistExportFormat)
+                    Toggle(isOn: $relativePaths) {
+                        Text(MacAMPStrings.playlistExportRelative)
+                    }
                 }
-                Toggle(isOn: $relativePaths) {
-                    Text(MacAMPStrings.playlistExportRelative)
-                }
+                .hiFiRows()
                 Section {
                     shareRow
                 }
+                .hiFiRows()
             }
+            .sheetOnStage()
             .navigationTitle(Text(MacAMPStrings.playlistExportTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -123,7 +128,9 @@ struct PlaylistUnresolvedSheet: View {
                 } header: {
                     Text(MacAMPStrings.playlistUnresolvedMessage)
                 }
+                .hiFiRows()
             }
+            .sheetOnStage()
             .navigationTitle(Text(MacAMPStrings.playlistUnresolvedTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -137,30 +144,18 @@ struct PlaylistUnresolvedSheet: View {
 
 // MARK: - Import actions modifier
 
-/// Adds the Import toolbar button, the file picker, and the import-result sheets
-/// to a host view, all with self-contained state (a single `.modifier` at the
-/// call site keeps the host's own code untouched).
+/// The file picker and the sheets that say how an import went.
 struct PlaylistImportActions: ViewModifier {
+    @Binding var isImporting: Bool
+
     @Environment(AppEnvironment.self) private var environment
-    @State private var showImporter = false
     @State private var showUnresolved = false
     @State private var importFailed = false
 
     func body(content: Content) -> some View {
         content
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showImporter = true } label: {
-                        Label {
-                            Text(MacAMPStrings.playlistImport)
-                        } icon: {
-                            Image(systemName: "square.and.arrow.down")
-                        }
-                    }
-                }
-            }
             .fileImporter(
-                isPresented: $showImporter,
+                isPresented: $isImporting,
                 allowedContentTypes: PlaylistTransferTypes.importTypes,
                 allowsMultipleSelection: false,
                 onCompletion: handleImport
@@ -187,7 +182,7 @@ struct PlaylistImportActions: ViewModifier {
                     from: url,
                     profileId: environment.profileService.activeProfile.id ?? ProfileRecord.guestID
                 )
-                try? await environment.playlists.loadInitialPlaylists()
+                environment.playlists.noteChange()
                 showUnresolved = !environment.playlistImportExport.unresolved.isEmpty
             } catch {
                 importFailed = true

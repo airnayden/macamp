@@ -17,15 +17,6 @@ extension MacAMPStrings {
         comment: "Context-menu item that opens the tag editor for one track"
     )
 
-    /// Row context-menu item that opens the editor for the multi-selection.
-    static func tagsMenuMulti(_ count: Int) -> LocalizedStringResource {
-        LocalizedStringResource(
-            "ios.tags.menu.multi",
-            defaultValue: "Edit Tags for \(count) Items…",
-            comment: "Context-menu item that opens the batch tag editor for N selected tracks"
-        )
-    }
-
     /// Row context-menu item that opens the editor and runs online auto-fill.
     static let tagsMenuAutoFill = LocalizedStringResource(
         "ios.tags.menu.autoFill",

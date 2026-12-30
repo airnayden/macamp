@@ -19,21 +19,6 @@ extension MacAMPStrings {
         defaultValue: "Not Playing",
         comment: "Shown on the now-playing screen when no track is loaded"
     )
-    static let nowPlayingEmptyTitle = LocalizedStringResource(
-        "ios.player.empty.title",
-        defaultValue: "Nothing Playing",
-        comment: "Title of the now-playing empty state"
-    )
-    static let nowPlayingEmptyMessage = LocalizedStringResource(
-        "ios.player.empty.message",
-        defaultValue: "Pick a song from your library to start listening.",
-        comment: "Body of the now-playing empty state"
-    )
-    static let playerEqualizer = LocalizedStringResource(
-        "ios.player.equalizer",
-        defaultValue: "Equalizer",
-        comment: "Accessibility label for the button that opens the equalizer sheet"
-    )
     static let playerLyrics = LocalizedStringResource(
         "ios.player.lyrics",
         defaultValue: "Lyrics",
@@ -84,11 +69,6 @@ extension MacAMPStrings {
 
     // MARK: Equalizer
 
-    static let eqTitle = LocalizedStringResource(
-        "ios.eq.title",
-        defaultValue: "Equalizer",
-        comment: "Title of the equalizer sheet"
-    )
     static let eqPreset = LocalizedStringResource(
         "ios.eq.preset",
         defaultValue: "Preset",
@@ -117,11 +97,6 @@ extension MacAMPStrings {
 
     // MARK: Lyrics
 
-    static let lyricsTitle = LocalizedStringResource(
-        "ios.lyrics.title",
-        defaultValue: "Lyrics",
-        comment: "Title of the lyrics sheet"
-    )
     static let lyricsEmptyTitle = LocalizedStringResource(
         "ios.lyrics.empty.title",
         defaultValue: "No Lyrics",
@@ -135,11 +110,6 @@ extension MacAMPStrings {
 
     // MARK: Visualizer
 
-    static let visualizerTitle = LocalizedStringResource(
-        "ios.visualizer.title",
-        defaultValue: "Visualizer",
-        comment: "Title of the audio visualizer surface"
-    )
     static let visualizerModeLabel = LocalizedStringResource(
         "ios.visualizer.mode.label",
         defaultValue: "Visual Mode",

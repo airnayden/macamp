@@ -1,7 +1,7 @@
 // AddToPlaylistSheet — picks an existing (plain) playlist to append a track to,
 // or creates a new one on the spot.
 //
-// Presented from a ``PlayableTrackList`` row's context menu. Lists the shared
+// Presented from the menu of a song and from the player. Lists the shared
 // ``PlaylistViewModel``'s playlists (keyset-paginated — only the loaded window
 // lives in memory). Tapping a playlist appends the track through the view model's
 // off-actor `addTrack`; the "New Playlist…" row seeds a ``PlaylistNameSheet`` that
@@ -27,13 +27,16 @@ struct AddToPlaylistSheet: View {
             List {
                 Button { isCreating = true } label: { newPlaylistRow }
                     .buttonStyle(.plain)
+                    .bareRow()
                 ForEach(targets, id: \.playlist.id) { item in
                     Button { add(to: item.playlist) } label: { row(item) }
                         .buttonStyle(.plain)
+                        .bareRow()
                         .onAppear { paginate(item) }
                 }
             }
-            .listStyle(.plain)
+            .bareList()
+            .onStage()
             .navigationTitle(Text(MacAMPStrings.playlistAddToTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,35 +67,55 @@ private extension AddToPlaylistSheet {
     }
 
     var newPlaylistRow: some View {
-        HStack(spacing: tokens.spacing.medium) {
-            Image(systemName: "plus.circle.fill")
-                .font(tokens.typography.titleMedium.font)
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-                .frame(width: 36)
-            Text(MacAMPStrings.playlistAddToNew)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
+        HStack(spacing: 14) {
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .semibold))
+                .frame(width: 72, height: 45)
+            Text(MacAMPStrings.playlistAddToNew).words(16, .semibold)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, tokens.spacing.xSmall)
+        .foregroundStyle(tokens.hifi.gold.resolve(scheme))
+        .modifier(RowRoom())
     }
 
     func row(_ item: PlaylistWithTrackCount) -> some View {
-        HStack(spacing: tokens.spacing.medium) {
-            Image(systemName: "music.note.list")
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textSecondary.resolve(scheme))
-                .frame(width: 36)
-            Text(verbatim: item.playlist.name)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-                .lineLimit(1)
-            Spacer(minLength: tokens.spacing.small)
-            Text(verbatim: "\(item.trackCount)")
-                .font(tokens.typography.timecode.font)
-                .foregroundStyle(tokens.colors.textTertiary.resolve(scheme))
+        HStack(spacing: 14) {
+            CassetteView(
+                face: CassetteFace(
+                    title: item.playlist.name,
+                    detail: "",
+                    label: .label(forPlaylist: item.playlist.id),
+                    hasTwoSides: item.playlist.tapeMinutes != nil
+                ),
+                side: .front,
+                played: 0,
+                tapeID: DeckModel.tapeID(ofPlaylist: item.playlist.id ?? 0),
+                isTurning: false
+            )
+            .frame(width: 72, height: 45)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: item.playlist.name)
+                    .words(16, .semibold)
+                    .foregroundStyle(tokens.hifi.text.resolve(scheme))
+                Text(verbatim: SongCountStrings.songs(item.trackCount))
+                    .words(14)
+                    .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, tokens.spacing.xSmall)
+        .modifier(RowRoom())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct RowRoom: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, ScreenLayout.edge)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
     }
 }
 

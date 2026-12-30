@@ -21,13 +21,8 @@
 // Re-reading the file per track change would re-parse every tag AND pull every
 // embedded picture into memory (`SFBMetadataReader` carries artwork bytes verbatim).
 //
-// ── KNOWN GAP, PRE-EXISTING AND NOT INTRODUCED HERE ───────────────────────────
-//
-// This shell has no startup-defaults push at all — `AppSettings.defaultEQPresetName`
-// is not applied at launch either — so the persisted `replayGainMode` only reaches
-// the service once a picker writes `EQViewModel.replayGainMode`. The mode is read at
-// every apply below, so the moment that push exists this wiring honours it with no
-// further change.
+// The mode itself is put back at launch by `rememberSound(in:)`; it is read at every apply
+// below.
 import AudioEngine
 import Foundation
 import GRDB

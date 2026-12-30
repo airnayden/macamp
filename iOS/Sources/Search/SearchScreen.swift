@@ -1,127 +1,92 @@
-// SearchScreen — the dedicated full-text search tab, bound to `SearchViewModel`.
-//
-// A `.searchable` field drives the debounced FTS5 search (the same shared
-// `SearchViewModel` the library's inline field uses). Ranked results render in a
-// `PlayableTrackList` (windowed — `loadMore()` grows the result LIMIT as the user
-// scrolls), under a token-styled results header that floats on the `canvas`. Idle,
-// loading and no-result states are centered token-styled `StateView`s. The whole
-// surface sits on the token `canvas` for the streaming-player look (matching the
-// Library browser); the result list's own background is hidden so it shows through.
+// SearchScreen — finds songs by title, album or artist while the listener types.
 import DesignSystem
+import Services
 import SwiftUI
 
-/// The search screen.
 struct SearchScreen: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
+    /// Goes up when the tab is tapped while it is open: empties the field and opens the keyboard.
+    var popSignal = 0
 
-    @State private var searchText = ""
+    @Environment(AppEnvironment.self) private var environment
+    @State private var text = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            ScreenTitle(MacAMPStrings.searchTitle) { EmptyView() }
+            SearchField(text: $text, isFocused: $isTyping)
+                .padding(.horizontal, ScreenLayout.edge)
+                .padding(.bottom, 8)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(tokens.colors.canvas.resolve(scheme))
-                .navigationTitle(Text(MacAMPStrings.searchTitle))
-                .searchable(text: $searchText, prompt: Text(MacAMPStrings.searchPrompt))
-                .onChange(of: searchText) { _, value in environment.search.search(value) }
+        }
+        .onStage()
+        .onChange(of: text) { _, words in environment.search.search(words) }
+        .onChange(of: popSignal) {
+            text = ""
+            isTyping = true
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        if trimmedQuery.isEmpty {
-            idleState
-        } else if environment.search.results.isEmpty {
-            noResults
+        let results = environment.search.results
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            NothingHere(
+                icon: "magnifyingglass",
+                title: MacAMPStrings.searchIdleTitle,
+                message: MacAMPStrings.searchIdleMessage
+            )
+        } else if !results.isEmpty {
+            SongList(tracks: results, source: .search, onReachEnd: environment.search.loadMore)
+                .scrollDismissesKeyboard(.immediately)
+        } else if environment.search.isSearching {
+            Waiting()
         } else {
-            results
-        }
-    }
-
-    private var trimmedQuery: String {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-}
-
-// MARK: - Results
-
-private extension SearchScreen {
-    var results: some View {
-        VStack(spacing: 0) {
-            resultsHeader
-            PlayableTrackList(tracks: environment.search.results) {
-                environment.search.loadMore()
-            }
-            .scrollContentBackground(.hidden)
-        }
-    }
-
-    /// A token-styled section header floating on the canvas: a "Results" label, a
-    /// count badge for the loaded window, and a trailing spinner while a debounced
-    /// search is still in flight.
-    var resultsHeader: some View {
-        HStack(spacing: tokens.spacing.xSmall) {
-            Text(MacAMPStrings.searchResultsHeader)
-                .font(tokens.typography.headline.font)
-                .foregroundStyle(tokens.colors.textPrimary.resolve(scheme))
-
-            Text(verbatim: "\(environment.search.results.count)")
-                .font(tokens.typography.caption.font)
-                .monospacedDigit()
-                .foregroundStyle(tokens.colors.accent.resolve(scheme))
-                .padding(.horizontal, tokens.spacing.xSmall)
-                .padding(.vertical, tokens.spacing.xxSmall / 2)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(tokens.colors.accentMuted.resolve(scheme))
-                )
-
-            Spacer(minLength: 0)
-
-            if environment.search.isSearching {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(tokens.colors.accent.resolve(scheme))
-            }
-        }
-        .padding(.horizontal, tokens.spacing.large)
-        .padding(.top, tokens.spacing.small)
-        .padding(.bottom, tokens.spacing.xSmall)
-    }
-}
-
-// MARK: - Empty / loading states
-
-private extension SearchScreen {
-    var idleState: some View {
-        StateView(
-            systemImage: "magnifyingglass",
-            title: MacAMPStrings.searchIdleTitle,
-            message: MacAMPStrings.searchIdleMessage
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    @ViewBuilder
-    var noResults: some View {
-        if environment.search.isSearching {
-            StateView.loading()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            StateView(
-                systemImage: "questionmark.circle",
+            NothingHere(
+                icon: "questionmark",
                 title: MacAMPStrings.searchEmptyTitle,
                 message: MacAMPStrings.searchEmptyMessage
             )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
 
-#Preview {
-    SearchScreen()
-        .environment(AppEnvironment.preview())
-        .designTokens(.standard)
+private struct SearchField: View {
+    @Binding var text: String
+    var isFocused: FocusState<Bool>.Binding
+
+    @Environment(\.designTokens) private var tokens
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(tokens.hifi.textSoft.dark.color)
+                .accessibilityHidden(true)
+            TextField(text: $text, prompt: prompt) { Text(MacAMPStrings.searchPrompt) }
+                .focused(isFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("search.field")
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(tokens.hifi.textSoft.dark.color)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, -11)
+                .accessibilityLabel(Text(MacAMPStrings.searchClear))
+            }
+        }
+        .hiFiField(isFocused: isFocused.wrappedValue, height: 46)
+        .font(.system(size: 17))
+    }
+
+    private var prompt: Text {
+        Text(MacAMPStrings.searchPrompt)
+            .foregroundStyle(tokens.hifi.textSoft.dark.color.opacity(0.8))
+    }
 }

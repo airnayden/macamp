@@ -27,20 +27,6 @@ extension MacAMPStrings {
         comment: "VoiceOver hint for the toolbar button that adds music to the library"
     )
 
-    /// Hint on the segmented library-scope selector.
-    static let a11yHintLibraryScope = LocalizedStringResource(
-        "ios.a11y.hint.libraryScope",
-        defaultValue: "Switches the library between songs, albums and artists.",
-        comment: "VoiceOver hint for the segmented control that changes the library browse scope"
-    )
-
-    /// Hint on a genre-filter chip.
-    static let a11yHintGenreFilter = LocalizedStringResource(
-        "ios.a11y.hint.genreFilter",
-        defaultValue: "Filters the songs list to this genre.",
-        comment: "VoiceOver hint for a genre-filter chip under the Songs scope"
-    )
-
     // MARK: Playlists hints
 
     /// Hint on the New-playlist toolbar button.
