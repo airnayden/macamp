@@ -61,13 +61,9 @@ enum LibraryBrowserRows {
         plays: [Int64: SongFacts] = [:]
     ) -> [TrackRecord] {
         tracks.sorted { left, right in
-            let result: ComparisonResult = switch order.key {
-            case .title: .orderedSame
-            case .artist: compare(left.artistName ?? "", right.artistName ?? "")
-            case .album: compare(left.albumTitle ?? "", right.albumTitle ?? "")
-            case .plays: compare(played(left, plays), played(right, plays))
-            case .duration: compare(left.duration ?? 0, right.duration ?? 0)
-            }
+            let hasLeft = hasValue(left, order.key, plays)
+            if hasLeft != hasValue(right, order.key, plays) { return hasLeft }
+            let result = compare(left, right, by: order.key, plays)
             if result != .orderedSame {
                 return (result == .orderedAscending) == (order.direction == .ascending)
             }
@@ -78,8 +74,41 @@ enum LibraryBrowserRows {
         }
     }
 
+    private static func compare(
+        _ left: TrackRecord,
+        _ right: TrackRecord,
+        by key: SongOrder.Key,
+        _ facts: [Int64: SongFacts]
+    ) -> ComparisonResult {
+        switch key {
+        case .title: .orderedSame
+        case .artist: compare(left.artistName ?? "", right.artistName ?? "")
+        case .album: compare(left.albumTitle ?? "", right.albumTitle ?? "")
+        case .genre: compare(left.genre ?? "", right.genre ?? "")
+        case .year: compare(left.year ?? 0, right.year ?? 0)
+        case .bpm: compare(tempo(left, facts) ?? 0, tempo(right, facts) ?? 0)
+        case .plays: compare(played(left, facts), played(right, facts))
+        case .duration: compare(left.duration ?? 0, right.duration ?? 0)
+        }
+    }
+
     private static func played(_ track: TrackRecord, _ plays: [Int64: SongFacts]) -> Int {
         track.id.flatMap { plays[$0]?.plays } ?? 0
+    }
+
+    private static func tempo(_ track: TrackRecord, _ facts: [Int64: SongFacts]) -> Double? {
+        track.id.flatMap { facts[$0]?.bpm }
+    }
+
+    /// Songs without a genre, a year or a tempo go to the end whichever way the rest runs,
+    /// as in ``SongOrder``'s query.
+    private static func hasValue(_ track: TrackRecord, _ key: SongOrder.Key, _ facts: [Int64: SongFacts]) -> Bool {
+        switch key {
+        case .genre: !(track.genre ?? "").isEmpty
+        case .year: (track.year ?? 0) != 0
+        case .bpm: (tempo(track, facts) ?? 0) != 0
+        case .title, .artist, .album, .plays, .duration: true
+        }
     }
 
     /// As the Finder sorts names, except that names differing only in capitals are equal:
@@ -129,15 +158,22 @@ extension LibraryBrowserView {
     }
 
     /// Reads plays and lyrics marks for the songs that do not have theirs yet. A search
-    /// sorted by plays has to be put in order again once the plays are known.
+    /// sorted by plays or tempo has to be put in order again once they are known.
     func loadFacts(for tracks: [TrackRecord]) {
         let known = marks.facts.facts
         let missing = tracks.compactMap(\.id).filter { known[$0] == nil }
         guard !missing.isEmpty else { return }
         Task {
             await marks.facts.load(missing)
-            guard localSearch.showsResults, order.key == .plays, marks.facts.facts.count > known.count else { return }
+            guard localSearch.showsResults, order.key.needsFacts, marks.facts.facts.count > known.count else { return }
             rebuildDerivedRows()
         }
+    }
+}
+
+extension SongOrder.Key {
+    /// Sorts by something that is read after the songs themselves.
+    var needsFacts: Bool {
+        self == .plays || self == .bpm
     }
 }

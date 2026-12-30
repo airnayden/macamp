@@ -19,6 +19,11 @@ struct SongTable<Extra: View>: View {
     var onPick: ((Set<Int64>) -> Void)?
     /// The last loaded song came into view.
     var onReachEnd: (() -> Void)?
+    /// Whether the headings may sort. Only for a list that is all here: sorting a part of one
+    /// would put the wrong song on top.
+    var isSortable = false
+    /// The songs in the order on screen, each time it changes.
+    var onArrange: (([TrackRecord]) -> Void)?
     /// Plays the karaoke versions.
     var engagesKaraoke = false
     /// The songs whose lyrics follow the music.
@@ -35,13 +40,19 @@ struct SongTable<Extra: View>: View {
     @State private var isChecking = false
     @State private var marks = SongMarks()
     @State private var sheets = SongSheets()
+    /// `nil` for the order the songs came in.
+    @State private var order: SongOrder?
+    @State private var arranged: [TrackRecord]?
 
     var body: some View {
         SongListPane(
             selection: $selection,
             showsSelectionBar: showsChecks,
-            order: nil,
+            order: order,
             albumsAreRare: albumsAreRare(among: songs),
+            onSort: isSortable ? { order = $0 } : nil,
+            hasOwnOrder: isSortable,
+            songs: records,
             onOpen: play,
             menu: { ids in
                 if !ids.isEmpty {
@@ -58,6 +69,9 @@ struct SongTable<Extra: View>: View {
             let known = marks.facts.facts
             await marks.facts.load(songs.compactMap(\.id).filter { known[$0] == nil })
         }
+        .onChange(of: songs, initial: true) { arrange() }
+        .onChange(of: order) { arrange() }
+        .onChange(of: marks.facts.facts) { if order?.key.needsFacts == true { arrange() } }
         .onChange(of: songs.map(\.id)) { _, ids in selection.formIntersection(ids.compactMap(\.self)) }
         .onChange(of: selection) { _, ids in
             if ids.isEmpty { isChecking = false }
@@ -67,17 +81,27 @@ struct SongTable<Extra: View>: View {
             marks.apply(change.trackIds, isFavourite: change.isFavourite)
         }
         .onChange(of: playIntent.idlePlayToken) { _, _ in
-            if let id = selection.isEmpty ? songs.first?.id : records(selection).first?.id { play([id]) }
+            if let id = selection.isEmpty ? shown.first?.id : records(selection).first?.id { play([id]) }
         }
+    }
+
+    private var shown: [TrackRecord] {
+        arranged ?? songs
+    }
+
+    private func arrange() {
+        let sorted = order.map { LibraryBrowserRows.sorted(songs, by: $0, plays: marks.facts.facts) }
+        if sorted != arranged { arranged = sorted }
+        onArrange?(sorted ?? songs)
     }
 
     @ViewBuilder
     private func rows(_ columns: SongColumns) -> some View {
-        let list = ForEach(songs, id: \.id) { song in
+        let list = ForEach(shown, id: \.id) { song in
             row(song, columns: columns)
                 .tag(song.id ?? 0)
                 .itemProvider { SongDrag.provider(for: song) }
-                .onAppear { if song.id == songs.last?.id { onReachEnd?() } }
+                .onAppear { if song.id == shown.last?.id { onReachEnd?() } }
         }
         if let onMove {
             list.onMove(perform: onMove)
@@ -98,6 +122,7 @@ struct SongTable<Extra: View>: View {
                 isChecking: showsChecks,
                 isFavourite: marks.isFavourite(song),
                 plays: marks.facts.facts[id]?.plays,
+                bpm: marks.facts.facts[id]?.bpm,
                 hasLyrics: marks.facts.facts[id]?.hasLyrics ?? false,
                 isSynced: synced.contains(id),
                 karaoke: environment.karaokeRowState(filePath: song.filePath, enabled: settings.karaokeEnabled)
@@ -119,7 +144,7 @@ struct SongTable<Extra: View>: View {
                     enabled: settings.karaokeEnabled
                 )
             ),
-            fade: song.id == songs.last?.id ? .below : .never
+            fade: song.id == shown.last?.id ? .below : .never
         )
         .accessibilityIdentifier("\(identifier).\(id)")
     }
@@ -130,13 +155,13 @@ struct SongTable<Extra: View>: View {
 
     /// In the order on screen, which a `Set` does not have.
     private func records(_ ids: Set<Int64>) -> [TrackRecord] {
-        songs.filter { $0.id.map(ids.contains) ?? false }
+        shown.filter { $0.id.map(ids.contains) ?? false }
     }
 
     /// The whole list, from the first of the picked songs on.
     private func play(_ ids: Set<Int64>) {
         TrackRowActions(environment: environment).play(
-            songs.map { TrackRef(record: $0) },
+            shown.map { TrackRef(record: $0) },
             startingAt: records(ids).first?.id,
             source: source,
             engagingKaraoke: engagesKaraoke
@@ -165,6 +190,8 @@ extension SongTable where Extra == EmptyView {
         identifier: String = "song.row",
         onPick: ((Set<Int64>) -> Void)? = nil,
         onReachEnd: (() -> Void)? = nil,
+        isSortable: Bool = false,
+        onArrange: (([TrackRecord]) -> Void)? = nil,
         onChange: @escaping @MainActor () async -> Void
     ) {
         self.init(
@@ -173,6 +200,8 @@ extension SongTable where Extra == EmptyView {
             identifier: identifier,
             onPick: onPick,
             onReachEnd: onReachEnd,
+            isSortable: isSortable,
+            onArrange: onArrange,
             onChange: onChange,
             extra: { _ in EmptyView() }
         )

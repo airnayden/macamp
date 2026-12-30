@@ -89,6 +89,9 @@ struct PlayerBarIdentity: View {
                 SignalPathButton(trackRecord: trackRecord)
                     .padding(.top, 1)
             }
+            .contextMenu {
+                CopySongButton(text: SongCopy.line(title: track.shownTitle, artist: track.artist))
+            }
         } else {
             VStack(alignment: .leading, spacing: 3) {
                 title(Text(MacAMPStrings.notPlaying))

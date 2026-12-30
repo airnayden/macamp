@@ -62,7 +62,7 @@ extension TrackRepository: SongListReading {
         }
     }
 
-    /// Plays and lyrics for the given songs. An id the library no longer holds is absent.
+    /// Plays, lyrics and tempo for the given songs. An id the library no longer holds is absent.
     public func songFacts(profileId: Int64, trackIds: [Int64]) async throws -> [Int64: SongFacts] {
         let ids = Array(Set(trackIds))
         guard !ids.isEmpty else { return [:] }
@@ -78,13 +78,14 @@ extension TrackRepository: SongListReading {
                   EXISTS (
                     SELECT 1 FROM lyricsCache lc
                     WHERE lc.cacheKey = track.filePath AND lc.source <> ?
-                  ) AS hasLyrics
+                  ) AS hasLyrics,
+                  (SELECT feature.bpm FROM trackAudioFeature feature WHERE feature.trackId = track.id) AS bpm
                 FROM track
                 \(ProfileScopedTrack.profileStateLeftJoinSQL)
                 WHERE track.id IN (\(marks))
                 """, arguments: StatementArguments(bindings))
                 for row in rows {
-                    facts[row["id"]] = SongFacts(plays: row["plays"], hasLyrics: row["hasLyrics"])
+                    facts[row["id"]] = SongFacts(plays: row["plays"], hasLyrics: row["hasLyrics"], bpm: row["bpm"])
                 }
             }
             return facts

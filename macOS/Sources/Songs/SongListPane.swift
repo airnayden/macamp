@@ -14,23 +14,28 @@ struct SongListPane<Rows: View, MenuItems: View, Bar: View>: View {
     @Binding var selection: Set<Int64>
     /// Whether every row shows its checkbox.
     let showsSelectionBar: Bool
-    let order: SongOrder?
+    var order: SongOrder?
     /// See ``albumsAreRare(among:)``.
     var albumsAreRare = false
-    var onSort: (SongOrder.Key) -> Void = { _ in }
+    /// See ``SongListHeadings``.
+    var onSort: ((SongOrder?) -> Void)?
+    var hasOwnOrder = false
+    /// The songs behind the given rows, in the order on screen.
+    let songs: (Set<Int64>) -> [TrackRecord]
     let onOpen: (Set<Int64>) -> Void
     @ViewBuilder let menu: (Set<Int64>) -> MenuItems
     @ViewBuilder let bar: () -> Bar
     @ViewBuilder let rows: (SongColumns) -> Rows
 
+    @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrollBar = ScrollBar.width
 
     var body: some View {
         GeometryReader { proxy in
-            let columns = SongColumns(width: proxy.size.width - scrollBar)
+            let columns = SongColumns(width: proxy.size.width - scrollBar, choice: settings.songColumns)
             VStack(spacing: 0) {
-                SongListHeadings(columns: columns, order: order, onSort: onSort)
+                SongListHeadings(columns: columns, order: order, onSort: onSort, hasOwnOrder: hasOwnOrder)
                 List(selection: $selection) {
                     rows(columns)
                         .listRowInsets(EdgeInsets())
@@ -44,6 +49,7 @@ struct SongListPane<Rows: View, MenuItems: View, Bar: View>: View {
                 .background { BareListStyle() }
                 .accessibilityIdentifier("songs.list")
                 .contextMenu(forSelectionType: Int64.self, menu: menu, primaryAction: onOpen)
+                .copiesSongs { songs(selection) }
                 if showsSelectionBar {
                     bar().transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }

@@ -3,7 +3,7 @@ import GRDB
 /// The orders the song list can be browsed in.
 public struct SongOrder: Sendable, Hashable {
     public enum Key: String, Sendable, CaseIterable {
-        case title, artist, album, plays, duration
+        case title, artist, album, genre, year, bpm, plays, duration
     }
 
     public var key: Key
@@ -16,11 +16,16 @@ public struct SongOrder: Sendable, Hashable {
 
     public static let title = SongOrder(.title)
 
+    /// The direction a heading starts with. Nobody clicks "Plays" to find the songs they
+    /// never play, or "Year" to see the oldest first.
+    public static func natural(_ key: Key) -> SongOrder {
+        SongOrder(key, key == .plays || key == .year ? .descending : .ascending)
+    }
+
     /// The order a click on `clicked`'s heading leads to: the other way round when it
-    /// already sorts the list, and otherwise that heading's natural direction. Nobody
-    /// clicks "Plays" to find the songs they never play.
+    /// already sorts the list, and otherwise that heading's natural direction.
     public func clicking(_ clicked: Key) -> SongOrder {
-        guard clicked == key else { return SongOrder(clicked, clicked == .plays ? .descending : .ascending) }
+        guard clicked == key else { return .natural(clicked) }
         return SongOrder(key, direction == .ascending ? .descending : .ascending)
     }
 }
@@ -61,10 +66,13 @@ public struct SongFacts: Sendable, Equatable {
     /// Plays by one profile.
     public let plays: Int
     public let hasLyrics: Bool
+    /// The measured tempo; `nil` for a song that was not measured or has no clear beat.
+    public let bpm: Double?
 
-    public init(plays: Int = 0, hasLyrics: Bool = false) {
+    public init(plays: Int = 0, hasLyrics: Bool = false, bpm: Double? = nil) {
         self.plays = plays
         self.hasLyrics = hasLyrics
+        self.bpm = bpm
     }
 }
 
@@ -83,6 +91,14 @@ extension SongOrder {
     private static let ordinalSQL =
         "COALESCE(track.discNumber, 0) * 100000 + COALESCE(track.trackNumber, 0)"
 
+    private static let bpmSQL =
+        "COALESCE((SELECT feature.bpm FROM trackAudioFeature feature WHERE feature.trackId = track.id), 0)"
+
+    /// Puts the songs that have nothing to sort by at the end, whichever way the rest runs.
+    private static func missingLast(_ isMissing: String) -> Column {
+        Column(sql: "(\(isMissing))", direction: .ascending)
+    }
+
     private static func text(_ column: String) -> String {
         "COALESCE(track.\(column), '') COLLATE \(DatabaseCollation.localizedCaseInsensitiveCompare.name)"
     }
@@ -100,6 +116,21 @@ extension SongOrder {
             return [Column(sql: Self.text("artistName"), direction: direction), album, ordinal]
         case .album:
             return [Column(sql: Self.text("albumTitle"), direction: direction), ordinal]
+        case .genre:
+            return [
+                Self.missingLast("COALESCE(track.genre, '') = ''"),
+                Column(sql: Self.text("genre"), direction: direction), title,
+            ]
+        case .year:
+            return [
+                Self.missingLast("COALESCE(track.year, 0) = 0"),
+                Column(sql: "COALESCE(track.year, 0)", direction: direction), title,
+            ]
+        case .bpm:
+            return [
+                Self.missingLast("\(Self.bpmSQL) = 0"),
+                Column(sql: Self.bpmSQL, direction: direction), title,
+            ]
         case .plays:
             return [Column(sql: "COALESCE(pts.playCount, 0)", direction: direction), title]
         case .duration:

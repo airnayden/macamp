@@ -140,7 +140,7 @@ private struct SongAboutHead: View {
             ArtworkView(image: cover, cornerRadius: 6, shadow: tokens.elevation.low)
                 .frame(width: 84, height: 84)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: song.title ?? song.url.deletingPathExtension().lastPathComponent)
+                Text(verbatim: song.shownTitle)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(tokens.hifi.text.resolve(scheme))
                     .lineLimit(3)
@@ -156,6 +156,10 @@ private struct SongAboutHead: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            CopySongButton(text: SongCopy.line(title: song.shownTitle, artist: song.artist))
         }
         .task(id: environment.player.artwork?.contentHash) {
             cover = await AlbumArtImage.decodeOffMain(environment.player.artwork?.data, maxPixel: 168)

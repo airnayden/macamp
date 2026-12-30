@@ -2,15 +2,13 @@
 //
 // Every value the Preferences window edits lives here, persisted to `UserDefaults`
 // (NOT the library database — transient UI/preference state must never touch the
-// GRDB store). The type is `@Observable` so SwiftUI panes bind to it with
-// `@Bindable`, and one shared instance is injected through the environment, so the
-// Preferences window and the state-restoration controller read the same values.
+// GRDB store). One shared instance is injected through the environment.
 //
 // Each stored property writes through to `UserDefaults` in its `didSet`; the
 // initializer hydrates from `UserDefaults` (assignments in `init` do not fire
 // `didSet`, so hydration never redundantly writes back). `UserDefaults` is not
 // `Sendable`, but this type is `@MainActor`, so holding the resolved suite is safe.
-// A volatile suite can be injected for previews/tests.
+// Its smaller types live in `AppSettingsTypes.swift`.
 import AIConnectorBridge
 import AIConnectorMCP
 import DesignSystem
@@ -21,8 +19,6 @@ import Separation
 import Services
 import SwiftUI
 import Visualizer
-
-// Its smaller types live in `AppSettingsTypes.swift`.
 
 /// The observable, `UserDefaults`-backed preference store for the macOS shell.
 @MainActor
@@ -41,6 +37,11 @@ public final class AppSettings {
     /// Whether gapless continuation between queued tracks is enabled.
     public var gaplessEnabled: Bool {
         didSet { defaults.set(gaplessEnabled, forKey: Keys.gaplessEnabled) }
+    }
+
+    /// The columns of the song lists.
+    var songColumns: Set<SongColumn> {
+        didSet { persistSongColumns() }
     }
 
     /// Name of the EQ preset applied at launch.
@@ -92,8 +93,7 @@ public final class AppSettings {
     /// Whether karaoke (vocal-removal) mode is enabled. Off by default. When on,
     /// the pre-warm service separates upcoming tracks' instrumentals in the
     /// background so the player's mic button can swap to the vocals-removed mix.
-    /// The stem-separation model ships only in Direct/Sparkle builds, so on App
-    /// Store builds the feature resolves unavailable even while this is on.
+    /// The model ships only in Direct builds; App Store builds stay without it.
     public var karaokeEnabled: Bool {
         didSet { defaults.set(karaokeEnabled, forKey: Keys.karaokeEnabled) }
     }
@@ -347,6 +347,7 @@ public final class AppSettings {
         appearance = AppearanceSetting(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .dark
         replayGainMode = ReplayGainMode(rawValue: defaults.string(forKey: Keys.replayGainMode) ?? "") ?? .off
         gaplessEnabled = defaults.object(forKey: Keys.gaplessEnabled) as? Bool ?? true
+        songColumns = Self.loadSongColumns(from: defaults)
         defaultEQPresetName = defaults.string(forKey: Keys.defaultEQPresetName) ?? EQPreset.flat.name
         defaultVisualizerMode = VisualizerMode(rawValue: defaults.string(forKey: Keys.defaultVisualizerMode) ?? "")
             ?? .bars

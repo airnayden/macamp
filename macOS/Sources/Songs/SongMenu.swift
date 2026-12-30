@@ -39,6 +39,7 @@ struct SongMenu<Extra: View>: View {
         }
         moreLikeThis
         places
+        CopySongButton(text: SongCopy.text(songs))
         Divider()
         Button { sheets.editTags(songs) } label: {
             Label { editTagsTitle } icon: { Image(systemName: "tag") }

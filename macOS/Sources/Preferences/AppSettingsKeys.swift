@@ -14,6 +14,7 @@ import Foundation
 /// `UserDefaults` keys. Namespaced so they never collide with other domains.
 enum AppSettingsKeys {
     static let appearance = "com.example.macamp.settings.appearance"
+    static let songColumns = "com.example.macamp.settings.songColumns"
     static let replayGainMode = "com.example.macamp.settings.replayGainMode"
     static let gaplessEnabled = "com.example.macamp.settings.gaplessEnabled"
     static let defaultEQPresetName = "com.example.macamp.settings.defaultEQPresetName"

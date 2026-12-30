@@ -69,7 +69,8 @@ extension LibraryBrowserView {
             showsSelectionBar: isChecking || selection.count > 1,
             order: order,
             albumsAreRare: hasFewAlbums,
-            onSort: { self.order = self.order.clicking($0) },
+            onSort: order == nil ? nil : { self.order = $0 ?? .title },
+            songs: records,
             onOpen: onOpen,
             menu: { ids in
                 if !ids.isEmpty {
@@ -113,6 +114,7 @@ extension LibraryBrowserView {
                 isChecking: isChecking || selection.count > 1,
                 isFavourite: marks.isFavourite(track),
                 plays: facts?.plays,
+                bpm: facts?.bpm,
                 hasLyrics: facts?.hasLyrics ?? false,
                 karaoke: environment.karaokeRowState(filePath: track.filePath, enabled: settings.karaokeEnabled)
             ),

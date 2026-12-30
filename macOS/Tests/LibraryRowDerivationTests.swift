@@ -98,6 +98,21 @@ struct LibraryRowDerivationTests {
         #expect(Fixture.search(found, order: SongOrder(.plays, .descending), plays: plays) == [3, 1, 2])
     }
 
+    @Test("search results without a year or a tempo stand last, both ways")
+    func missingValuesStandLast() {
+        var old = Fixture.track(1, "Delta")
+        old.year = 1984
+        var new = Fixture.track(2, "Anvil")
+        new.year = 2001
+        let found = [Fixture.track(3, "Aspen"), new, old]
+        let facts: [Int64: SongFacts] = [1: SongFacts(bpm: 90), 2: SongFacts(bpm: 120), 3: SongFacts(plays: 4)]
+
+        for key in [SongOrder.Key.year, .bpm] {
+            #expect(Fixture.search(found, order: SongOrder(key), plays: facts) == [1, 2, 3])
+            #expect(Fixture.search(found, order: SongOrder(key, .descending), plays: facts) == [2, 1, 3])
+        }
+    }
+
     @Test("numbers inside titles count as numbers")
     func numbersSortByValue() {
         let found = [

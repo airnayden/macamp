@@ -38,6 +38,7 @@ struct PlaylistSongList: View {
             .background { BareListStyle() }
             .fadesAtEnds(8)
             .contextMenu(forSelectionType: Int64.self, menu: menu, primaryAction: onPlay)
+            .copiesSongs { model.loadedSongs(at: selection) }
             .onDeleteCommand { if !selection.isEmpty { onRemove(selection) } }
             .accessibilityIdentifier("playlist.songs")
             if selection.count > 1 { selectionBar }

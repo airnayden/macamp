@@ -88,6 +88,7 @@ struct ArtistPage: View {
                 songs: songs,
                 source: .artistDetail(id: artist.id ?? 0),
                 identifier: "artist.song",
+                isSortable: true,
                 onChange: load
             )
         }

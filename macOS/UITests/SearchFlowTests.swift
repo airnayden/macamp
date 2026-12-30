@@ -89,7 +89,24 @@ final class SearchFlowTests: XCTestCase {
         XCTAssertFalse(element("sidebar.search.clear").exists)
     }
 
+    func testAHeadingSortsFoundSongsAndTurnsThemRound() {
+        findFixtureSongs()
+        element("songs.sort.title").click()
+        XCTAssertTrue(element("songs.sort.title").waitForExistence(timeout: 5))
+        let sorted = rowNames()
+        XCTAssertGreaterThan(sorted.count, 1)
+
+        element("songs.sort.title").click()
+
+        let turned = expectation(for: NSPredicate { _, _ in self.rowNames() == sorted.reversed() }, evaluatedWith: nil)
+        wait(for: [turned], timeout: 10)
+    }
+
     // MARK: - Helpers
+
+    private func rowNames() -> [String] {
+        (0 ..< rows.count).map { rows.element(boundBy: $0).identifier }
+    }
 
     private func findFixtureSongs() {
         element("sidebar.search").click()

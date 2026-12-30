@@ -25,6 +25,8 @@ struct SongListQueryTests {
         track: Int? = nil,
         duration: Double? = nil,
         genre: String? = nil,
+        year: Int? = nil,
+        bpm: Double? = nil,
         plays: Int = 0
     ) throws -> Int64 {
         let record = try tracks.insert(TrackRecord(
@@ -35,9 +37,17 @@ struct SongListQueryTests {
             albumTitle: album,
             trackNumber: track,
             duration: duration,
-            genre: genre
+            genre: genre,
+            year: year
         ))
         let id = try #require(record.id)
+        if let bpm {
+            let feature = TrackAudioFeatureRecord(
+                trackId: id, fileSize: 1, mtime: 0, bpm: bpm, energy: 0.5, brightness: 0.5,
+                analysisVersion: 1, computedAt: 0
+            )
+            try database.writer.write { db in try feature.insert(db) }
+        }
         if plays > 0 {
             try database.writer.write { db in
                 try db.execute(
@@ -75,6 +85,9 @@ struct SongListQueryTests {
                 album: [nil, "Low Tide", "Vacancy"][index % 3],
                 track: index % 2 == 0 ? index : nil,
                 duration: index % 6 == 0 ? nil : Double(index % 4) * 60,
+                genre: [nil, "Jazz", "jazz", ""][index % 4],
+                year: [nil, 1984, 2001][index % 3],
+                bpm: index % 5 == 0 ? nil : 90.5 + Double(index % 4),
                 plays: index % 3
             ))
         }
@@ -97,6 +110,20 @@ struct SongListQueryTests {
         let second = try add("Birch", plays: 4)
         let alsoSecond = try add("Aspen", plays: 4)
         #expect(try await walk(SongOrder(.plays, .descending)) == [loud, alsoSecond, second, quiet])
+    }
+
+    @Test("songs without a genre, a year or a tempo stand last, whichever way the rest runs")
+    func missingLast() async throws {
+        let bare = try add("Alder")
+        let slow = try add("Birch", genre: "Ambient", year: 1984, bpm: 72.4)
+        let fast = try add("Cedar", genre: "Techno", year: 2001, bpm: 138)
+        for key in [SongOrder.Key.genre, .year, .bpm] {
+            #expect(try await walk(SongOrder(key)) == [slow, fast, bare], "\(key)")
+            #expect(try await walk(SongOrder(key, .descending)) == [fast, slow, bare], "\(key)")
+        }
+        let facts = try await tracks.songFacts(profileId: profile, trackIds: [bare, slow])
+        #expect(facts[slow]?.bpm == 72.4)
+        #expect(facts[bare]?.bpm == nil)
     }
 
     @Test("plays belong to the profile that asks")
@@ -181,6 +208,7 @@ struct SongListQueryTests {
         #expect(SongOrder.title.clicking(.title) == SongOrder(.title, .descending))
         #expect(SongOrder.title.clicking(.artist) == SongOrder(.artist))
         #expect(SongOrder.title.clicking(.plays) == SongOrder(.plays, .descending))
+        #expect(SongOrder.title.clicking(.year) == SongOrder(.year, .descending))
         #expect(SongOrder(.plays, .descending).clicking(.plays) == SongOrder(.plays))
     }
 }

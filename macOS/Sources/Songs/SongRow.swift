@@ -18,6 +18,7 @@ struct SongRowState: Equatable {
     var isChecking = false
     var isFavourite = false
     var plays: Int?
+    var bpm: Double?
     var hasLyrics = false
     /// The lyrics follow the music. Only the lyrics screen knows.
     var isSynced = false
@@ -81,18 +82,10 @@ private struct SongRowFace: View {
                 words
                     .frame(width: max(0, columns.titleWidth - indent), alignment: .leading)
             }
-            album
-                .frame(width: columns.albumWidth, alignment: .leading)
-            if columns.showsExtras {
-                extras
-                    .frame(width: columns.extrasWidth, alignment: .leading)
+            ForEach(columns.shown) { column in
+                cell(column)
+                    .frame(width: columns.width(of: column), alignment: .leading)
             }
-            if columns.showsPlays {
-                number(state.plays.map { $0.formatted() } ?? "", isQuiet: state.plays == 0)
-                    .frame(width: columns.playsWidth, alignment: .leading)
-            }
-            number(track.duration.map(SongWaveGeometry.clock) ?? "")
-                .frame(width: columns.timeWidth, alignment: .leading)
             heart
                 .frame(width: SongColumns.heartWidth)
         }
@@ -105,6 +98,19 @@ private struct SongRowFace: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("song.row")
         .accessibilityAddTraits(state.isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func cell(_ column: SongColumn) -> some View {
+        switch column {
+        case .album: album
+        case .genre: number(track.genre ?? "", isQuiet: true)
+        case .year: number(track.year.flatMap { $0 > 0 ? String($0) : nil } ?? "", isQuiet: true)
+        case .bpm: number(state.bpm.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "")
+        case .extras: extras
+        case .plays: number(state.plays.map { $0.formatted() } ?? "", isQuiet: state.plays == 0)
+        case .time: number(track.duration.map(SongWaveGeometry.clock) ?? "")
+        }
     }
 
     // MARK: Title and artist

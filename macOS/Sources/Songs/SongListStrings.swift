@@ -27,6 +27,56 @@ enum SongListStrings {
         defaultValue: "Time",
         comment: "Heading above how long each song is. At most about 8 letters"
     )
+    static let columnYear = LocalizedStringResource(
+        "app.songs.column.year",
+        defaultValue: "Year",
+        comment: "Heading above the year each song came out, and its name in the menu of columns. At most about 6 letters"
+    )
+    static let columnBPM = LocalizedStringResource(
+        "app.songs.column.bpm",
+        defaultValue: "BPM",
+        comment: "Heading above the tempo of each song in beats per minute, and its name in the menu of columns. At most about 6 letters"
+    )
+    static let bpmHelp = LocalizedStringResource(
+        "app.songs.column.bpm.help",
+        defaultValue: "Beats per minute. Empty until a song is measured: Settings ▸ Assistant, “Tempo and energy”.",
+        comment: "Hover tooltip of the BPM column heading in the song list. The three names are screens and a section in the app's settings"
+    )
+    static let columns = LocalizedStringResource(
+        "app.songs.columns",
+        defaultValue: "Columns",
+        comment: "Heading of the menu that shows and hides the columns of the song list"
+    )
+    static let chooseColumns = LocalizedStringResource(
+        "app.songs.columns.choose",
+        defaultValue: "Choose columns",
+        comment: "Tooltip and accessibility label of the small key beside the column headings of the song list"
+    )
+    static let standardColumns = LocalizedStringResource(
+        "app.songs.columns.standard",
+        defaultValue: "Standard columns",
+        comment: "Menu item: show the columns the song list came with"
+    )
+    static let ownOrder = LocalizedStringResource(
+        "app.songs.ownOrder",
+        defaultValue: "Original order",
+        comment: "Menu item: stop sorting by a column; search results go back to best match first, an artist's songs to most played first"
+    )
+    static let copy = LocalizedStringResource(
+        "app.songs.copy",
+        defaultValue: "Copy artist and title",
+        comment: "Menu item of a song: copies 'Artist – Title' as text, one line per picked song"
+    )
+    static let findGenre = LocalizedStringResource(
+        "app.songs.genre.find",
+        defaultValue: "Find a genre",
+        comment: "Prompt in the field above the list of genres"
+    )
+    static let noGenre = LocalizedStringResource(
+        "app.songs.genre.none",
+        defaultValue: "No such genre",
+        comment: "Shown when no genre matches what was typed into the field above the list of genres"
+    )
     static let sortHelp = LocalizedStringResource(
         "app.songs.sortHelp",
         defaultValue: "Sort by this column. Click again to turn the order round.",

@@ -35,7 +35,9 @@ struct LibraryBrowserView: View {
     /// Non-empty filter text replaces the rows below with ranked FTS5 results and
     /// leaves the browse window untouched, so clearing it restores the list for
     /// free. Wired in `LibraryBrowserSearch.swift`.
-    @State var localSearch = LibraryLocalSearchModel()
+    /// Reads far more than a screenful: the headings sort what was found, and sorting only
+    /// the first few matches would put the wrong song on top.
+    @State var localSearch = LibraryLocalSearchModel(pageSize: SearchViewModel.everything)
     /// Snapshot of the active track list, refreshed via `syncSourceTracks()` after
     /// each load, so the list is driven by one `@State` whichever model filled it.
     @State var sourceTracks: [TrackRecord] = []

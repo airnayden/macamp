@@ -106,6 +106,36 @@ final class SongListFlowTests: XCTestCase {
         XCTAssertTrue(app.sheets.firstMatch.textFields.firstMatch.waitForExistence(timeout: 10))
     }
 
+    @MainActor
+    func testCommandCCopiesThePickedSongsAsWords() {
+        let board = NSPasteboard.general
+        let before = board.string(forType: .string)
+        defer {
+            board.clearContents()
+            if let before { board.setString(before, forType: .string) }
+        }
+        board.clearContents()
+        song(Self.first).click()
+        click(Self.last, holding: .command)
+        XCTAssertTrue(selectionSays("2 songs selected"))
+
+        app.typeKey("c", modifierFlags: .command)
+
+        let copied = expectation(for: NSPredicate { _, _ in
+            let lines = (board.string(forType: .string) ?? "").split(separator: "\n")
+            return lines.count == 2 && lines[0].hasSuffix(Self.first) && lines[1].hasSuffix(Self.last)
+        }, evaluatedWith: nil)
+        wait(for: [copied], timeout: 5)
+    }
+
+    func testAColumnCanBeAddedFromTheHeadings() {
+        XCTAssertFalse(element("songs.sort.bpm").exists)
+        element("songs.columns").click()
+        app.menuItems["BPM"].firstMatch.click()
+        XCTAssertTrue(element("songs.sort.bpm").waitForExistence(timeout: 5))
+        capture("With the tempo")
+    }
+
     func testTheHeaderMovesTheWindow() throws {
         guard #available(macOS 15.0, *) else { throw XCTSkip("the header moves the window from macOS 15 on") }
         let window = app.windows.firstMatch

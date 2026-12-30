@@ -58,6 +58,7 @@ struct AlbumPanel: View {
         .contextMenu(forSelectionType: Int64.self) { ids in
             if !ids.isEmpty { SongMenu(songs: records(ids), sheets: sheets, onPlay: { play(ids) }, extra: {}) }
         } primaryAction: { play($0) }
+        .copiesSongs { records(selection) }
         .overlay {
             if isLoaded, album == nil || songs.isEmpty {
                 HiFiNote(title: LibraryGridStrings.albumsEmpty).padding(PanelMetrics.inset)

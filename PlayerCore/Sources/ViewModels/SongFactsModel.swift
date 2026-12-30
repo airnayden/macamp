@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import Persistence
 
-/// Plays and lyrics marks for the rows on screen, read in batches beside the rows.
+/// Plays, lyrics marks and tempo for the rows on screen, read in batches beside the rows.
 ///
 /// Apart from the rows because every list — the library, a folder, a search — brings its
 /// songs from a different query, while these belong to the song and the profile alone.

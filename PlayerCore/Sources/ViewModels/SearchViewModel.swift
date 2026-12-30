@@ -96,7 +96,7 @@ public final class SearchViewModel {
 
 private extension SearchViewModel {
     /// More songs than anybody looks through, and still quick to read.
-    static let everything = 5000
+    public static let everything = 5000
 
     var firstLimit: Int {
         listsEverything ? max(pageSize, Self.everything) : pageSize
