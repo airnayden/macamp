@@ -36,7 +36,7 @@ public enum Acknowledgments {
     public static let core: [Acknowledgment] = [
         Acknowledgment(
             name: "SFBAudioEngine",
-            version: "0.12.1",
+            version: "0.15.0",
             license: "MIT",
             role: "Audio decoding & playback engine",
             url: "https://github.com/sbooth/SFBAudioEngine"

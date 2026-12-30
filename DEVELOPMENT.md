@@ -69,7 +69,7 @@ The **`macampiOS`** shell is **🚧 work in progress** — see [`iOS/README.md`]
 | `Artwork` | Async artwork cache, placeholder generation |
 | `Lyrics` | Lyrics fetch, sync, and GRDB-backed storage |
 | `MIDI` | MIDI device enumeration and event routing; `AVAudioUnitSampler` + GeneralUser GS SoundFont |
-| `Decoding` | `DecoderProviding` protocol + SFBAudioEngine 0.12.1 codec bridge (FLAC, MP3, Ogg, Opus, WavPack, APE, …) |
+| `Decoding` | `DecoderProviding` protocol + SFBAudioEngine 0.15.0 codec bridge (FLAC, MP3, Ogg, Opus, WavPack, APE, …) |
 | `AudioEngine` | `SFBAudioPlayer` wrapper, `AVAudioUnitEQ` insertion, `@Sendable` tap, gapless `enqueue` |
 | `DSP` | vDSP FFT (4096 / Hann / hop 1024), ReplayGain, 10-band EQ, peak metering — all audio-thread-safe |
 | `Visualizer` | `VisualizerBackend` protocol, `SpectrumProvider` SPSC ring buffer, Metal cross-platform renderer |
@@ -256,7 +256,7 @@ Concurrent runs on the same ref are cancelled automatically. A commented-out `no
 
 ```
 SFBAudioPlayer (owns AVAudioEngine)
-  decoder (FLAC/MP3/… via SFBAudioEngine 0.12.1)
+  decoder (FLAC/MP3/… via SFBAudioEngine 0.15.0)
     ──▶ sourceNode (AVAudioSourceNode)
     ──▶ AVAudioUnitEQ (10 bands, globalGain = ReplayGain)
           │  installTap(bus 0, 1024 frames)  ← PRE-pan, post-EQ
@@ -283,7 +283,7 @@ Key points:
 - **Visualizer ballistics** — `SpectrumBallistics` applies instant-attack / exponential-release (factor 0.85 per 1/60 s) in the consumer layer. Each on-screen consumer owns a private instance.
 - **ReplayGain** is applied through `eq.globalGain` (clamped to −96…+24 dB). Anti-clip mode uses `REPLAYGAIN_TRACK_PEAK`.
 - **Native crossfade is deferred.** `SFBAudioPlayer` is a single-stream player. A future Option-C spike (own `AVAudioEngine` + two `AVAudioSourceNode`s) would be required.
-- **Option B was infeasible** on the pinned SFBAudioEngine 0.12.1 (`SFBAudioPlayerNode` does not exist in that version).
+- **Option B was infeasible** when it was tried, on SFBAudioEngine 0.12.1 (`SFBAudioPlayerNode` does not exist in that version).
 - **Karaoke mode uses offline pre-render, not real-time inference.** Mel-Band Roformer is non-causal and requires an 8-second look-ahead window; Core ML inference also allocates and takes tens to hundreds of milliseconds per chunk — both are incompatible with the render-thread invariants above. The `SeparationPipeline` runs entirely off the audio thread at `Task.detached(priority: .utility)`, producing a cached instrumental (24-bit ALAC or 256 kbps AAC, per the Karaoke quality setting). Rendering is **on demand** — a track is separated only when the user asks for it (the player-bar mic button or a track-list "Create Karaoke Version" action), not auto-prewarmed. The coordinator resolves the decoder URL to the cached file at playback time, below the `Track` model — artwork, ReplayGain, Now Playing, and gapless all keep the original track identity. See [`Spikes/ADR-karaoke-separation.md`](Spikes/ADR-karaoke-separation.md) for the full rationale and channel policy.
 
 ---

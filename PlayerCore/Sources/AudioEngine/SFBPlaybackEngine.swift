@@ -199,21 +199,17 @@ public final class SFBPlaybackEngine: PlaybackEngine {
 
     public func play() {
         guard state != .idle else { return }
-        if state == .paused {
-            _ = player.resume()
-        } else {
-            do {
-                try player.play()
-            } catch {
-                return
-            }
+        do {
+            try player.play()
+        } catch {
+            return
         }
         state = .playing
     }
 
     public func pause() {
         guard state == .playing else { return }
-        _ = player.pause()
+        player.pause()
         state = .paused
     }
 
@@ -249,7 +245,7 @@ public final class SFBPlaybackEngine: PlaybackEngine {
         if resumePlaying {
             play()
         } else {
-            _ = player.pause()
+            player.pause()
             state = .paused
         }
     }
@@ -293,6 +289,9 @@ public final class SFBPlaybackEngine: PlaybackEngine {
     /// Run once at construction, and again whenever a chain slot changes. SFB's
     /// `reconfigureProcessingGraph` delegate runs the SAME traversal on every
     /// format change, so the chain is described once, in ``ProcessingNodeChain``.
+    ///
+    /// The block runs while the player holds a lock of its own: of the player it may ask for
+    /// `sourceNode` only, and takes the mixer from the engine it is given.
     func rewireProcessingChain() {
         let chain = processingChain
         let player = player
@@ -301,7 +300,7 @@ public final class SFBPlaybackEngine: PlaybackEngine {
             chain.wire(
                 into: engine,
                 from: player.sourceNode,
-                terminatingAt: player.mainMixerNode,
+                terminatingAt: engine.mainMixerNode,
                 format: format
             )
         }

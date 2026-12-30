@@ -58,9 +58,8 @@ license_for() {
     sfbaudioengine)             printf '%s' 'SFBAudioEngine|MIT|Audio decoding & playback engine' ;;
     avfaudioextensions)         printf '%s' 'AVFAudioExtensions|MIT|SFBAudioEngine support library' ;;
     cxxaudioringbuffer)         printf '%s' 'CXXAudioRingBuffer|MIT|SFBAudioEngine support library' ;;
-    cxxringbuffer)              printf '%s' 'CXXRingBuffer|MIT|SFBAudioEngine support library' ;;
-    cxxdispatchsemaphore)       printf '%s' 'CXXDispatchSemaphore|MIT|SFBAudioEngine support library' ;;
-    cxxunfairlock)              printf '%s' 'CXXUnfairLock|MIT|SFBAudioEngine support library' ;;
+    cxxmessagequeue)            printf '%s' 'CXXMessageQueue|MIT|SFBAudioEngine support library' ;;
+    cxxqueue)                   printf '%s' 'CXXQueue|MIT|SFBAudioEngine support library' ;;
     cxxtaglib)                  printf '%s' 'TagLib (CXXTagLib)|LGPL-2.1-or-later / MPL-1.1|Audio metadata reader' ;;
     cxxmonkeysaudio)            printf '%s' "Monkey's Audio (CXXMonkeysAudio)|BSD-3-Clause|Lossless APE decoder" ;;
     cdumb)                      printf '%s' 'DUMB (CDUMB)|BSD-like (DUMB license)|Tracker/module decoder' ;;

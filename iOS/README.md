@@ -162,7 +162,7 @@ identically on iOS and macOS today:
 
 - **Playback** — SFBAudioPlayer Option A graph, 10-band EQ, ReplayGain
   (`eq.globalGain`, clamped −96…+24 dB), gapless enqueue, volume + balance.
-- **Codecs** — the full SFBAudioEngine 0.12.1 codec set (FLAC, MP3, Ogg Vorbis,
+- **Codecs** — the full SFBAudioEngine 0.15.0 codec set (FLAC, MP3, Ogg Vorbis,
   Opus, WavPack, APE, and more) via the shared `DecoderProviding` seam.
 - **Library** — GRDB schema v1–v16, keyset-paginated track/album/artist browsing,
   FTS5 full-text search (<50 ms cold on 100k tracks), three-state availability

@@ -128,12 +128,10 @@ public enum ReplayGainTagUnsupportedReason: String, Sendable, Equatable, Hashabl
 
     /// MP4-family container (`.m4a`/`.mp4`/`.m4b`/`.m4r`/`.aac`).
     ///
-    /// Measured on the pinned SFBAudioEngine 0.12.1 / CXXTagLib 2.1.x pair: SFB
-    /// names the freeform atoms `---:com.apple.iTunes:replaygain_*` (three hyphens)
-    /// while TagLib treats a name as freeform only when it begins `----` (four).
-    /// The items are therefore dropped at render time — the rest of the write still
-    /// commits, so the file looks tagged and is not. Refusing is the only honest
-    /// answer until the backend moves.
+    /// SFBAudioEngine 0.12.1 lost these figures on the way into the file while the rest of
+    /// the write committed. 0.15.0 keeps them, so a file that has them is read correctly.
+    /// Writing them stays refused until the other extensions, and what other players make of
+    /// the result, have been checked as well.
     case mp4BackendDiscardsTags
 
     /// Anything else. The backend may well accept the file, but no round-trip has

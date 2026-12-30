@@ -97,19 +97,13 @@ struct ReplayGainTagRoundTripTests {
         }
     }
 
-    // MARK: - Backend limitation pin (MP4 / M4A)
+    // MARK: - What the backend does with MP4 / M4A
 
-    /// Bypasses ``ReplayGainTagWriter``'s refusal on purpose and drives
-    /// ``SFBMetadataWriter`` straight at an M4A, to pin WHY the refusal exists.
-    ///
-    /// On SFBAudioEngine 0.12.1 + CXXTagLib 2.1.x the write commits (the title
-    /// lands) but the ReplayGain atoms are discarded: SFB names them
-    /// `---:com.apple.iTunes:replaygain_*` (three hyphens) and TagLib only renders
-    /// a freeform atom whose name starts `----` (four). If this test ever fails,
-    /// the backend has been fixed and `ReplayGainTagSupport.writableExtensions`
-    /// should gain the MP4 family.
-    @Test("M4A: the backend silently discards ReplayGain while committing the rest")
-    func mp4BackendDiscardsReplayGain() throws {
+    /// Goes past ``ReplayGainTagWriter``'s refusal on purpose and drives
+    /// ``SFBMetadataWriter`` straight at an M4A. Up to SFBAudioEngine 0.12.1 the figures were
+    /// lost here; since 0.15.0 they arrive.
+    @Test("M4A: the backend keeps ReplayGain, though the action still refuses the format")
+    func mp4BackendKeepsReplayGain() throws {
         try Scratch.withWorkingCopy(of: TestFixtures.m4a) { url in
             var patch = Self.values.patch
             patch.title = "Commit Probe"
@@ -117,10 +111,9 @@ struct ReplayGainTagRoundTripTests {
 
             let readBack = try SFBMetadataReader().readMetadata(from: url)
             #expect(readBack.title == "Commit Probe", "the write itself did not commit")
-            #expect(
-                readBack.replayGain == nil,
-                "SFB 0.12.1 now persists MP4 ReplayGain — widen ReplayGainTagSupport"
-            )
+            let trackGain = try #require(readBack.replayGain?.trackGain)
+            #expect(abs(trackGain - Self.trackGain) <= Self.gainTolerance)
+            #expect(ReplayGainTagSupport.unsupportedReason(for: url) == .mp4BackendDiscardsTags)
         }
     }
 

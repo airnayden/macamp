@@ -26,7 +26,7 @@ let package = Package(
         // scripts/check-ios-oauth-linkage.sh).
         .package(path: "../AIConnectorKit"),
         // Universal decoders + TagLib metadata. Pinned EXACT per project policy.
-        .package(url: "https://github.com/sbooth/SFBAudioEngine", exact: "0.12.1"),
+        .package(url: "https://github.com/sbooth/SFBAudioEngine", exact: "0.15.0"),
         // SQLite library / playlists (v7.x).
         .package(url: "https://github.com/groue/GRDB.swift", from: "7.0.0"),
         // Sparkle auto-updates — wired to the macOS app target ONLY (see macOS/Project.swift).

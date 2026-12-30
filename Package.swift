@@ -44,10 +44,11 @@ let package = Package(
         // Persistence layer was written and verified against (matches the lockfile
         // resolved in Task 1). Compatible with Tuist/Package.swift's `from: "7.0.0"`.
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1"),
-        // Universal audio decoders + TagLib metadata. Pinned EXACT (0.12.1); the Phase 0
-        // ADR (Spikes/ADR-audio-engine.md) verified Option A on this exact version.
+        // Universal audio decoders + TagLib metadata. Pinned EXACT. The Phase 0
+        // ADR (Spikes/ADR-audio-engine.md) chose Option A on 0.12.1; 0.15.0 keeps that shape and
+        // no longer ends the app when a song starts right after the device changed its rate.
         // Consumed by Decoding (Task 8), Metadata (Task 11), AudioEngine (Task 9).
-        .package(url: "https://github.com/sbooth/SFBAudioEngine", exact: "0.12.1"),
+        .package(url: "https://github.com/sbooth/SFBAudioEngine", exact: "0.15.0"),
     ],
     targets: [
         .target(

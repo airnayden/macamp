@@ -85,13 +85,14 @@ final class PlayerDelegateProxy: NSObject, AudioPlayer.Delegate, @unchecked Send
     ///
     /// The traversal lives in ``ProcessingNodeChain/wire(into:from:terminatingAt:format:)``
     /// so this path and the engine's first build can never describe a different
-    /// chain. `from: nil` because SFB owns the upstream connection here.
+    /// chain. `from: nil` because SFB owns the upstream connection here. The mixer comes from
+    /// `engine`: the player holds its lock during this call and must not be asked for it.
     func audioPlayer(
-        _ audioPlayer: AudioPlayer,
+        _: AudioPlayer,
         reconfigureProcessingGraph engine: AVAudioEngine,
         with format: AVAudioFormat
     ) -> AVAudioNode {
-        chain.wire(into: engine, from: nil, terminatingAt: audioPlayer.mainMixerNode, format: format)
+        chain.wire(into: engine, from: nil, terminatingAt: engine.mainMixerNode, format: format)
     }
 
     func audioPlayer(
