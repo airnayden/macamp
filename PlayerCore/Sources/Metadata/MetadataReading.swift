@@ -106,7 +106,8 @@ public struct TrackMetadata: Sendable, Equatable {
     }
 
     /// Builds a value, NFC-normalising every textual field so the invariant holds
-    /// regardless of construction path (production reader or test double).
+    /// regardless of construction path (production reader or test double). Emoji another
+    /// program cut in half are made whole first, see ``HalvedEmoji``.
     public init(
         title: String? = nil,
         artist: String? = nil,
@@ -128,12 +129,12 @@ public struct TrackMetadata: Sendable, Equatable {
         lyrics: String? = nil,
         replayGain: ReplayGain? = nil
     ) {
-        self.title = SortKey.normalizedOrNil(title)
-        self.artist = SortKey.normalizedOrNil(artist)
-        self.album = SortKey.normalizedOrNil(album)
-        self.albumArtist = SortKey.normalizedOrNil(albumArtist)
-        self.genre = SortKey.normalizedOrNil(genre)
-        self.composer = SortKey.normalizedOrNil(composer)
+        self.title = Self.clean(title)
+        self.artist = Self.clean(artist)
+        self.album = Self.clean(album)
+        self.albumArtist = Self.clean(albumArtist)
+        self.genre = Self.clean(genre)
+        self.composer = Self.clean(composer)
         self.year = year
         self.trackNumber = trackNumber
         self.trackTotal = trackTotal
@@ -145,8 +146,12 @@ public struct TrackMetadata: Sendable, Equatable {
         self.bitDepth = bitDepth
         self.channelCount = channelCount
         self.artwork = artwork
-        self.lyrics = SortKey.normalizedOrNil(lyrics)
+        self.lyrics = Self.clean(lyrics)
         self.replayGain = replayGain
+    }
+
+    private static func clean(_ raw: String?) -> String? {
+        SortKey.normalizedOrNil(raw.map(HalvedEmoji.mended))
     }
 }
 

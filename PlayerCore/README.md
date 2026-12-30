@@ -28,7 +28,7 @@ for the last mile.
 
 - **Language / mode:** Swift 6, complete strict concurrency ([`Package.swift`](../Package.swift)).
 - **Platforms:** macOS 14+, iOS 17+.
-- **External deps (pinned exact):** GRDB.swift `7.11.1` (SQLite), SFBAudioEngine `0.12.1` (decoders + TagLib).
+- **External deps (pinned exact):** GRDB.swift `7.11.1` (SQLite), SFBAudioEngine `0.15.0` (decoders + TagLib).
 
 ---
 
@@ -254,7 +254,7 @@ band 9 = high shelf, bands 1–8 = parametric peaking (bandwidth 0.5). All start
 
 - **`DecoderProviding`** — factory: `makeDecoder(for url:) throws -> any PCMDecoding`, plus `supportedPathExtensions` / `supportedMIMETypes`.
 - **`PCMDecoding`** — `processingFormat`, `sourceFormat?`, `frameLength`, `framePosition`, `supportsSeeking`, `decode(into:frameLength:)`, `seek(toFrame:)`. Thread-confined, **not** `Sendable`.
-- **`SFBDecoderProvider`** bridges SFBAudioEngine 0.12.1: FLAC, MP3, Ogg Vorbis, Opus, WavPack, APE, WAV, AIFF, CAF, and DSD (DSF/DSDIFF, decimated to PCM).
+- **`SFBDecoderProvider`** bridges SFBAudioEngine 0.15.0: FLAC, MP3, Ogg Vorbis, Opus, WavPack, APE, WAV, AIFF, CAF, and DSD (DSF/DSDIFF, decimated to PCM).
 - **`DecodingError`** — typed triage ladder: `ioError` → `unsupportedFormat` → `corruptedFile` → `truncated`.
 
 ### Test doubles
@@ -652,6 +652,11 @@ bounded `IN`) → bounded-concurrency metadata reads → one batched write-tx.
 **Fingerprint skip** (`filePath` + `mtime` + `fileSize`) avoids re-reading
 unchanged files. Cancellable at chunk boundaries; emits `ScanEvent.progress/finished`.
 Default chunk 5000, concurrency `min(cores, 8)`.
+
+Some download tools keep only the lower half of an emoji when they write a tag.
+[`HalvedEmoji`](Sources/Metadata/HalvedEmoji.swift) puts the other half back while tags are
+read. A rescan also re-reads unchanged files whose stored text is damaged, and replaces only
+that text. The files themselves are never changed.
 
 ### Now-playing & remote ([`Services/NowPlaying/`](Sources/Services/NowPlaying))
 

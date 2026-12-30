@@ -63,10 +63,10 @@ extension LibraryScanner {
             toRead.append(candidate) // new row
             return
         }
-        if fingerprintMatches(row, candidate.fingerprint) {
+        if fingerprintMatches(row, candidate.fingerprint), !needsMending(row, candidate) {
             skipped += 1 // unchanged — never re-read tags
         } else {
-            updateTargets[identity] = row // changed — re-read and update in place
+            updateTargets[identity] = row // changed, or to be mended — re-read and update in place
             toRead.append(candidate)
         }
     }
@@ -79,6 +79,10 @@ extension LibraryScanner {
         inserts: inout [TrackRecord],
         updates: inout [TrackRecord]
     ) {
+        if let previous = updateTargets[candidate.trackIdentity], needsMending(previous, candidate) {
+            updates.append(mended(previous, from: metadata))
+            return
+        }
         var record = candidate.cue.map { segment in
             Self.makeCueRecord(metadata: metadata, candidate: candidate, segment: segment)
         } ?? makeRecord(metadata: metadata, candidate: candidate)
@@ -96,6 +100,33 @@ extension LibraryScanner {
     /// file is byte-for-byte unchanged since the last scan.
     private func fingerprintMatches(_ record: TrackRecord, _ fingerprint: FileFingerprint) -> Bool {
         record.fileSize == fingerprint.fileSize && record.mtime == fingerprint.mtime
+    }
+
+    // MARK: Halved emoji
+
+    /// A song an earlier version read with its emoji cut in half, whose file is the same since.
+    /// Cue segments are left out: their titles come from the sheet, not from the tags.
+    private func needsMending(_ record: TrackRecord, _ candidate: ScanCandidate) -> Bool {
+        guard candidate.cue == nil, fingerprintMatches(record, candidate.fingerprint) else { return false }
+        return [record.title, record.artistName, record.albumTitle, record.albumArtist, record.genre, record.composer]
+            .contains(where: HalvedEmoji.isIn)
+    }
+
+    /// Takes only the damaged texts from the file again. The others may have come from a
+    /// lookup since, and the file knows nothing of that.
+    private func mended(_ record: TrackRecord, from metadata: TrackMetadata) -> TrackRecord {
+        func whole(_ old: String?, _ read: String?) -> String? {
+            HalvedEmoji.isIn(old) ? read ?? old.map(HalvedEmoji.mended) : old
+        }
+        var record = record
+        record.title = whole(record.title, metadata.title)
+        record.sortTitle = SortKey.sortKeyOrNil(record.title)
+        record.artistName = whole(record.artistName, metadata.artist)
+        record.albumTitle = whole(record.albumTitle, metadata.album)
+        record.albumArtist = whole(record.albumArtist, metadata.albumArtist)
+        record.genre = whole(record.genre, GenreNormalizer.normalize(metadata.genre))
+        record.composer = whole(record.composer, metadata.composer)
+        return record
     }
 
     // MARK: Read transaction
