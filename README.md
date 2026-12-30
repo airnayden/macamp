@@ -95,6 +95,7 @@ Tests, linting, CI and the architecture are covered in the **[developer guide](D
 | [`PlayerCore/`](PlayerCore/README.md) | The shared Swift package: audio engine, DSP, persistence, services and view models. No AppKit or UIKit. |
 | [`macOS/`](macOS/README.md) | The macOS app (`macampMac`): SwiftUI views, menus, downloads, MCP server, Sparkle. |
 | [`iOS/`](iOS/README.md) | The iPhone and iPad app (`macampiOS`), in beta. |
+| `Shared/` | What both apps draw the same way: the cassette, the tube amplifier, the city, fonts and artwork. |
 | `AIConnectorKit/` | AI provider connectors (Claude, OpenAI, Ollama, subscriptions). |
 | [`docs-site/`](docs-site/README.md) | The user guide at [docs.macamp.si](https://docs.macamp.si), built with Fumadocs. |
 | `scripts/` | Build, release and CI guard scripts. |

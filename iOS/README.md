@@ -54,22 +54,35 @@ the playback graph. The importer and playback graph share one
 tests cover ownership and balanced release; reopening iCloud and third-party
 provider media on physical devices still needs verification.
 
-## Adaptive shell
+## Shell
 
-[`RootTabView`](Sources/RootTabView.swift) adapts to size class:
+[`RootTabView`](Sources/Shell/RootTabView.swift) draws its own tabs instead of the
+system's, so that they can wear the look:
 
-- **iPhone (compact)** → a `TabView` tab bar.
-- **iPad (regular)** → a `NavigationSplitView` (sidebar + detail).
+- **iPhone (compact)** → a row of tabs at the foot, with the playing song
+  ([`SongStrip`](Sources/Shell/SongStrip.swift)) above it.
+- **iPad (regular)** → the same places in a panel at the side, and a foot over the whole
+  width with the wave and the keys.
 
-Both present the same five destinations over the shared environment:
+| Place (`AppTab`) | Screen |
+|---|---|
+| Library | [`LibraryScreen`](Sources/Library/LibraryScreen.swift) |
+| Playlists | [`PlaylistsScreen`](Sources/Playlists/PlaylistsScreen.swift) |
+| Search | [`SearchScreen`](Sources/Search/SearchScreen.swift) |
+| Settings | [`SettingsScreen`](Sources/Settings/SettingsScreen.swift) |
 
-| Tab (`AppTab`) | SF Symbol | Screen |
-|---|---|---|
-| Library | `music.note.house` | [`LibraryScreen`](Sources/Library/LibraryScreen.swift) |
-| Playlists | `music.note.list` | [`PlaylistsScreen`](Sources/Playlists/PlaylistsScreen.swift) |
-| Now Playing | `play.circle` | [`NowPlayingScreen`](Sources/Player/NowPlayingScreen.swift) |
-| Search | `magnifyingglass` | [`SearchScreen`](Sources/Search/SearchScreen.swift) |
-| Settings | `gearshape` | [`SettingsScreen`](Sources/Settings/SettingsScreen.swift) |
+The player is not a place of its own: it opens over all of them from the song strip.
+
+---
+
+## The look
+
+Both apps wear the same hi-fi. Colours, keys, faders and glass come from PlayerCore's
+`DesignSystem`. What needs AppKit or UIKit (the cassette, the amplifier, the level meters and
+the moving city) lives in [`Shared/`](../Shared), which is compiled into both apps. The view
+models of the deck and the playlists on cassettes are there as well.
+
+The two themes are `ThemePreset.macAMP` (Neon, by night or by day) and `ThemePreset.tube`.
 
 ---
 
@@ -77,12 +90,12 @@ Both present the same five destinations over the shared environment:
 
 | Area | Files | Notes |
 |---|---|---|
-| **Library** | [`Library/`](Sources/Library) — `LibraryScreen`, `AlbumDetailView`(+VM), `ArtistDetailView`(+VM), `LibraryScopePicker`, `GenreFilterChipBar`, `PlayableTrackList`, `DetailPlayBar` | Keyset-paginated tracks/albums/artists with album & artist detail, genre filtering, and a scope picker. |
-| **Now Playing** | [`Player/`](Sources/Player) — `NowPlayingScreen`, `EQSheet`, `LyricsView`, `VisualizerSheet`, `MetalVisualizerView`, `AlbumArtSupport`, `VisualizerSupport` | Transport + artwork, with EQ, synced lyrics, and the Metal spectrum visualizer presented as sheets. |
-| **Playlists** | [`Playlists/`](Sources/Playlists) — `PlaylistsScreen`, `PlaylistDetailView`, `AddToPlaylistSheet`, `PlaylistNameSheet`, `PlaylistTransfer` | Browse/edit playlists; add-to-playlist and rename sheets; import/export transfer. |
+| **Library** | [`Library/`](Sources/Library) | Keyset-paginated songs, albums and artists with their pages, genre filter and sorting. |
+| **Player** | [`Player/`](Sources/Player) — `PlayerScreen`, `PlayerDeck`, `PlayerLyrics`, `NightDrive`, `SongDisplay`, `TransportTube`, `SoundSheet`, `UpNextSheet`, `VisualizerSheet` | The cassette or the amplifier, the lyrics, or Night drive. Equalizer, queue and visualizer are sheets. On its side, and on an iPad, the controls stand beside the deck. |
+| **Playlists** | [`Playlists/`](Sources/Playlists) — `PlaylistsScreen`, `PlaylistDetailView`, `PlaylistHead`, `AddToPlaylistSheet`, `PlaylistNameSheet`, `PlaylistTransfer` | Playlists as cassettes, with the length of the drive and the two sides; import and export. |
 | **Search** | [`Search/`](Sources/Search) — `SearchScreen` | Debounced FTS5 search over the shared `SearchViewModel`. |
-| **Settings** | [`Settings/`](Sources/Settings) — `SettingsScreen`, `AppSettings` | Preferences backed by the App-Group `UserDefaults` suite; playback, EQ and visualizer defaults, optional online metadata auto-fill, and enrichment progress. |
-| **Tag editor** | [`Tags/`](Sources/Tags) — `TagEditorSheet`(+VM +Model), `TagEditContextMenu`, `WritableSource` | Atomic tag writing via PlayerCore's `MetadataWriting`, with online auto-fill. |
+| **Settings** | [`Settings/`](Sources/Settings) — `SettingsScreen`, `AppSettings` | Preferences backed by the App-Group `UserDefaults` suite. The sound is put back at launch by [`AppEnvironment+Sound`](Sources/AppEnvironment+Sound.swift). |
+| **Tag editor** | [`Tags/`](Sources/Tags) — `TagEditorSheet`(+VM), `TagEditorRequest`, `WritableSource` | Atomic tag writing via PlayerCore's `MetadataWriting`, with online auto-fill. |
 
 ---
 
@@ -130,8 +143,9 @@ The shell keeps two now-playing presentations in sync from one playback state:
 
 ## Status & known gaps
 
-- **Implemented:** all five tabs, album/artist detail, playlists, search, tag
-  editor, EQ / lyrics / visualizer sheets, audio-session policy, background
+- **Implemented:** the library, playlists, search and settings, the player
+  with cassette, amplifier, lyrics and Night drive, the tag editor, the sound, queue and
+  visualizer sheets, audio-session policy, background
   enrichment, security-scoped import, and the full lock-screen / Control Center
   now-playing feed — the shell calls `updateTrack` on every playback-state change,
   so `MPNowPlayingInfoCenter` carries a real title, and transport commands route
@@ -141,8 +155,9 @@ The shell keeps two now-playing presentations in sync from one playback state:
   any platform today. The App-Group snapshot seam that fed them is retained but
   dormant (see [Now-playing surfaces](#now-playing-surfaces)).
 - **Release hardening is pending.** The iOS shell has not had the macOS shell's QA / release-hardening pass; visual fidelity, layout, and distribution details are subject to change.
-- **No dedicated UI-fidelity pass.** Unlike macOS, these screens have not been
-  through snapshot/visual QA; spacing and layout may still shift.
+- **Seen in the Simulator only.** The screens were checked on small and large phones and an
+  iPad, by night and by day, on their side, with large text and in long-worded languages,
+  but not yet on real devices. There are no UI tests.
 
 ---
 
@@ -170,10 +185,9 @@ identically on iOS and macOS today:
 - **Metadata** — tag reading + atomic writing (`SFBMetadataWriter`: temp-copy →
   `replaceItemAt` → rollback, FSEvents self-write suppression), online auto-fill.
 - **Artwork & theming** — `ThemeExtractor` album-art color derivation, design
-  tokens, and the single shipped **MacAMP** skin (`ThemePreset.macAMP` →
-  `ColorPalette.macAMP`). Both shells collapsed from a multi-skin picker to one
-  skin; each declares its own `ThemePreset` enum with the identical single case and
-  the identical stored-preference migration (any legacy id — `viceCity`, `purple`,
+  tokens, and the two themes Neon (`ThemePreset.macAMP`) and Tubes (`ThemePreset.tube`).
+  Each shell declares its own `ThemePreset` enum with the same two cases and
+  the same stored-preference migration (any legacy id — `viceCity`, `purple`,
   `midnight`, … — resolves to `macAMP` and is rewritten in place on first launch).
 - **Lyrics** — playing-track synced lyrics (embedded + `.lrc` + LRCLIB opt-in),
   GRDB cache.
@@ -210,7 +224,7 @@ identically on iOS and macOS today:
 | **AI / Intelligence** | Full assistant: multi-turn `LibraryChatSession`, in-transcript library track lists (real `TrackListRow`s with the library's own context menu, plus a "Not in your library" table on that same grid — numbered rows, a checkbox on every row, a live per-row download-status column, and Open/Download buttons beside the batch "Download selected"), `LibraryToolbox` (ten library tools + up to four playback-control tools = up to 14 at cloud/external tiers, across three tier profiles), chat message copy + text selection on every bubble, per-turn failure banners with distinct copy for rate limits, auth expiry, and unreachable providers, Web & Music Suggestions (verified YouTube links and search-fallback rows in the transcript, with the answering provider asked for the video ids before the rate-capped web search is spent), answer-first transcript layout on proposal turns (lookup machinery collapsed behind one disclosure), all six `AIFeatureBundle` surfaces (NL Creation, Auto Mixes, Organization, Rediscovery, Insights, Hygiene), five `AIConnectorKit` provider connectors, MCP external-access server, and outbound MCP client servers (Preferences ▸ Intelligence ▸ MCP Servers — add/edit/remove, per-server enable behind a trust disclosure, connection test). | Read-only Auto Mixes slice only: `GeneratedPlaylistService` + `AutoMixListViewModel`. FoundationModels is not referenced; the macOS seams that are absent are documented as **absences of a trigger** in [`AppEnvironment+AI.swift`](Sources/AppEnvironment+AI.swift) lines 15–27 — the day iOS grows a profile switcher or app-launch refresh, no new infrastructure is needed. |
 | **Profiles** | Full UI: create/edit/delete/switch, PIN gate, per-profile library roots with legacy import, avatar images, export/import `.macampprofile` archive. | Guest-fixed: `ProfileService` is constructed so shared view models scope correctly, but no surface calls `switchTo` and `onActiveProfileChanged` never fires. See [`AppEnvironment.swift`](Sources/AppEnvironment.swift) lines 71–73. One closure addition is the documented migration path. |
 | **Listening stats UI** | Full dashboard: Stats sidebar destination, four-window digest (`ListeningStatsViewModel`), Listening Clock, Top Tracks/Artists/Genres, Most Replayed with `ReplayHeatCurve`, Recent Plays, right-panel Stats tab, and the scrubber heat overlay on **every** macOS scrubber (player bar, full player, expanded Now Playing overlay, menu-bar mini) — each naming the curve as "Most Replayed" (a visible caption on the two roomy surfaces, a `.help` tooltip on the player bar and the mini popover). | Capture runs (events and heatmaps are written — see "On par" above), but **no UI exists**. `ListeningStatsViewModel` and `ScrubberHeatViewModel` are in PlayerCore and ready; the shell has no Stats screen or scrubber overlay yet. The overlay is additionally hover-driven, and iOS has no hover — an iOS port would need its own reveal trigger, not a straight lift. |
-| **Queue** | Full sidebar destination, editing (reorder/remove), drag-to-reorder. | `QueueViewModel` is wired in `AppEnvironment` as one of the nine shared VMs, but no dedicated queue screen exists in the iOS shell. |
+| **Queue** | Full sidebar destination, editing (reorder/remove), drag-to-reorder. | The **Up next** sheet of the player: the listener's own queue with reorder and remove, then what follows by itself. |
 | **Visualizer backends** | Metal spectrum (default) + projectM / MilkDrop (always compiled in via `MACAMP_PROJECTM`, LGPL dynamically linked). | Metal spectrum only. projectM is structurally impossible on iOS: the `MACAMP_PROJECTM` flag is never defined for `macampiOS`, and the LGPL dynamic-link strategy cannot be replicated under iOS sandbox rules. |
 
 ---
@@ -227,8 +241,8 @@ These features have no partial implementation in the iOS shell today:
 - **Lyrics browser + sweep** — `LyricsBrowserViewModel` and `LyricsSweepService`
   exist in PlayerCore; no iOS screen presents them.
 - **Favourites surface** — no dedicated Favourites screen or drag-reorderable
-  favourites list. The `isFavourite` per-profile state is stored and the toggle
-  widget exists in shared components; the screen is missing.
+  favourites list. Songs can be marked in the player and in every song's menu, and
+  lists show the heart; the screen is missing.
 - **Folder browsing / watching** — `FolderBrowserViewModel` and `FolderSidebar`
   exist in PlayerCore, but persistent folder watching via FSEvents is macOS-only.
   iOS imports files through the document picker (security-scoped bookmarks) rather

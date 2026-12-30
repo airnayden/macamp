@@ -7,8 +7,8 @@ import SwiftUI
 /// in both, exactly like the display of a real receiver, so everything drawn ON
 /// the glass uses the dark variants regardless of the scheme (see ``SwiftUI/View/onGlass()``).
 ///
-/// These sit beside ``ColorPalette`` rather than inside it: the palette is shared
-/// with the iOS shell, which does not wear this look.
+/// These sit beside ``ColorPalette`` rather than inside it: the palette holds the
+/// plain roles any skin has, these the materials of the hi-fi.
 public struct HiFiColors: Sendable, Equatable {
     /// Metal gradient, top / middle / bottom.
     public var metalTop: AdaptiveColor

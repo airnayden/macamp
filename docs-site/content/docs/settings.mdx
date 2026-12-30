@@ -204,40 +204,42 @@ Several people can share MacAMP, each with their own music folders, favourites, 
 
 ---
 
-## iOS — Settings screen
+## iPhone and iPad
 
-Tap the **Settings** tab (gear icon) to open the settings screen.
+Tap **Settings**.
 
-![iOS Settings screen with ReplayGain, default EQ preset and visualizer mode](/assets/ios-settings.png)
+<img src="/assets/ios-settings.webp" alt="Settings on the iPhone: theme, appearance, artwork and time of night" width={300} height={652} />
 
-### Playback
+### Look
 
-| Setting | Options | Default |
+| Setting | What it does | Default |
 |---|---|---|
-| ReplayGain | Off / Track / Album | Off |
+| Theme | **Neon** or **Tubes**, a warm [tube amplifier](./tube-theme) that is always dark | Neon |
+| Appearance | **Night**, **Day** or **Automatic**, which follows the device. The player stays dark in both. | Automatic |
+| Artwork behind the lists | How much of the MacAMP picture you see behind your music | 40% |
+| Time of night | The light in the picture: **Dawn**, **Sunset**, **Night**, or **Follow the clock** | Night |
+| Colours from the cover | Meters, keys and lights take the colours of the album that is playing | On |
+| Lights follow the music | The city's windows, its sun and the neon move with the sound | On |
+| Moving meters | The player shows the sound as it moves | On |
 
-### Equalizer
+### Sound
 
-| Setting | Options | Default |
+| Setting | What it does | Default |
 |---|---|---|
-| Default Preset | Any named preset / Custom | Flat |
+| Even loudness | **Off**, **Track** or **Album** ([ReplayGain](./equalizer)) | Off |
+| Preset | The equalizer preset | Flat |
+| Visualizer | The kind the visualizer opens with | Bars |
 
-### Visualizer
+MacAMP keeps the preset, faders you moved by hand, even loudness and the visualizer for the next start.
 
-| Setting | Options | Default |
-|---|---|---|
-| Default Mode | Bars / Oscilloscope / Particles / Aurora | Bars |
+<img src="/assets/ios-settings-more.webp" alt="Settings on the iPhone, further down: the switches of Look, then Sound" width={300} height={652} />
 
-### Metadata
+### Library
 
-**Auto-fill Tags on Import** is off by default. When enabled, new imports can
-fetch missing tags and lyrics from online services. While enrichment runs, this
-section shows a progress count and bar.
-
-![iOS Settings scrolled to Metadata and About](/assets/ios-settings-more.png)
+**Auto-fill Tags on Import** is off by default. Switched on, MacAMP looks up missing tags for the music you add. A bar shows how far it is.
 
 ### About
 
-Shows the MacAMP version number and a link to the **Acknowledgments** screen listing bundled open-source libraries.
+Shows the version of MacAMP, and the **Acknowledgments** with the open-source libraries it uses.
 
 The following features are macOS only and have no equivalent in the iOS app: output device picker, auto sample rate, loudness scanning and tag writing, crossfeed, and parametric EQ.

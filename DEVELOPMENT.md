@@ -387,6 +387,7 @@ Full attribution, license texts, and redistribution notes: [`docs-site/content/d
 Package.swift                        PlayerCore modules + test targets
 macOS/Project.swift                  macampMac Tuist target (single macOS target; includes projectM + AI connectors)
 iOS/Project.swift                    macampiOS Tuist target
+Shared/                              Views, fonts and artwork compiled into both apps (may use AppKit/UIKit)
 Workspace.swift                      Tuist workspace root
 Spikes/ADR-audio-engine.md           Audio engine decision record (Option A)
 .opencode/skills/macamp/SKILL.md     Engineering contract + invariants (read this)
