@@ -1,48 +1,42 @@
-// MCPHTTPFraming — the HTTP/1.1 wire under the MCP transport, hand-rolled and PURE.
+// HTTPFraming — the HTTP/1.1 wire under the MCP server and the phone remote, hand-rolled and PURE.
 //
-// The SDK's HTTP server transports are framework-agnostic by design: they consume
-// an `HTTPRequest` and produce an `HTTPResponse`, and the socket layer is ours to
-// supply. This file IS that layer's grammar, with no `Network` import anywhere —
-// which is what lets every framing rule below (partial reads, pipelining, the
-// header ceiling, a refused chunked upload) be driven by an ordinary unit test
-// instead of by opening a port.
+// There is no `Network` import anywhere, which is what lets every framing rule below
+// (partial reads, pipelining, the header ceiling, a refused chunked upload) be driven by an
+// ordinary unit test instead of by opening a port.
 //
-// The subset is deliberately only what MCP's streamable HTTP speaks:
+// The subset is deliberately only what the two servers speak:
 //
 //   * REQUESTS are `Content-Length`-framed. A chunked request is REFUSED rather
-//     than guessed at — no MCP client sends one, and a decoder written for a
-//     shape nobody exercises is a decoder that is wrong in the dark.
+//     than guessed at — no MCP client and no browser sends one here, and a decoder
+//     written for a shape nobody exercises is a decoder that is wrong in the dark.
 //   * RESPONSES are `Content-Length`-framed, except an SSE stream, which is
 //     `Transfer-Encoding: chunked`. Chunked rather than body-until-EOF so the
 //     connection survives the stream and a pipelining client is never punished
 //     for reusing it.
 import Foundation
-import MCP
 
 /// A parsed request line plus headers plus body, as values.
 ///
-/// Not `MCP.HTTPRequest` directly because that type is not `Equatable`, and the
-/// whole point of this layer is that a test can state the expected frame.
-struct MCPHTTPRequestHead: Equatable {
+/// `Equatable` because the whole point of this layer is that a test can state the
+/// expected frame.
+struct HTTPRequestHead: Equatable {
     var method: String
     /// The request target as written, query string included.
     var target: String
     var headers: [String: String]
     var body: Data
 
-    /// The transport's own request shape. `path` drops the query: the validators
-    /// that read it match on `/mcp` and `/.well-known/…`, never on parameters.
-    var transportRequest: HTTPRequest {
-        HTTPRequest(
-            method: method,
-            headers: headers,
-            body: body.isEmpty ? nil : body,
-            path: target.split(separator: "?", maxSplits: 1).first.map(String.init) ?? target
-        )
+    /// The target without its query string.
+    var path: String {
+        target.split(separator: "?", maxSplits: 1).first.map(String.init) ?? target
+    }
+
+    func header(_ name: String) -> String? {
+        headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
     }
 }
 
-enum MCPHTTPParseFailure: Error, Equatable {
+enum HTTPParseFailure: Error, Equatable {
     case malformedRequestLine
     case malformedHeader
     case headersTooLarge
@@ -56,38 +50,38 @@ enum MCPHTTPParseFailure: Error, Equatable {
 /// `append` returns EVERY complete request the buffer now holds, so a single read
 /// carrying two pipelined POSTs yields two — dropping the second (the naive
 /// "parse one frame per read" shape) loses a request with no error anywhere.
-struct MCPHTTPRequestParser {
+struct HTTPRequestParser {
     /// A ceiling on the head, not on the request: a peer that never sends the
     /// blank line would otherwise grow this buffer without bound.
     static let maximumHeaderBytes = 16 * 1024
-    /// Every MCP body is a JSON-RPC message. A megabyte is orders of magnitude
-    /// past the largest one this server can provoke.
+    /// Every body is a small JSON message. A megabyte is orders of magnitude past the
+    /// largest one either server can provoke.
     static let maximumBodyBytes = 1024 * 1024
 
     private static let headerTerminator = Data("\r\n\r\n".utf8)
 
     private var buffer = Data()
 
-    mutating func append(_ bytes: Data) throws -> [MCPHTTPRequestHead] {
+    mutating func append(_ bytes: Data) throws -> [HTTPRequestHead] {
         buffer.append(bytes)
-        var parsed: [MCPHTTPRequestHead] = []
+        var parsed: [HTTPRequestHead] = []
         while let head = try parseOne() {
             parsed.append(head)
         }
         return parsed
     }
 
-    private mutating func parseOne() throws -> MCPHTTPRequestHead? {
+    private mutating func parseOne() throws -> HTTPRequestHead? {
         guard let terminator = buffer.firstRange(of: Self.headerTerminator) else {
-            guard buffer.count <= Self.maximumHeaderBytes else { throw MCPHTTPParseFailure.headersTooLarge }
+            guard buffer.count <= Self.maximumHeaderBytes else { throw HTTPParseFailure.headersTooLarge }
             return nil
         }
         let headBytes = buffer[buffer.startIndex ..< terminator.lowerBound]
-        guard headBytes.count <= Self.maximumHeaderBytes else { throw MCPHTTPParseFailure.headersTooLarge }
+        guard headBytes.count <= Self.maximumHeaderBytes else { throw HTTPParseFailure.headersTooLarge }
 
         var head = try Self.parseHead(headBytes)
         guard head.headers.first(where: { $0.key.lowercased() == "transfer-encoding" }) == nil else {
-            throw MCPHTTPParseFailure.chunkedRequestUnsupported
+            throw HTTPParseFailure.chunkedRequestUnsupported
         }
         let length = try Self.contentLength(head.headers)
 
@@ -102,32 +96,32 @@ struct MCPHTTPRequestParser {
     private static func contentLength(_ headers: [String: String]) throws -> Int {
         guard let raw = headers.first(where: { $0.key.lowercased() == "content-length" })?.value else { return 0 }
         guard let length = Int(raw.trimmingCharacters(in: .whitespaces)), length >= 0 else {
-            throw MCPHTTPParseFailure.malformedHeader
+            throw HTTPParseFailure.malformedHeader
         }
-        guard length <= maximumBodyBytes else { throw MCPHTTPParseFailure.bodyTooLarge }
+        guard length <= maximumBodyBytes else { throw HTTPParseFailure.bodyTooLarge }
         return length
     }
 
     /// The request line and headers only. `body` is EMPTY and invalid until the
     /// caller fills it from the bytes after the terminator.
-    private static func parseHead(_ bytes: some DataProtocol) throws -> MCPHTTPRequestHead {
-        guard let text = String(bytes: bytes, encoding: .utf8) else { throw MCPHTTPParseFailure.malformedRequestLine }
+    private static func parseHead(_ bytes: some DataProtocol) throws -> HTTPRequestHead {
+        guard let text = String(bytes: bytes, encoding: .utf8) else { throw HTTPParseFailure.malformedRequestLine }
         var lines = text.components(separatedBy: "\r\n")
-        guard !lines.isEmpty else { throw MCPHTTPParseFailure.malformedRequestLine }
+        guard !lines.isEmpty else { throw HTTPParseFailure.malformedRequestLine }
 
         let requestLine = lines.removeFirst().split(separator: " ", omittingEmptySubsequences: true)
         guard requestLine.count >= 3, requestLine[2].hasPrefix("HTTP/") else {
-            throw MCPHTTPParseFailure.malformedRequestLine
+            throw HTTPParseFailure.malformedRequestLine
         }
 
         var headers: [String: String] = [:]
         for line in lines where !line.isEmpty {
-            guard let separator = line.firstIndex(of: ":") else { throw MCPHTTPParseFailure.malformedHeader }
+            guard let separator = line.firstIndex(of: ":") else { throw HTTPParseFailure.malformedHeader }
             let name = String(line[line.startIndex ..< separator]).trimmingCharacters(in: .whitespaces)
-            guard !name.isEmpty else { throw MCPHTTPParseFailure.malformedHeader }
+            guard !name.isEmpty else { throw HTTPParseFailure.malformedHeader }
             headers[name] = String(line[line.index(after: separator)...]).trimmingCharacters(in: .whitespaces)
         }
-        return MCPHTTPRequestHead(
+        return HTTPRequestHead(
             method: String(requestLine[0]),
             target: String(requestLine[1]),
             headers: headers,
@@ -136,8 +130,8 @@ struct MCPHTTPRequestParser {
     }
 }
 
-/// Serialises an `HTTPResponse` back onto the wire.
-enum MCPHTTPResponseWriter {
+/// Puts a response onto the wire.
+enum HTTPResponseWriter {
     /// The head plus the whole body, for every response that knows its length.
     static func framed(status: Int, headers: [String: String], body: Data?) -> Data {
         var response = head(
@@ -173,7 +167,7 @@ enum MCPHTTPResponseWriter {
     private static func head(status: Int, headers: [String: String]) -> Data {
         var text = "HTTP/1.1 \(status) \(reason(status))\r\n"
         var merged = headers
-        merged["Connection"] = "keep-alive"
+        merged["Connection"] = headers["Connection"] ?? "keep-alive"
         for name in merged.keys.sorted() {
             text += "\(name): \(merged[name] ?? "")\r\n"
         }
@@ -181,20 +175,24 @@ enum MCPHTTPResponseWriter {
         return Data(text.utf8)
     }
 
-    /// Only the codes this server can actually emit. An unlisted one still frames
+    /// Only the codes these servers can actually emit. An unlisted one still frames
     /// correctly — the reason phrase is advisory, and no client parses it.
     private static let reasonPhrases: [Int: String] = [
         200: "OK",
         202: "Accepted",
+        304: "Not Modified",
         400: "Bad Request",
+        401: "Unauthorized",
         403: "Forbidden",
         404: "Not Found",
         405: "Method Not Allowed",
         406: "Not Acceptable",
         409: "Conflict",
+        410: "Gone",
         413: "Content Too Large",
         415: "Unsupported Media Type",
         421: "Misdirected Request",
+        429: "Too Many Requests",
         431: "Request Header Fields Too Large",
         500: "Internal Server Error",
     ]
@@ -204,7 +202,7 @@ enum MCPHTTPResponseWriter {
     }
 }
 
-extension MCPHTTPParseFailure {
+extension HTTPParseFailure {
     /// The status this refusal is answered with before the connection is dropped.
     var status: Int {
         switch self {

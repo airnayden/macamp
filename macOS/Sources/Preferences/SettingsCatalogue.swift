@@ -7,7 +7,7 @@ import Foundation
 import Persistence
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, look, library, playback, downloads, karaoke, profiles, intelligence
+    case general, look, library, playback, downloads, karaoke, profiles, remote, intelligence
 
     var id: String {
         rawValue
@@ -22,6 +22,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .downloads: PreferencesStrings.tabDownloads
         case .karaoke: PreferencesStrings.tabKaraoke
         case .profiles: SettingsStrings.listeners
+        case .remote: SettingsStrings.remote
         case .intelligence: SettingsStrings.assistant
         }
     }
@@ -62,7 +63,8 @@ struct Setting: Identifiable, Hashable {
 // MARK: - The settings
 
 extension Setting {
-    static let all: [Setting] = general + look + library + playback + downloads + karaoke + listeners + assistant
+    static let all: [Setting] = general + look + library + playback + downloads + karaoke
+        + listeners + phoneRemote + assistant
 
     static let language = Setting(
         .general, "language", PreferencesStrings.language, PreferencesStrings.languageCaption
@@ -201,6 +203,18 @@ extension Setting {
         words: SettingsStrings.moveListenerWords
     )
     private static let listeners = [separateListeners, people, moveListener]
+
+    static let useRemote = Setting(
+        .remote, "useRemote", SettingsStrings.phoneRemote, SettingsStrings.phoneRemoteDetail,
+        words: SettingsStrings.phoneRemoteWords
+    )
+    static let phones = Setting(.remote, "phones", SettingsStrings.phones, SettingsStrings.phonesDetail)
+    static let keepAwake = Setting(.remote, "keepAwake", SettingsStrings.keepAwake, SettingsStrings.keepAwakeDetail)
+    static let awayFromHome = Setting(
+        .remote, "awayFromHome", SettingsStrings.awayFromHome, SettingsStrings.awayFromHomeDetail,
+        words: SettingsStrings.awayFromHomeWords
+    )
+    private static let phoneRemote = [useRemote, phones, keepAwake, awayFromHome]
 
     static let useAssistant = Setting(
         .intelligence, "useAssistant", SettingsStrings.useAssistant, SettingsStrings.useAssistantDetail,

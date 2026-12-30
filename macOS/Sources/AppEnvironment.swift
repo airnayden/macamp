@@ -190,6 +190,8 @@ public final class AppEnvironment {
     @ObservationIgnored private(set) lazy var externalAccess = MCPExternalAccessModel(
         toolbox: { [weak self] in await self?.currentExternalToolbox }
     )
+    /// The phone remote, assigned ONLY by ``connectRemote(settings:)``. OFF by default.
+    @ObservationIgnored var remote: RemoteAccessModel?
     /// The CLIENT half: the tools the listener's own MCP servers publish. Outlives
     /// ``intelligence`` exactly as ``externalAccess`` does, and is assigned ONLY by
     /// `AppEnvironment+MCPTools.swift` — read-only everywhere else.

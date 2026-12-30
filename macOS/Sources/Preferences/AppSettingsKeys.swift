@@ -139,6 +139,12 @@ enum AppSettingsKeys {
     static let dimsWhileBrowsing = "com.example.macamp.settings.look.dimWhileBrowsing"
     static let drivesWhenIdle = "com.example.macamp.settings.look.driveWhenIdle"
     static let showsMenuBarPlayer = "com.example.macamp.settings.menuBarPlayer"
+    // PHONE REMOTE — see `AppSettings+Remote`. The phones themselves are kept by
+    // `RemoteAccessModel`.
+    static let remoteEnabled = "com.example.macamp.settings.remote.enabled"
+    static let remoteKeepsAwake = "com.example.macamp.settings.remote.keepsAwake"
+    static let remoteUsesTailscale = "com.example.macamp.settings.remote.tailscale"
+    static let remotePort = "com.example.macamp.settings.remote.port"
     static let previewSuite = "com.example.macamp.settings.preview"
 
     // Single source of key truth: the active/last-active profile ids are owned,

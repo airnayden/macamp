@@ -71,6 +71,7 @@ import Visualizer
             // this the Downloads pane has no view model under XCUITest and every
             // assertion about it would pass or fail for the wrong reason.
             environment.connectDownloads(settings: settings)
+            environment.connectRemote(settings: settings)
             return environment
         }
 

@@ -34,6 +34,19 @@ struct SettingsCatalogueTests {
         #expect(Setting.matching(page, in: all) == [one, two])
     }
 
+    @Test(
+        "the phone remote is found by the words people have for it",
+        arguments: ["phone", "wifi", "qr", "browser", "remote"]
+    )
+    func phoneRemote(_ word: String) {
+        #expect(Setting.matching(word)?.contains(.useRemote) == true)
+    }
+
+    @Test("the way in from outside is found by the name of the app it needs")
+    func tailscale() {
+        #expect(Setting.matching("tailscale") == [.awayFromHome])
+    }
+
     @Test("a control stands beside its words until they would be left with too little room")
     func besideOrBelow() {
         #expect(BesideOrBelow.fitsBeside(width: 560, control: 200))

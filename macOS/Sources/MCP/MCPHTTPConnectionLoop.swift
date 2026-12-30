@@ -25,10 +25,6 @@ import MCP
 import Network
 
 enum MCPHTTPConnectionLoop {
-    /// One read is at most this many bytes. The parser reassembles, so the value
-    /// trades syscalls against peak buffer, nothing else.
-    static let readChunkBytes = 64 * 1024
-
     static func run(connection: NWConnection, source: MCPToolboxSource, port: Int) async {
         defer { connection.cancel() }
         let transport = MCPServerFactory.transport(port: port)
@@ -44,19 +40,19 @@ enum MCPHTTPConnectionLoop {
     }
 
     private static func serve(connection: NWConnection, transport: StatelessHTTPServerTransport) async {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         while !Task.isCancelled {
             let received: (data: Data?, isComplete: Bool)
             do {
-                received = try await receive(on: connection)
+                received = try await connection.receiveSome()
             } catch {
                 return
             }
             if let data = received.data, !data.isEmpty {
-                let heads: [MCPHTTPRequestHead]
+                let heads: [HTTPRequestHead]
                 do {
                     heads = try parser.append(data)
-                } catch let failure as MCPHTTPParseFailure {
+                } catch let failure as HTTPParseFailure {
                     try? await refuse(failure, on: connection)
                     return
                 } catch {
@@ -79,77 +75,55 @@ enum MCPHTTPConnectionLoop {
 // MARK: - Wire
 
 private extension MCPHTTPConnectionLoop {
-    static func receive(on connection: NWConnection) async throws -> (Data?, Bool) {
-        try await withCheckedThrowingContinuation { continuation in
-            connection
-                .receive(minimumIncompleteLength: 1, maximumLength: readChunkBytes) { data, _, isComplete, error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume(returning: (data, isComplete))
-                    }
-                }
-        }
-    }
-
-    static func send(_ payload: Data, on connection: NWConnection) async throws {
-        guard !payload.isEmpty else { return }
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-            connection.send(content: payload, completion: .contentProcessed { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
-            })
-        }
-    }
-
     static func write(_ response: HTTPResponse, to connection: NWConnection) async throws {
         guard case let .stream(events, headers) = response else {
-            try await send(
-                MCPHTTPResponseWriter.framed(
+            try await connection.sendAll(
+                HTTPResponseWriter.framed(
                     status: response.statusCode,
                     headers: response.headers,
                     body: response.bodyData
-                ),
-                on: connection
+                )
             )
             return
         }
-        try await send(
-            MCPHTTPResponseWriter.chunkedHead(status: response.statusCode, headers: headers),
-            on: connection
+        try await connection.sendAll(
+            HTTPResponseWriter.chunkedHead(status: response.statusCode, headers: headers)
         )
         for try await event in events {
-            try await send(MCPHTTPResponseWriter.chunk(event), on: connection)
+            try await connection.sendAll(HTTPResponseWriter.chunk(event))
         }
-        try await send(MCPHTTPResponseWriter.terminator, on: connection)
+        try await connection.sendAll(HTTPResponseWriter.terminator)
     }
 
     /// A framing refusal is answered before the connection is dropped, because a
     /// silently closed socket is indistinguishable from a crash at the other end.
-    static func refuse(_ failure: MCPHTTPParseFailure, on connection: NWConnection) async throws {
-        try await send(
-            MCPHTTPResponseWriter.framed(
+    static func refuse(_ failure: HTTPParseFailure, on connection: NWConnection) async throws {
+        try await connection.sendAll(
+            HTTPResponseWriter.framed(
                 status: failure.status,
                 headers: ["Content-Type": "text/plain; charset=utf-8"],
                 body: Data("\(failure)\n".utf8)
-            ),
-            on: connection
+            )
         )
     }
 
     /// The same courtesy when the pair itself could not be started: say so, rather
     /// than hanging up on a client that would otherwise wait for a response.
     static func refuse(on connection: NWConnection) async throws {
-        try await send(
-            MCPHTTPResponseWriter.framed(
+        try await connection.sendAll(
+            HTTPResponseWriter.framed(
                 status: 500,
                 headers: ["Content-Type": "text/plain; charset=utf-8"],
                 body: Data("could not start an MCP server for this connection\n".utf8)
-            ),
-            on: connection
+            )
         )
+    }
+}
+
+extension HTTPRequestHead {
+    /// The transport's own request shape. `path` drops the query: the validators
+    /// that read it match on `/mcp` and `/.well-known/…`, never on parameters.
+    var transportRequest: HTTPRequest {
+        HTTPRequest(method: method, headers: headers, body: body.isEmpty ? nil : body, path: path)
     }
 }

@@ -192,6 +192,7 @@ private struct SettingsPage: View {
         case .downloads: DownloadsSettings()
         case .karaoke: KaraokeSettings()
         case .profiles: ListenerSettings()
+        case .remote: PhoneRemoteSettings()
         case .intelligence: AssistantSettings()
         }
     }

@@ -215,6 +215,11 @@ private let downloaderToolResources: ResourceFileElements = [
 /// have to register the whole resource directory.
 private let displayFonts: ResourceFileElement = .folderReference(path: "../Shared/Fonts")
 
+/// The page a phone gets from the phone remote. A folder of its own keeps `index.html` and
+/// the rest apart from everything else in `Contents/Resources`; `RemotePage` serves these
+/// files and no others.
+private let remotePage: ResourceFileElement = .folderReference(path: "Resources/Remote")
+
 /// The optional model, the downloader paperwork and its yt-dlp tree, plus the
 /// curated projectM preset + texture packs, which are committed under
 /// `Vendor/projectM/` and ship in every build.
@@ -227,6 +232,7 @@ private let appResources: ResourceFileElements = .resources(
     separationModelResources.resources + downloaderToolResources.resources + [
         downloaderYtDlpTree,
         displayFonts,
+        remotePage,
         .folderReference(path: "Vendor/projectM/presets"),
         .folderReference(path: "Vendor/projectM/textures"),
     ]

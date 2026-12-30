@@ -7,7 +7,7 @@
 //
 // So this suite drives the PRODUCTION composition — `MCPServerFactory.transport`
 // and `MCPServerFactory.make`, the same two calls `MCPHTTPConnectionLoop` makes —
-// through `handleRequest`, using the framer's own `MCPHTTPRequestHead`. It is the
+// through `handleRequest`, using the framer's own `HTTPRequestHead`. It is the
 // whole server minus the socket.
 import Foundation
 import GRDB
@@ -70,7 +70,7 @@ struct MCPStatelessTransportTests {
             "Accept": "application/json, text/event-stream",
         ]
         merged.merge(headers) { _, new in new }
-        return MCPHTTPRequestHead(method: method, target: "/mcp", headers: merged, body: Data(body.utf8))
+        return HTTPRequestHead(method: method, target: "/mcp", headers: merged, body: Data(body.utf8))
             .transportRequest
     }
 

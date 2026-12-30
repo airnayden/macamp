@@ -29,7 +29,6 @@
 // outbound transport) and finds none, which stays true by construction.
 import Foundation
 import Network
-import os
 
 /// What the listener is actually doing, as one value the pane can render.
 enum MCPServerStatus: Equatable {
@@ -92,7 +91,7 @@ actor MCPLibraryServer: MCPExternalAccessServing {
             Task { await self?.accept(connection, source: source, port: port) }
         }
 
-        switch await ready(listener) {
+        switch await listener.startAndWait(queue: queue) {
         case .ready:
             self.listener = listener
             observeFailure(of: listener)
@@ -141,30 +140,6 @@ private extension MCPLibraryServer {
         parameters.includePeerToPeer = false
         (parameters.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options)?.noDelay = true
         return parameters
-    }
-
-    /// The first terminal state the listener reaches. `stateUpdateHandler` fires
-    /// repeatedly, so the continuation is guarded by a lock rather than by hope.
-    func ready(_ listener: NWListener) async -> NWListener.State {
-        let queue = queue
-        return await withCheckedContinuation { (continuation: CheckedContinuation<NWListener.State, Never>) in
-            let resumed = OSAllocatedUnfairLock(initialState: false)
-            listener.stateUpdateHandler = { state in
-                switch state {
-                case .ready, .failed, .cancelled:
-                    let isFirst = resumed.withLock { done in
-                        defer { done = true }
-                        return !done
-                    }
-                    if isFirst { continuation.resume(returning: state) }
-                case .setup, .waiting:
-                    break
-                @unknown default:
-                    break
-                }
-            }
-            listener.start(queue: queue)
-        }
     }
 
     /// Keeps reporting after start-up: a listener can fail later (the interface

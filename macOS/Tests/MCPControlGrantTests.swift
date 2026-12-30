@@ -118,7 +118,7 @@ struct MCPControlGrantTests {
     }
 
     private static func request(body: String) -> HTTPRequest {
-        MCPHTTPRequestHead(
+        HTTPRequestHead(
             method: "POST",
             target: "/mcp",
             headers: [

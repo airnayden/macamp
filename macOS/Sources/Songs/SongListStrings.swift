@@ -161,34 +161,40 @@ enum SongListStrings {
         ))
     }
 
-    static func count(_ count: Int) -> String {
+    /// - Parameter locale: another language than MacAMP's own, for a phone that asks for one.
+    static func count(_ count: Int, in locale: Locale? = nil) -> String {
         inflected(LocalizedStringResource(
             "app.songs.count",
             defaultValue: "^[\(count) song](inflect: true)",
             comment: "How many songs a list holds"
-        ))
+        ), in: locale)
     }
 
     /// `26 songs, 1 hour, 42 minutes`: what a list holds and how long it plays.
-    static func summary(count: Int, seconds: Double) -> String {
-        let songs = self.count(count)
-        guard let time = playingTime(seconds) else { return songs }
+    static func summary(count: Int, seconds: Double, in locale: Locale? = nil) -> String {
+        let songs = self.count(count, in: locale)
+        guard let time = playingTime(seconds, in: locale) else { return songs }
         return String(localized: LocalizedStringResource(
             "app.songs.summary",
             defaultValue: "\(songs), \(time)",
             comment: "Line beside the title of a song list. First how many songs, then how long they play together, e.g. '26 songs, 1 hour, 42 minutes'"
-        ))
+        ).speaking(locale))
     }
 
-    /// The two largest units that say something, `nil` under a minute.
-    static func playingTime(_ seconds: Double) -> String? {
+    /// The two largest units that say something, `nil` under a minute. Shorter for a phone:
+    /// `1h 42m`.
+    static func playingTime(_ seconds: Double, in locale: Locale? = nil) -> String? {
         guard seconds.isFinite, seconds >= 60 else { return nil }
+        let units: Set<Duration.UnitsFormatStyle.Unit> = [.days, .hours, .minutes]
+        guard let locale else {
+            return Duration.seconds(seconds).formatted(.units(allowed: units, width: .wide, maximumUnitCount: 2))
+        }
         return Duration.seconds(seconds).formatted(
-            .units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 2)
+            .units(allowed: units, width: .narrow, maximumUnitCount: 2).locale(locale)
         )
     }
 
-    private static func inflected(_ resource: LocalizedStringResource) -> String {
-        String(AttributedString(localized: resource).inflected().characters)
+    private static func inflected(_ resource: LocalizedStringResource, in locale: Locale? = nil) -> String {
+        String(AttributedString(localized: resource.speaking(locale)).inflected().characters)
     }
 }

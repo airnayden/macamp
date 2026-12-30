@@ -1,4 +1,4 @@
-// MCPHTTPFramingTests — the hand-rolled HTTP/1.1 wire, driven without a socket.
+// HTTPFramingTests — the hand-rolled HTTP/1.1 wire, driven without a socket.
 //
 // The framer is the one piece of this wave with no library behind it, so it is the
 // one piece that gets exhaustive unit coverage. Every case here is a real thing a
@@ -8,8 +8,8 @@ import Foundation
 @testable import MacAMP
 import Testing
 
-@Suite("MCP HTTP framing")
-struct MCPHTTPFramingTests {
+@Suite("HTTP framing")
+struct HTTPFramingTests {
     private static func request(
         method: String = "POST",
         target: String = "/mcp",
@@ -28,9 +28,9 @@ struct MCPHTTPFramingTests {
 
     @Test("a request split one byte per read yields exactly one frame, at the last byte")
     func partialReadsReassemble() throws {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         let bytes = Array(Self.request(body: #"{"jsonrpc":"2.0"}"#))
-        var produced: [MCPHTTPRequestHead] = []
+        var produced: [HTTPRequestHead] = []
         for (index, byte) in bytes.enumerated() {
             let heads = try parser.append(Data([byte]))
             produced += heads
@@ -45,7 +45,7 @@ struct MCPHTTPFramingTests {
 
     @Test("two pipelined requests in ONE read produce TWO frames, in order")
     func pipeliningProducesEveryFrame() throws {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         var buffer = Self.request(body: #"{"id":1}"#)
         buffer.append(Self.request(method: "DELETE", body: ""))
         let heads = try parser.append(buffer)
@@ -57,7 +57,7 @@ struct MCPHTTPFramingTests {
 
     @Test("a frame that arrives after a partial one is still parsed from the same buffer")
     func aSplitBoundaryDoesNotLoseTheSecondFrame() throws {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         var buffer = Self.request(body: #"{"id":1}"#)
         let second = Self.request(body: #"{"id":2}"#)
         buffer.append(second.prefix(10))
@@ -69,46 +69,46 @@ struct MCPHTTPFramingTests {
 
     @Test("headers that never terminate are refused once past the ceiling, with 431")
     func oversizedHeadersAreRefused() {
-        var parser = MCPHTTPRequestParser()
-        let filler = Data(String(repeating: "x", count: MCPHTTPRequestParser.maximumHeaderBytes + 1).utf8)
-        #expect(throws: MCPHTTPParseFailure.headersTooLarge) {
+        var parser = HTTPRequestParser()
+        let filler = Data(String(repeating: "x", count: HTTPRequestParser.maximumHeaderBytes + 1).utf8)
+        #expect(throws: HTTPParseFailure.headersTooLarge) {
             _ = try parser.append(filler)
         }
-        #expect(MCPHTTPParseFailure.headersTooLarge.status == 431)
+        #expect(HTTPParseFailure.headersTooLarge.status == 431)
     }
 
     @Test("a chunked request is refused rather than guessed at")
     func chunkedRequestsAreRefused() {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         let raw = Data("POST /mcp HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n".utf8)
-        #expect(throws: MCPHTTPParseFailure.chunkedRequestUnsupported) {
+        #expect(throws: HTTPParseFailure.chunkedRequestUnsupported) {
             _ = try parser.append(raw)
         }
     }
 
     @Test("a body past the ceiling is refused before a byte of it is buffered, with 413")
     func oversizedBodiesAreRefused() {
-        var parser = MCPHTTPRequestParser()
-        let length = MCPHTTPRequestParser.maximumBodyBytes + 1
+        var parser = HTTPRequestParser()
+        let length = HTTPRequestParser.maximumBodyBytes + 1
         let raw = Data("POST /mcp HTTP/1.1\r\nContent-Length: \(length)\r\n\r\n".utf8)
-        #expect(throws: MCPHTTPParseFailure.bodyTooLarge) {
+        #expect(throws: HTTPParseFailure.bodyTooLarge) {
             _ = try parser.append(raw)
         }
-        #expect(MCPHTTPParseFailure.bodyTooLarge.status == 413)
+        #expect(HTTPParseFailure.bodyTooLarge.status == 413)
     }
 
     @Test("a request line that is not a request line is refused")
     func malformedRequestLinesAreRefused() {
-        var parser = MCPHTTPRequestParser()
-        #expect(throws: MCPHTTPParseFailure.malformedRequestLine) {
+        var parser = HTTPRequestParser()
+        #expect(throws: HTTPParseFailure.malformedRequestLine) {
             _ = try parser.append(Data("HELLO\r\n\r\n".utf8))
         }
     }
 
     @Test("a header with no colon is refused")
     func malformedHeadersAreRefused() {
-        var parser = MCPHTTPRequestParser()
-        #expect(throws: MCPHTTPParseFailure.malformedHeader) {
+        var parser = HTTPRequestParser()
+        #expect(throws: HTTPParseFailure.malformedHeader) {
             _ = try parser.append(Data("GET /mcp HTTP/1.1\r\nnonsense\r\n\r\n".utf8))
         }
     }
@@ -117,7 +117,7 @@ struct MCPHTTPFramingTests {
 
     @Test("header lookup is case-insensitive through the transport request, query stripped from the path")
     func headersAndPathReachTheTransport() throws {
-        var parser = MCPHTTPRequestParser()
+        var parser = HTTPRequestParser()
         let raw = Data("GET /mcp?x=1 HTTP/1.1\r\nMCP-SESSION-ID: abc\r\n\r\n".utf8)
         let head = try #require(try parser.append(raw).first)
         #expect(head.target == "/mcp?x=1")
@@ -132,7 +132,7 @@ struct MCPHTTPFramingTests {
     @Test("a length-framed response carries Content-Length and keeps the connection")
     func framedResponsesAreComplete() throws {
         let body = Data(#"{"ok":true}"#.utf8)
-        let bytes = MCPHTTPResponseWriter.framed(
+        let bytes = HTTPResponseWriter.framed(
             status: 200,
             headers: ["Content-Type": "application/json"],
             body: body
@@ -146,7 +146,7 @@ struct MCPHTTPFramingTests {
 
     @Test("a bodyless response still states a zero length, so a client does not wait")
     func bodylessResponsesStateZeroLength() throws {
-        let bytes = MCPHTTPResponseWriter.framed(status: 202, headers: [:], body: nil)
+        let bytes = HTTPResponseWriter.framed(status: 202, headers: [:], body: nil)
         let text = try #require(String(bytes: bytes, encoding: .utf8))
         #expect(text.hasPrefix("HTTP/1.1 202 Accepted\r\n"))
         #expect(text.contains("Content-Length: 0\r\n"))
@@ -155,16 +155,16 @@ struct MCPHTTPFramingTests {
     @Test("an SSE response is chunked, never length-framed, and terminates")
     func streamResponsesAreChunked() throws {
         let head = try #require(String(
-            bytes: MCPHTTPResponseWriter.chunkedHead(status: 200, headers: ["Content-Type": "text/event-stream"]),
+            bytes: HTTPResponseWriter.chunkedHead(status: 200, headers: ["Content-Type": "text/event-stream"]),
             encoding: .utf8
         ))
         #expect(head.contains("Transfer-Encoding: chunked\r\n"))
         #expect(!head.contains("Content-Length"))
 
         let payload = Data("data: hi\n\n".utf8)
-        let chunk = try #require(String(bytes: MCPHTTPResponseWriter.chunk(payload), encoding: .utf8))
+        let chunk = try #require(String(bytes: HTTPResponseWriter.chunk(payload), encoding: .utf8))
         #expect(chunk == "a\r\ndata: hi\n\n\r\n")
-        #expect(MCPHTTPResponseWriter.chunk(Data()).isEmpty)
-        #expect(MCPHTTPResponseWriter.terminator == Data("0\r\n\r\n".utf8))
+        #expect(HTTPResponseWriter.chunk(Data()).isEmpty)
+        #expect(HTTPResponseWriter.terminator == Data("0\r\n\r\n".utf8))
     }
 }

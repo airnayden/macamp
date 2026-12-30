@@ -18,6 +18,7 @@ final class SettingsWindowTests: XCTestCase {
         ("downloads", "preferences.downloads.formatPicker"),
         ("karaoke", "preferences.karaoke.toggle"),
         ("profiles", "preferences.profiles.toggle"),
+        ("remote", "preferences.remote.toggle"),
         ("intelligence", "intelligence.masterToggle"),
     ]
 

@@ -33,6 +33,17 @@ public extension PlaylistRepository {
         }
     }
 
+    /// Which of a profile's playlists a song is in already.
+    func playlistIDs(containing trackId: Int64, profileId: Int64) async throws -> Set<Int64> {
+        try await dbWriter.read { db in
+            try Int64.fetchSet(db, sql: """
+            SELECT playlistTrack.playlistId FROM playlistTrack
+            JOIN playlist ON playlist.id = playlistTrack.playlistId
+            WHERE playlistTrack.trackId = ? AND playlist.profileId = ?
+            """, arguments: [trackId, profileId])
+        }
+    }
+
     /// Every song of a playlist in its order, for putting the whole of it in the player.
     func songs(inPlaylist playlistId: Int64) async throws -> [TrackRecord] {
         try await dbWriter.read { db in

@@ -60,6 +60,7 @@ public extension AppEnvironment {
         environment.connectOutputRouting(settings: settings)
         environment.connectCrossfeed()
         environment.connectParametricEqualizer()
+        environment.connectRemote(settings: settings)
         return environment
     }
 

@@ -54,13 +54,13 @@ extension AppSettings {
         set { store(newValue, \.showsMenuBarPlayer, AppSettingsKeys.showsMenuBarPlayer) }
     }
 
-    /// All of these are on until somebody switches them off.
-    private func stored(_ path: KeyPath<AppSettings, Bool>, _ key: String) -> Bool {
+    /// - Parameter shipped: what it is until somebody chooses.
+    func stored(_ path: KeyPath<AppSettings, Bool>, _ key: String, shipped: Bool = true) -> Bool {
         access(keyPath: path)
-        return defaults.object(forKey: key) as? Bool ?? true
+        return defaults.object(forKey: key) as? Bool ?? shipped
     }
 
-    private func store(_ value: Bool, _ path: KeyPath<AppSettings, Bool>, _ key: String) {
+    func store(_ value: Bool, _ path: KeyPath<AppSettings, Bool>, _ key: String) {
         withMutation(keyPath: path) { defaults.set(value, forKey: key) }
     }
 }

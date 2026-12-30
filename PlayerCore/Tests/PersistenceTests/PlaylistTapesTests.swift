@@ -53,6 +53,22 @@ struct PlaylistTapesTests {
         #expect(try await playlists.songs(inPlaylist: 9999).isEmpty)
     }
 
+    @Test("the playlists a song is in are found, and only this listener's")
+    func containing() async throws {
+        let one = try #require(try await playlists.create(named: "One", profileId: profile).id)
+        let two = try #require(try await playlists.create(named: "Two", profileId: profile).id)
+        let theirs = try #require(
+            try await playlists.create(named: "Theirs", profileId: ProfileRecord.guestID).id
+        )
+        let song = try song("Song", 10), other = try self.song("Other", 10)
+        for list in [one, theirs] {
+            try await playlists.addTrack(trackId: song, toPlaylist: list)
+        }
+        try await playlists.addTrack(trackId: other, toPlaylist: two)
+        #expect(try await playlists.playlistIDs(containing: song, profileId: profile) == [one])
+        #expect(try await playlists.playlistIDs(containing: 9999, profileId: profile).isEmpty)
+    }
+
     // MARK: - Places
 
     /// A playlist with `songs` in it, each named after its place and `10 * place` long.

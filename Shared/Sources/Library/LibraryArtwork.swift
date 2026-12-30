@@ -31,9 +31,17 @@ extension AppEnvironment {
     /// Songs of one album share the album's cover, found the same way the album's own
     /// screen finds it. A song without an album has only its own file to look in.
     ///
-    /// - Parameter revision: the library's. After it changes, songs that had no cover are asked again.
-    func songCover(for track: TrackRecord, maxPixel: Int, revision: Int, online: Bool) async -> CGImage? {
-        await songCovers.cover(for: SongCoverStore.Key(track), revision: revision) { [self] in
+    /// - Parameters:
+    ///   - revision: the library's. After it changes, songs that had no cover are asked again.
+    ///   - store: where covers of this size are kept; `nil` for the ones of the lists.
+    func songCover(
+        for track: TrackRecord,
+        maxPixel: Int,
+        revision: Int,
+        online: Bool,
+        in store: SongCoverStore? = nil
+    ) async -> CGImage? {
+        await (store ?? songCovers).cover(for: SongCoverStore.Key(track), revision: revision) { [self] in
             var sources = [track]
             if let albumId = track.albumId {
                 let album = try? await TrackRepository(database).artworkCandidates(albumId: albumId)
