@@ -91,6 +91,32 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(waitUntil { !self.element("preferences.window").exists }, "Esc should close them too")
     }
 
+    /// The tube theme brings its amplifier to the full player, keeps the cassette deck in
+    /// reach, and lets go of all of it when the neon one is chosen again.
+    func testTheTubeThemeCanBeChosenAndLeftAgain() {
+        app.selectSettingsSection("look")
+        let tube = element("preferences.look.theme.tube")
+        XCTAssertTrue(tube.waitForExistence(timeout: 15), "the Look page should offer the themes")
+        tube.click()
+        app.closeSettings()
+
+        element("player.cover").click()
+        XCTAssertTrue(element("nowPlaying.amplifier").waitForExistence(timeout: 10), "an amplifier, not a tape deck")
+        element("nowPlaying.flipDeck").click()
+        XCTAssertTrue(element("nowPlaying.cassette").waitForExistence(timeout: 10), "the deck is one press away")
+        element("nowPlaying.flipDeck").click()
+        XCTAssertTrue(element("nowPlaying.amplifier").waitForExistence(timeout: 10))
+        element("nowPlaying.close").click()
+
+        app.typeKey(",", modifierFlags: .command)
+        app.selectSettingsSection("look")
+        element("preferences.look.theme.neon").click()
+        app.closeSettings()
+        element("player.cover").click()
+        XCTAssertTrue(element("nowPlaying.cassette").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("nowPlaying.flipDeck").exists)
+    }
+
     /// The Sparkle wiring's user-visible contract: a real update check can be started.
     func testCheckForUpdatesButtonIsEnabled() {
         app.selectSettingsSection("general")

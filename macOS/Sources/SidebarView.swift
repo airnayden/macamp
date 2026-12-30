@@ -208,7 +208,7 @@ struct SidebarView: View {
 
     private func sectionHeader(_ title: LocalizedStringResource, id: SidebarSectionID) -> some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .font(tokens.heading(12))
             .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             .padding(.leading, SidebarMetrics.headerInset)
             .accessibilityIdentifier("sidebar.section.\(id.rawValue)")

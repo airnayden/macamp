@@ -250,7 +250,7 @@ private struct KaraokeVersionProgress: View {
     var body: some View {
         let share = min(1, max(0, environment.player.karaokePreparationProgress ?? 0))
         Text(share, format: .percent.precision(.fractionLength(0)))
-            .font(HiFiFont.display(18, bold: true))
+            .font(tokens.display(18, bold: true))
             .foregroundStyle(tokens.hifi.gold.dark.color)
     }
 }

@@ -1,54 +1,40 @@
-// PlayerBarExtras — shuffle, repeat, karaoke and sound, two by two.
+// PlayerBarExtras — shuffle, repeat, karaoke and sound, side by side in one slim tube.
 //
-// In a wide window Karaoke and Sound carry a lamp and their name; in a narrower one the
-// name gives way to an icon with the lamp in its corner. No key is ever dropped. With
-// karaoke off in Settings its key is absent and Sound takes the whole lower row.
+// A symbol lights up while what it stands for is switched on. Karaoke has a second, small
+// lamp under it that says the current song is ready to be sung. No key is ever dropped,
+// except karaoke's own while karaoke is off in Settings.
 import DesignSystem
 import Services
 import SwiftUI
 import ViewModels
 
 struct PlayerBarExtras: View {
-    let layout: PlayerBarLayout
-
-    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
 
     var body: some View {
-        VStack(spacing: PlayerBarLayout.keyGap) {
-            if environment.player.offersKaraoke {
-                HStack(spacing: PlayerBarLayout.keyGap) {
-                    ShuffleKey(width: layout.iconKeyWidth)
-                    KaraokeKey(layout: layout)
-                }
-                HStack(spacing: PlayerBarLayout.keyGap) {
-                    RepeatKey(width: layout.iconKeyWidth)
-                    SoundKey(width: layout.namedKeyWidth, showsName: layout.showsKeyNames)
-                }
-            } else {
-                HStack(spacing: PlayerBarLayout.keyGap) {
-                    ShuffleKey(width: nil)
-                    RepeatKey(width: nil)
-                }
-                SoundKey(width: nil, showsName: true)
-            }
+        HStack(spacing: 0) {
+            ShuffleKey()
+            RepeatKey()
+            KaraokeKey()
+            SoundKey()
         }
-        .frame(width: layout.extraKeysWidth)
+        .padding(.horizontal, HiFiTube.endWidth(in: tokens.look))
+        .frame(height: PlayerBarLayout.extrasHeight)
+        .background { HiFiTube(isLit: false) }
     }
 }
 
 // MARK: - Shuffle and repeat
 
 private struct ShuffleKey: View {
-    let width: CGFloat?
-
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         let isOn = environment.player.shuffle
         Button { environment.player.setShuffle(!isOn) } label: {
-            Image(systemName: "shuffle").font(.system(size: 14, weight: .semibold))
+            ExtraSymbol(icon: "shuffle")
         }
-        .buttonStyle(HiFiKeyStyle(isLit: isOn, width: width, height: PlayerBarLayout.extraKeyHeight))
+        .buttonStyle(HiFiTubeKeyStyle(isLit: isOn))
         .pointingHandCursor()
         .help(Text(MacAMPStrings.helpShuffle))
         .accessibilityLabel(Text(DesignSystemStrings.transportShuffle))
@@ -57,16 +43,14 @@ private struct ShuffleKey: View {
 }
 
 private struct RepeatKey: View {
-    let width: CGFloat?
-
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         let mode = environment.player.repeatMode
         Button { environment.player.setRepeatMode(mode.next) } label: {
-            Image(systemName: mode == .one ? "repeat.1" : "repeat").font(.system(size: 14, weight: .semibold))
+            ExtraSymbol(icon: mode == .one ? "repeat.1" : "repeat")
         }
-        .buttonStyle(HiFiKeyStyle(isLit: mode != .off, width: width, height: PlayerBarLayout.extraKeyHeight))
+        .buttonStyle(HiFiTubeKeyStyle(isLit: mode != .off))
         .pointingHandCursor()
         .help(Text(MacAMPStrings.helpRepeat))
         .accessibilityLabel(Text(DesignSystemStrings.transportRepeat))
@@ -89,8 +73,6 @@ private extension RepeatMode {
 
 /// Reads the karaoke state itself, so a render's progress re-renders this key alone.
 private struct KaraokeKey: View {
-    let layout: PlayerBarLayout
-
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -101,18 +83,9 @@ private struct KaraokeKey: View {
             onRender: { player.requestKaraokeRender() }
         ) {
             Button(action: spec.action) {
-                LampKeyLabel(
-                    name: MacAMPStrings.sidebarKaraoke,
-                    icon: spec.icon,
-                    showsName: layout.showsKeyNames,
-                    lamp: spec.lamp.keyLamp
-                )
+                ExtraSymbol(icon: spec.icon, isReady: spec.lamp == .ready)
             }
-            .buttonStyle(HiFiKeyStyle(
-                isLit: spec.lamp == .active,
-                width: layout.namedKeyWidth,
-                height: PlayerBarLayout.extraKeyHeight
-            ))
+            .buttonStyle(HiFiTubeKeyStyle(isLit: spec.lamp == .active))
             .disabled(!spec.isEnabled)
             .overlay(alignment: .bottom) {
                 if spec.lamp == .preparing { KaraokeKeyProgress() }
@@ -140,19 +113,16 @@ private struct KaraokeKeyProgress: View {
                 .frame(width: proxy.size.width * min(1, max(0, environment.player.karaokePreparationProgress ?? 0)))
         }
         .frame(height: 2)
-        .padding(.horizontal, 7)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 8)
+        .padding(.bottom, 6)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// Opens the Sound screen, and closes it again. Its lamp says that something there is changing the sound, which
-/// is the one thing worth knowing before opening it.
+/// Opens the Sound screen, and closes it again. It is lit while something there
+/// changes the sound, which is the one thing worth knowing before opening it.
 private struct SoundKey: View {
-    let width: CGFloat?
-    let showsName: Bool
-
     @Environment(AppEnvironment.self) private var environment
     @Environment(NavigationModel.self) private var nav
 
@@ -160,14 +130,9 @@ private struct SoundKey: View {
         Button {
             nav.toggleSound()
         } label: {
-            LampKeyLabel(
-                name: MacAMPStrings.playerSound,
-                icon: "slider.vertical.3",
-                showsName: showsName,
-                lamp: isShapingSound ? .cover : .off
-            )
+            ExtraSymbol(icon: "slider.vertical.3")
         }
-        .buttonStyle(HiFiKeyStyle(width: width, height: PlayerBarLayout.extraKeyHeight))
+        .buttonStyle(HiFiTubeKeyStyle(isLit: isShapingSound))
         .pointingHandCursor()
         .help(Text(MacAMPStrings.playerSoundHelp))
         .accessibilityLabel(Text(MacAMPStrings.playerSound))
@@ -182,45 +147,19 @@ private struct SoundKey: View {
     }
 }
 
-private enum KeyLamp { case off, ready, cover }
-
-private extension KaraokeButtonSpec.Lamp {
-    var keyLamp: KeyLamp {
-        switch self {
-        case .off, .preparing: .off
-        case .ready: .ready
-        case .active: .cover
-        }
-    }
-}
-
-private struct LampKeyLabel: View {
-    let name: LocalizedStringResource
+private struct ExtraSymbol: View {
     let icon: String
-    let showsName: Bool
-    let lamp: KeyLamp
+    var isReady = false
 
     @Environment(\.designTokens) private var tokens
 
     var body: some View {
-        if showsName {
-            HStack(spacing: 9) {
-                light(size: 7)
-                Text(name)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+        Image(systemName: icon)
+            .font(.system(size: 15, weight: .medium))
+            .overlay(alignment: .bottom) {
+                if isReady {
+                    HiFiLamp(isOn: true, tint: tokens.hifi.lampReady.color, size: 4).offset(y: 7)
+                }
             }
-            .padding(.horizontal, 11)
-        } else {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .topTrailing) { light(size: 5).padding(5) }
-        }
-    }
-
-    private func light(size: CGFloat) -> some View {
-        HiFiLamp(isOn: lamp != .off, tint: lamp == .ready ? tokens.hifi.lampReady.color : nil, size: size)
     }
 }

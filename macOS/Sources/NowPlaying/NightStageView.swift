@@ -24,6 +24,7 @@ struct NightStageView: NSViewRepresentable {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(\.coverGlow) private var glow
+    @Environment(\.designTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context _: Context) -> NightStageNSView {
@@ -38,7 +39,7 @@ struct NightStageView: NSViewRepresentable {
         view.moves = settings.lightsFollowMusic && !reduceMotion
         view.isListening = environment.player.isPlaying
         view.setInset(inset, animated: !reduceMotion)
-        view.show(scene, glow: glow)
+        view.show(scene, glow: glow, look: tokens.look)
     }
 }
 
@@ -64,6 +65,7 @@ final class NightStageNSView: NSView {
     private struct Painted: Equatable {
         let scene: NightScene
         let glow: CoverGlow
+        let look: HiFiLook
     }
 
     var sample: () -> [Float] = { [] }
@@ -93,7 +95,6 @@ final class NightStageNSView: NSView {
             layer.addSublayer(windows)
             picture.addSublayer(layer)
         }
-        base.contents = Self.artwork
         setAccessibilityElement(false)
         shine()
     }
@@ -107,7 +108,12 @@ final class NightStageNSView: NSView {
         painting?.cancel()
     }
 
-    private static let artwork = NSImage(named: "Splash")?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    private static let artwork = picture(named: "Splash")
+    private static let amberArtwork = picture(named: "SplashTube")
+
+    private static func picture(named name: String) -> CGImage? {
+        NSImage(named: name)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    }
 
     override var isFlipped: Bool {
         true
@@ -115,14 +121,16 @@ final class NightStageNSView: NSView {
 
     // MARK: Picture
 
-    func show(_ scene: NightScene, glow: CoverGlow) {
-        let wanted = Painted(scene: scene, glow: glow)
-        guard painted != wanted, let artwork = Self.artwork else { return }
+    func show(_ scene: NightScene, glow: CoverGlow, look: HiFiLook) {
+        let wanted = Painted(scene: scene, glow: glow, look: look)
+        guard painted != wanted, let artwork = look == .tube ? Self.amberArtwork : Self.artwork else { return }
+        // Nothing of the other look may show while the new one is being painted.
+        if painted?.look != look { base.contents = artwork }
         painted = wanted
         painting?.cancel()
         painting = Task { [weak self] in
             let made = await Task.detached(priority: .userInitiated) {
-                NightPicture.make(artwork: artwork, scene: scene, glow: glow)
+                NightPicture.make(artwork: artwork, scene: scene, glow: glow, look: look)
             }.value
             guard !Task.isCancelled, let made else { return }
             self?.hang(made)

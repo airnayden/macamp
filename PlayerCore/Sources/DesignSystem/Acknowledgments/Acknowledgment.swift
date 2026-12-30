@@ -124,6 +124,12 @@ public enum Acknowledgments {
             role: "Typeface of the player's display, by Jonas Hecksher",
             url: "https://fonts.google.com/specimen/Play"
         ),
+        Acknowledgment(
+            name: "Josefin Sans",
+            license: "SIL OFL 1.1",
+            role: "Typeface of the tube theme, by Santiago Orozco",
+            url: "https://fonts.google.com/specimen/Josefin+Sans"
+        ),
     ]
 
     /// Bundled only in the macOS "projectM" build (LGPL visualizer + asset packs).

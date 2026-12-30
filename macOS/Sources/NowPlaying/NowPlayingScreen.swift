@@ -1,4 +1,5 @@
-// NowPlayingScreen — the full player: the cassette deck, Night drive, the karaoke stage and
+// NowPlayingScreen — the full player: the cassette deck (or the tube look's amplifier), Night drive, the karaoke stage
+// and
 // the visualizer.
 //
 // All four stand on the same city, which fills the window and moves with the music. The
@@ -82,6 +83,18 @@ struct NowPlayingScreen: View {
     @ViewBuilder
     private func face(_ mode: NowPlayingMode) -> some View {
         switch mode {
+        case .cassette where settings.themePreset == .tube && !nav.nowPlaying.showsDeck:
+            GeometryReader { proxy in
+                let plan = NowPlayingLayout.AmplifierPlan(size: proxy.size)
+                HStack(alignment: .center, spacing: plan.gap) {
+                    AmplifierDeck(width: plan.width)
+                    NowPlayingPanel(size: plan.panelSize, lyricSize: proxy.size.width < 1180 ? 18 : 23)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, NowPlayingLayout.topBar)
+                .padding(.bottom, NowPlayingLayout.bottomGap)
+            }
+            .transition(.opacity)
         case .cassette:
             GeometryReader { proxy in
                 let layout = NowPlayingLayout(size: proxy.size, wantsMeters: settings.showVisualizer)
@@ -269,6 +282,8 @@ private struct DriveLine: View {
 private struct MottoShade: View {
     let scene: NightScene
 
+    @Environment(\.designTokens) private var tokens
+
     /// Fades out to the sides and downwards. At the top it ends quickly: the name stands there.
     private static let sides: [Gradient.Stop] = [
         .init(color: .clear, location: 0), .init(color: .black, location: 0.17),
@@ -284,7 +299,7 @@ private struct MottoShade: View {
             let picture = StageGeometry.frame(in: proxy.size)
             let scale = picture.width / NightPicture.size.width
             let motto = NightPicture.motto
-            LinearGradient(colors: scene.water.map(\.color), startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: scene.water(tokens.look).map(\.color), startPoint: .top, endPoint: .bottom)
                 .mask(LinearGradient(stops: Self.sides, startPoint: .leading, endPoint: .trailing))
                 .mask(LinearGradient(stops: Self.height, startPoint: .top, endPoint: .bottom))
                 .frame(width: motto.width * scale, height: motto.height * scale)

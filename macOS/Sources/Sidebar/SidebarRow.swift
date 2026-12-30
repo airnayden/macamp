@@ -31,22 +31,44 @@ struct SidebarRow: View {
     }
 
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.designTokens) private var tokens
-    @Environment(\.colorScheme) private var scheme
     @State private var isHovered = false
     @State private var isTargeted = false
 
     var body: some View {
         if let dropTarget {
-            face.dropDestination(for: SongDrag.self) { songs, _ in
+            litFace.dropDestination(for: SongDrag.self) { songs, _ in
                 environment.receive(songs, on: dropTarget)
             } isTargeted: { isTargeted = $0 }
         } else {
-            face
+            litFace
         }
     }
 
-    private var face: some View {
+    private var litFace: some View {
+        SidebarRowFace(
+            icon: icon, title: title, count: count, note: note,
+            isSelected: isSelected, isHovered: isHovered, isTargeted: isTargeted
+        )
+        .litDial(isSelected)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .sidebarOutset(place)
+    }
+}
+
+private struct SidebarRowFace: View {
+    let icon: SidebarIcon
+    let title: Text
+    let count: Int?
+    let note: LocalizedStringResource?
+    let isSelected: Bool
+    let isHovered: Bool
+    let isTargeted: Bool
+
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
         HStack(spacing: 9) {
             SidebarGlyph(icon: icon, isSelected: isSelected)
                 .frame(width: 24)
@@ -70,9 +92,6 @@ struct SidebarRow: View {
         .padding(.horizontal, 6)
         .frame(height: 32)
         .background { SidebarHighlight(isSelected: isSelected, isHovered: isHovered, isTargeted: isTargeted) }
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .sidebarOutset(place)
     }
 }
 
@@ -103,11 +122,13 @@ struct SidebarHighlight: View {
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isOnLitDial) private var isOnLitDial
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let veil = isOnLitDial ? 0 : isSelected ? 0.12 : isHovered ? 0.06 : 0
         shape
-            .fill(tokens.hifi.veil.resolve(scheme).opacity(isSelected ? 0.12 : isHovered ? 0.06 : 0))
+            .fill(tokens.hifi.veil.resolve(scheme).opacity(veil))
             .overlay {
                 if isTargeted {
                     shape.fill(tokens.hifi.pick.resolve(scheme).opacity(0.2))

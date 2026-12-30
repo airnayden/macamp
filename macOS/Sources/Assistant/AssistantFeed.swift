@@ -233,7 +233,7 @@ struct FeedRow<Key: View>: View {
             Group {
                 if let number {
                     Text(number, format: .number)
-                        .font(HiFiFont.display(22))
+                        .font(tokens.display(22))
                 } else {
                     Image(systemName: icon).font(.system(size: 15, weight: .semibold))
                 }

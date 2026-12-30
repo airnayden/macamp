@@ -1050,7 +1050,9 @@ logic** worth calling out here:
   `MetalSurface`, `.onGlass()`, `HiFiKeyStyle`, `HiFiLamp`, `HiFiFader` and `SongWave`,
   the pieces the macOS player bar is made of, `HiFiControlStyle` for buttons that stand on
   the artwork, and `.wordShade(height:)`, which darkens it only behind words. Colours come from `HiFiColors`
-  (`designTokens.hifi`), lettering from `HiFiFont`. `SongWaveGeometry` is a caseless
+  (`designTokens.hifi`), lettering from `designTokens.display`. `designTokens.look` says what
+  they are made of: black metal and neon, or the tube amplifier with `HiFiTube` in brass and
+  glass, `.litDial()` behind what is chosen, and dark ink on it (`DesignTokens.onDial`). `SongWaveGeometry` is a caseless
   enum, so the bar levels, ruler steps, clock text and most-played stretch are tested
   without a view. `HiFiSegments` is the switch between a few choices; `VUScale` (where a
   loudness stands on a level meter) and `VUNeedle` (how a needle gets there) are plain

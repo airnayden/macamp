@@ -112,7 +112,7 @@ struct ListeningPanel: View {
     private func figure(_ value: String, _ label: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: value)
-                .font(HiFiFont.display(20, bold: true))
+                .font(tokens.display(20, bold: true))
                 .foregroundStyle(tokens.hifi.gold.resolve(scheme))
             Text(label)
                 .font(.system(size: 12.5, weight: .medium))

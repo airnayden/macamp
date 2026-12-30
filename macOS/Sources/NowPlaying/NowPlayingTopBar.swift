@@ -8,6 +8,7 @@ struct NowPlayingTopBar: View {
     let onClose: () -> Void
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(AppSettings.self) private var settings
     @Environment(NavigationModel.self) private var nav
 
     var body: some View {
@@ -28,9 +29,18 @@ struct NowPlayingTopBar: View {
         .background { WindowHandle() }
     }
 
+    /// The tube look has an amplifier on this face, and the cassette deck behind it.
+    private var showsAmplifier: Bool {
+        settings.themePreset == .tube && !nav.nowPlaying.showsDeck
+    }
+
     private var choices: [HiFiSegments<NowPlayingMode>.Choice] {
         var choices: [HiFiSegments<NowPlayingMode>.Choice] = [
-            .init(.cassette, NowPlayingStrings.cassette, identifier: "nowPlaying.mode.cassette"),
+            .init(
+                .cassette,
+                showsAmplifier ? NowPlayingStrings.amplifier : NowPlayingStrings.cassette,
+                identifier: "nowPlaying.mode.cassette"
+            ),
             .init(.drive, NowPlayingStrings.drive, identifier: "nowPlaying.mode.drive"),
         ]
         if environment.player.offersKaraoke {
@@ -44,11 +54,19 @@ struct NowPlayingTopBar: View {
         HStack(spacing: 10) {
             switch nav.nowPlaying.mode {
             case .cassette:
-                HeaderButton(
+                if settings.themePreset == .tube {
+                    HeaderButton(
+                        icon: showsAmplifier ? "recordingtape" : "hifireceiver",
+                        title: showsAmplifier ? NowPlayingStrings.showCassette : NowPlayingStrings.showAmplifier
+                    ) { nav.nowPlaying.showsDeck.toggle() }
+                        .accessibilityIdentifier("nowPlaying.flipDeck")
+                }
+                if !showsAmplifier { HeaderButton(
                     icon: nav.nowPlaying.showsCover ? "recordingtape" : "photo",
                     title: nav.nowPlaying.showsCover ? NowPlayingStrings.showCassette : NowPlayingStrings.showCover
                 ) { nav.nowPlaying.showsCover.toggle() }
                     .accessibilityIdentifier("nowPlaying.flipCover")
+                }
             case .drive:
                 TimeOfNightMenu()
             case .karaoke:

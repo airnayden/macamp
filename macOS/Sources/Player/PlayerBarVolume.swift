@@ -8,34 +8,11 @@ import SwiftUI
 import ViewModels
 
 struct PlayerBarVolume: View {
-    enum Arrangement: Equatable {
-        /// The slider under the key and the figure, level with the keys beside it.
-        case stacked(width: CGFloat)
-        /// All in one line, as wide as there is room.
-        case line
-    }
-
-    let arrangement: Arrangement
-
     var body: some View {
-        Group {
-            switch arrangement {
-            case let .stacked(width):
-                VStack(spacing: PlayerBarLayout.keyGap) {
-                    HStack(spacing: PlayerBarLayout.keyGap) {
-                        MuteKey()
-                        VolumeFigure().frame(maxWidth: .infinity)
-                    }
-                    VolumeFader()
-                }
-                .frame(width: width)
-            case .line:
-                HStack(spacing: 12) {
-                    MuteKey()
-                    VolumeFader()
-                    VolumeFigure().frame(width: 54)
-                }
-            }
+        HStack(spacing: 9) {
+            MuteKey()
+            VolumeFader()
+            VolumeFigure()
         }
         .modifier(VolumeWheel())
     }
@@ -50,7 +27,7 @@ private struct VolumeFader: View {
                 get: { Double(environment.player.volume) },
                 set: { environment.player.setVolume(Float($0)) }
             ),
-            light: .cover,
+            light: .line,
             label: DesignSystemStrings.volumeLabel,
             valueText: Text(verbatim: environment.player.writtenVolume)
         )
@@ -70,7 +47,8 @@ private struct MuteKey: View {
             Image(systemName: icon(for: volume))
                 .font(.system(size: 14, weight: .semibold))
         }
-        .buttonStyle(HiFiKeyStyle(isLit: volume == 0, width: 40, height: PlayerBarLayout.extraKeyHeight))
+        .buttonStyle(HiFiTubeKeyStyle(isLit: volume == 0))
+        .frame(width: 30, height: 30)
         .pointingHandCursor()
         .help(Text(name))
         .accessibilityLabel(Text(name))
@@ -89,18 +67,15 @@ private struct MuteKey: View {
 
 private struct VolumeFigure: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.coverGlow) private var glow
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Text(verbatim: environment.player.writtenVolume)
-            .font(HiFiFont.display(14, bold: true))
-            .foregroundStyle(glow.clock.color)
+        Text(verbatim: "\(Int((environment.player.volume * 100).rounded()))")
+            .font(tokens.display(14, bold: true))
+            .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, 3)
-            .frame(maxWidth: .infinity)
-            .frame(height: PlayerBarLayout.extraKeyHeight)
-            .onGlass(cornerRadius: 7)
+            .frame(width: 28, alignment: .trailing)
             // The slider says it already.
             .accessibilityHidden(true)
     }

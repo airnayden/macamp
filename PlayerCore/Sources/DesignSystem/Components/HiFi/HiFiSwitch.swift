@@ -24,18 +24,40 @@ private struct Rocker: View {
 
     var body: some View {
         Button { isOn.toggle() } label: {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(isOn ? glow.high.color : ColorValue(hex: 0x7C7082).color)
+            knob
                 .shadow(color: isOn ? glow.high.color.opacity(0.55) : .clear, radius: 5)
                 .frame(width: 20, height: 20)
                 .padding(3)
                 .frame(width: 46, height: 26, alignment: isOn ? .trailing : .leading)
-                .background { well }
+                .background { if tokens.look == .tube { tubeWell } else { well } }
                 .contentShape(Rectangle())
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isOn)
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.45)
+    }
+
+    @ViewBuilder
+    private var knob: some View {
+        if tokens.look == .tube {
+            Circle().fill(RadialGradient(
+                colors: [ColorValue(hex: 0xFFF9EA).color, ColorValue(hex: 0xD9BC88).color, Brass.dark.color],
+                center: UnitPoint(x: 0.36, y: 0.3),
+                startRadius: 0,
+                endRadius: 15
+            ))
+        } else {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(isOn ? glow.high.color : ColorValue(hex: 0x7C7082).color)
+        }
+    }
+
+    private var tubeWell: some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        return shape
+            .fill(tokens.hifi.glass.color.shadow(.inner(color: .black, radius: 3, y: 1)))
+            .overlay { if isOn { shape.fill(glow.high.color.opacity(0.22)) } }
+            .overlay { shape.strokeBorder(Brass.middle.color, lineWidth: 1.5) }
     }
 
     private var well: some View {

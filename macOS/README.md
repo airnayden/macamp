@@ -74,11 +74,13 @@ an `AdaptiveColor` with **light + dark** variants resolved against `\.colorSchem
 | warning | `#9A6700` | `#FFD60A` |
 | danger | `#D70015` | `#FF453A` |
 
-**Built-in palettes (2):** `standard` — the neutral base `withAccent` and
-`DesignTokens.standard` derive from — and **`macAMP`**, the one shipped skin: a
-synthwave theme (dark canvas `#0D0221`, accent `#FF2975`, cyan secondary text
-`#4DE2F0`). The `midnight` / `red` / `orange` / `cyan` / `pink` palettes were
-removed when MacAMP collapsed to a single skin; the four accent values that also
+**Built-in palettes (3):** `standard` — the neutral base `withAccent` and
+`DesignTokens.standard` derive from — **`macAMP`**, the neon theme: synthwave
+(dark canvas `#0D0221`, accent `#FF2975`, cyan secondary text `#4DE2F0`), and
+**`tube`**, the tube theme ([`TubeColors.swift`](../PlayerCore/Sources/DesignSystem/Tokens/TubeColors.swift)).
+The listener picks one in Settings ▸ Look; the parts ask `designTokens.look`
+([`HiFiLook`](../PlayerCore/Sources/DesignSystem/Tokens/HiFiLook.swift)) what they are made of. The `midnight` / `red` / `orange` / `cyan` / `pink` palettes were
+removed when MacAMP went from six skins to one; the four accent values that also
 backed **profile avatar gradients** are frozen as literals in
 [`ProfileAvatar.swift`](../PlayerCore/Sources/DesignSystem/Components/ProfileAvatar.swift)
 so saved avatars render unchanged, and are pinned by `ProfileAvatarTests`.
@@ -450,6 +452,10 @@ time of night are kept in [`NowPlayingState`](Sources/NowPlaying/NowPlayingState
   setting; a low window drops them first (`NowPlayingLayout`). The panel has **Lyrics**
   (click a line to play from it), **Up next** (the queue can be reordered and cleared, then
   what the list plays) and **Tapes** (the playlists; a click puts one in the deck).
+- **Amplifier**, in the tube theme in place of the cassette
+  ([`AmplifierDeck`](Sources/NowPlaying/AmplifierDeck.swift)): four large tubes that follow a
+  quarter of the spectrum each ([`TubeGlowView`](Sources/NowPlaying/TubeGlowView.swift)), two
+  meters and the cover. A key at the top swaps it for the cassette deck and back.
 - **Night drive**: the picture alone with the line being sung. Its controls and the player
   bar slide away after 3.5 s without the pointer and come back when it moves, never while a
   menu is open or VoiceOver runs. Dawn, Sunset, Night, or Follow the clock.
@@ -669,7 +675,7 @@ The pane is macOS-only. iOS builds compile the `AppSettings` keys for compatibil
 
 ## 7. Player bar
 
-[`PlayerBarView.swift`](Sources/PlayerBarView.swift) — height **114**, one slab of
+[`PlayerBarView.swift`](Sources/PlayerBarView.swift) — height **118**, one slab of
 brushed metal (`MetalSurface`): black in dark appearance, silver in light. The
 [hi-fi parts](../PlayerCore/Sources/DesignSystem/Components/HiFi) it is built from
 (metal, glass, keys, lamps, faders, wave) live in PlayerCore's design system. From left
@@ -678,17 +684,23 @@ to right ([`Player/`](Sources/Player)):
 | Zone | Contents |
 |---|---|
 | **Profile** | `ProfileAvatarButton`, only while profiles are switched on. |
-| **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | Cover (80 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the full player ([Now playing](#now-playing-nowplaying)) · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
-| **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | previous · **play/pause**, lit in the cover's colour · next. |
-| **Display** ([`PlayerBarDisplay.swift`](Sources/Player/PlayerBarDisplay.swift)) | Black glass in both appearances: elapsed clock · the song's own loudness as a wave to click and drag in, over a ruler in minutes · remaining time · live spectrum ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift), 90×36, when enabled and there is room). |
-| **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the Sound screen. The lamp on Sound is lit while the equalizer or the balance is changing the sound. |
-| **Volume** ([`PlayerBarVolume.swift`](Sources/Player/PlayerBarVolume.swift)) | A `HiFiFader` under its figure and a key for silence: click it, drag it, or turn the wheel over any part. It is longer in a wider window. |
+| **Transport** ([`PlayerBarTransport.swift`](Sources/Player/PlayerBarTransport.swift)) | previous · **play/pause** · next, inside one long neon tube (`HiFiTube`). It burns in the cover's colour while a song plays and goes grey when it is paused. |
+| **Song** ([`PlayerBarIdentity.swift`](Sources/Player/PlayerBarIdentity.swift)) | On the same black glass as the display. Cover (76 pt, 54 in a small window) and title (up to two still lines, full title in the tooltip), both opening the full player ([Now playing](#now-playing-nowplaying)) · artist (`ArtistLink`) · gold format line ([`SignalPathButton`](Sources/Player/SignalPathButton.swift)), which opens the signal path · heart, in step with the hearts in the lists through [`FavouriteChange`](Sources/FavouriteChange.swift). |
+| **Display** ([`PlayerBarDisplay.swift`](Sources/Player/PlayerBarDisplay.swift)) | Black glass in both appearances: elapsed clock · the song's own loudness as a wave to click and drag in, over a ruler in minutes · remaining time · live spectrum ([`InlineSpectrumView.swift`](Sources/InlineSpectrumView.swift), when enabled and there is room). |
+| **Extra keys** ([`PlayerBarExtras.swift`](Sources/Player/PlayerBarExtras.swift)) | shuffle · repeat (off → all → one) · karaoke (while the setting is on) · **Sound**, which opens the Sound screen, inside a thinner tube that is not lit. A key that is on glows. |
+| **Volume** ([`PlayerBarVolume.swift`](Sources/Player/PlayerBarVolume.swift)) | Below the extra keys and as wide as they are: a key for silence, a `HiFiFader`, its figure. Click it, drag it, or turn the wheel over any part. |
 
 **Widths.** [`PlayerBarLayout`](Sources/Player/PlayerBarLayout.swift) holds every
-measurement as plain numbers and is tested from the minimum window width up. Below
-1320 pt the karaoke and sound keys show an icon instead of their name; below 1060 pt
-the cover, keys and volume shrink. No control is ever dropped. The live spectrum steps
-aside when it would squeeze the wave below 170 pt.
+measurement as plain numbers and is tested in both themes from the minimum window width
+up. Below 1320 pt and again below 1100 pt the cover, keys and volume shrink. No control is
+ever dropped. The live spectrum steps aside when it would squeeze the wave below 170 pt.
+
+**In the tube theme** the same bar stands between walnut cheeks: glass tubes with brass
+caps around the keys, the clock in number tubes
+([`NumberTubes.swift`](Sources/Player/NumberTubes.swift)), the wave printed on a lit dial
+with a red needle, and a magic eye
+([`InlineSpectrumNSView+Eye.swift`](Sources/InlineSpectrumNSView+Eye.swift)) in place of
+the spectrum.
 
 **The wave.** `SongWaveViewModel` asks
 [`WaveformService`](../PlayerCore/Sources/Services/Waveform/WaveformService.swift) for
@@ -711,7 +723,8 @@ curve they make and their presets
 ([`HeadphoneSheet`](Sources/Player/HeadphoneSheet.swift)), balance, crossfeed and gapless
 playback.
 
-**Lettering.** Clocks, ruler and format line use Play (`HiFiFont`), bundled in
+**Lettering.** Clocks, ruler and format line use Play, in the tube theme Josefin Sans
+(`designTokens.display`), both bundled in
 [`Resources/Fonts`](Resources/Fonts) under the SIL Open Font License.
 
 #### Karaoke key ([`Player/KaraokeButtonSpec.swift`](Sources/Player/KaraokeButtonSpec.swift))
@@ -785,7 +798,8 @@ screen. The keys leave while nothing is touched. The search finds it too: "Show 
 
 - **A hi-fi on the MacAMP artwork.** The picture fills the window; what is read or used stands on it as dark glass, brushed metal, keys and lamps ([hi-fi parts](../PlayerCore/Sources/DesignSystem/Components/HiFi)). Gold marks what is chosen, and two colours taken from the cover light what is live.
 - **Night and day.** Black metal over `Splash`, or silver over `SplashDay`. Displays are black glass in both.
-- **Lettering.** The system's own typeface everywhere, Play only on displays. No condensed or slanted faces.
+- **Tubes.** The other theme is a tube amplifier, always dark: warm metal over `SplashTube`, brass, and amber dials that are lit behind what is chosen or playing (`.litDial`), with everything on them printed dark. It takes no colours from the cover.
+- **Lettering.** The system's own typeface everywhere, Play only on displays (Josefin Sans there and in headings in the tube theme). No condensed or slanted faces.
 - **Animation:** hover fills & toggles `quick (0.18)`; transitions `standard (0.30)`; theme changes `expressive (0.5)`; springs for toasts/overlays; spectrum bars use interpolating springs. All respect reduce-motion. Whatever moves for as long as a song plays is handed to Core Animation once, like the bars on the playing song ([`PlayingBars`](Sources/Songs/PlayingBars.swift)): a repeating `symbolEffect` is drawn anew inside the app for every frame and took a quarter of a core.
 - **SF Symbols** (never bundled art): transport `play.fill`/`pause.fill`/`shuffle`/`repeat`(`.1`)/`backward.fill`/`forward.fill`/`speaker.wave.2.fill`; nav `sidebar.leading`/`sidebar.trailing`/`chevron.*`; media `music.note`(`.list`)/`heart`(`.fill`)/`square.stack`/`person.2`; state `exclamationmark.triangle.fill`/`externaldrive.badge.xmark`; actions `plus`/`trash`/`pencil`/`square.and.arrow.up`/`.down`/`magnifyingglass`/`xmark.circle.fill`/`slider.vertical.3`/`waveform`/`gearshape`/`globe`/`macwindow`/`power`.
 

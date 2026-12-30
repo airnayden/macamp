@@ -12,6 +12,16 @@ enum NowPlayingStrings {
         defaultValue: "Cassette",
         comment: "View of the full player that shows a cassette deck. Short, it stands on a switch"
     )
+    static let amplifier = LocalizedStringResource(
+        "app.nowPlaying.mode.amplifier",
+        defaultValue: "Amplifier",
+        comment: "View of the full player that shows a tube amplifier. Short, it stands on a switch"
+    )
+    static let showAmplifier = LocalizedStringResource(
+        "app.nowPlaying.showAmplifier",
+        defaultValue: "Show amplifier",
+        comment: "Button of the full player: shows the tube amplifier instead of the cassette deck"
+    )
     static let drive = LocalizedStringResource(
         "app.nowPlaying.mode.drive",
         defaultValue: "Night drive",

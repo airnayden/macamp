@@ -120,7 +120,7 @@ struct StatsSongRow<Figures: View>: View {
                     Text(verbatim: Self.name(title))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(
-                            isCurrent ? CoverGlow.macAMP.glyph(for: scheme).color : tokens.hifi.text.resolve(scheme)
+                            isCurrent ? tokens.playingInk(scheme) : tokens.hifi.text.resolve(scheme)
                         )
                     if let artistId = song?.track.artistId, let artist, !artist.isEmpty {
                         ArtistLink(name: artist, artistId: artistId)

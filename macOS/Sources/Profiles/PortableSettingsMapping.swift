@@ -61,12 +61,10 @@ private extension PortableSettings {
         if let raw = appearance, let value = AppearanceSetting(rawValue: raw) {
             settings.appearance = value
         }
-        // The skin is the ONE exception to the ignore-unknown-rawValue rule above:
-        // MacAMP ships exactly one, so an archive naming any other ("viceCity",
-        // "purple", …) is a legacy archive, not a richer build — mapping it is a
-        // migration, and skipping it would leave the field silently unapplied.
-        if themePreset != nil {
-            settings.themePreset = .macAMP
+        // The one exception to the ignore-unknown-rawValue rule above: an archive naming a
+        // skin of old ("viceCity", "purple", …) means the look those became.
+        if let raw = themePreset {
+            settings.themePreset = ThemePreset(rawValue: raw) ?? .macAMP
         }
         if let raw = updateChannel, let value = UpdateChannel(rawValue: raw) {
             settings.updateChannel = value

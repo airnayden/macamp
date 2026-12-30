@@ -20480,6 +20480,54 @@
         }
       }
     },
+    "app.nowPlaying.mode.amplifier": {
+      "comment": "View of the full player that shows a tube amplifier. Short, it stands on a switch",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amplifier"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Усилвател"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verstärker"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Amplificador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ampli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Amplificatore"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Усилитель"
+          }
+        }
+      }
+    },
     "app.nowPlaying.mode.cassette": {
       "comment": "View of the full player that shows a cassette deck. Short, it stands on a switch",
       "extractionState": "manual",
@@ -21052,6 +21100,54 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Правый"
+          }
+        }
+      }
+    },
+    "app.nowPlaying.showAmplifier": {
+      "comment": "Button of the full player: shows the tube amplifier instead of the cassette deck",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amplifier"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Покажи усилвателя"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verstärker zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mostrar amplificador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Afficher l’ampli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mostra amplificatore"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Показать усилитель"
           }
         }
       }
@@ -42740,6 +42836,246 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "анализ, BPM, измерение"
+          }
+        }
+      }
+    },
+    "app.settings.theme": {
+      "comment": "Setting: what the whole app looks like",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Тема"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Design"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Thème"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Тема"
+          }
+        }
+      }
+    },
+    "app.settings.theme.detail": {
+      "comment": "What the two themes are",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hi-fi lit by neon, by night or by day, or a warm tube amplifier, which is always dark"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Уредба с неонови светлини, нощем или денем, или топъл лампов усилвател, който винаги е тъмен"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Hi-Fi-Anlage im Neonlicht, bei Nacht oder bei Tag, oder ein warmer Röhrenverstärker, der immer dunkel ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un equipo iluminado con neón, de noche o de día, o un cálido amplificador de válvulas, que siempre es oscuro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Une chaîne hi-fi éclairée au néon, de nuit ou de jour, ou un chaleureux ampli à lampes, toujours sombre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un hi-fi illuminato al neon, di notte o di giorno, o un caldo amplificatore a valvole, sempre scuro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hi-Fi в неоновом свете, ночью или днём, или тёплый ламповый усилитель, который всегда тёмный"
+          }
+        }
+      }
+    },
+    "app.settings.theme.neon": {
+      "comment": "Theme: black or silver hi-fi with neon lights",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neon"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Неон"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Neon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Neón"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Néon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Neon"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Неон"
+          }
+        }
+      }
+    },
+    "app.settings.theme.tube": {
+      "comment": "Theme: an old amplifier with vacuum tubes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tubes"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Лампи"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Röhren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Válvulas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lampes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Valvole"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Лампы"
+          }
+        }
+      }
+    },
+    "app.settings.theme.words": {
+      "comment": "Extra words the theme setting is found by, separated by commas",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skin, style, vacuum tubes, valves, amplifier, retro, look"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "облик, стил, лампи, вакуумни лампи, усилвател, ретро, външен вид"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skin, Stil, Röhren, Vakuumröhren, Verstärker, Retro, Aussehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "aspecto, estilo, válvulas, tubos de vacío, amplificador, retro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "apparence, style, lampes, tubes à vide, amplificateur, rétro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "aspetto, stile, valvole, tubi a vuoto, amplificatore, retrò"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "скин, стиль, лампы, электронные лампы, усилитель, ретро, внешний вид"
           }
         }
       }

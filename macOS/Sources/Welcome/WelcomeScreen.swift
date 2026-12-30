@@ -38,7 +38,7 @@ struct WelcomeScreen: View {
     private var question: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(WelcomeStrings.title)
-                .font(.system(size: 25, weight: .semibold))
+                .font(tokens.heading(25))
                 .tracking(-0.3)
                 .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 .accessibilityAddTraits(.isHeader)

@@ -81,7 +81,7 @@ struct ListeningBars: View {
             }
             if let mark = bar.mark {
                 let words = context.resolve(
-                    Text(verbatim: mark).font(HiFiFont.display(12)).foregroundStyle(tokens.hifi.gold.dark.color)
+                    Text(verbatim: mark).font(tokens.display(12)).foregroundStyle(tokens.hifi.gold.dark.color)
                 )
                 context.draw(words, at: CGPoint(x: left + slot * 0.37, y: bottom + 15))
             }
@@ -101,11 +101,11 @@ struct ListeningBars: View {
     private func read(_ bar: ListeningBar, over centre: CGFloat, in size: CGSize, _ context: inout GraphicsContext) {
         let plays = context.resolve(
             Text(StatsPanelStrings.playCount(bar.plays))
-                .font(HiFiFont.display(13.5, bold: true))
+                .font(tokens.display(13.5, bold: true))
                 .foregroundStyle(tokens.hifi.gold.dark.mixed(with: ColorValue(hex: 0xFFFFFF), amount: 0.5).color)
         )
         let name = context.resolve(
-            Text(verbatim: bar.name).font(HiFiFont.display(13.5)).foregroundStyle(tokens.hifi.textSoft.dark.color)
+            Text(verbatim: bar.name).font(tokens.display(13.5)).foregroundStyle(tokens.hifi.textSoft.dark.color)
         )
         let nameWidth = name.measure(in: size).width
         let width = nameWidth + 8 + plays.measure(in: size).width

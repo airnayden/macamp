@@ -1,8 +1,10 @@
-// PlayerBarDisplay — the black glass display of the player bar.
+// PlayerBarDisplay — the middle of the player bar: the song, and where in it we are.
 //
-// The clock, the song's own loudness as a wave to click and drag in, the time that is
-// left, and — where there is room — the live spectrum. A gold bar under the wave marks
-// the part this profile plays most.
+// One long black glass. On it the song itself, the clock, the song's own loudness as a wave
+// to click and drag in, the time that is left, and — where there is room — the live
+// spectrum. A gold bar under the wave marks the part this profile plays most. The tube look
+// has the same things standing on its metal instead: number tubes for the clock, a lit dial
+// for the wave and a green eye for the spectrum.
 //
 // `PlayerBarSeek` is the ONLY part of the bar that observes `environment.player.elapsed`,
 // so the twice-a-second tick redraws the wave and its two clocks and nothing else.
@@ -11,11 +13,38 @@ import Persistence
 import SwiftUI
 import ViewModels
 
-struct PlayerBarDisplay: View {
+struct PlayerBarDisplay<Song: View>: View {
     let layout: PlayerBarLayout
+    @ViewBuilder let song: Song
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        let plan = PlayerDisplayLayout(
+            width: layout.displayWidth,
+            isCompact: layout.isCompact,
+            duration: environment.player.duration,
+            wantsSpectrum: settings.showVisualizer,
+            look: layout.look
+        )
+        let row = HStack(spacing: layout.songGap) {
+            song
+            HStack(spacing: plan.gap) {
+                PlayerBarSeek(plan: plan)
+                if plan.showsSpectrum { PlayerBarSpectrum(width: plan.spectrumWidth) }
+            }
+        }
+        .padding(.horizontal, layout.glassPadding)
+        .frame(width: layout.glassWidth, height: PlayerBarLayout.contentHeight)
+        if layout.look == .neon { row.onGlass(cornerRadius: 9) } else { row }
+    }
+}
+
+private struct PlayerBarSpectrum: View {
+    let width: CGFloat
+
+    @Environment(\.designTokens) private var tokens
 
     /// How much lower than the wave's foot a centred spectrum would end, twice over.
     private static let rulerRoom: CGFloat = {
@@ -25,26 +54,15 @@ struct PlayerBarDisplay: View {
     }()
 
     var body: some View {
-        GeometryReader { proxy in
-            let plan = PlayerDisplayLayout(
-                width: proxy.size.width,
-                isCompact: layout.isCompact,
-                duration: environment.player.duration,
-                wantsSpectrum: settings.showVisualizer
-            )
-            HStack(spacing: plan.gap) {
-                PlayerBarSeek(plan: plan)
-                if plan.showsSpectrum {
-                    InlineSpectrumHost(minimumInterval: 1.0 / 30.0)
-                        // Stands on the same line as the wave, above the ruler.
-                        .padding(.bottom, Self.rulerRoom)
-                }
-            }
-            .padding(.horizontal, plan.padding)
-            .frame(width: proxy.size.width, height: proxy.size.height)
+        switch tokens.look {
+        case .neon:
+            InlineSpectrumHost(minimumInterval: 1.0 / 30.0)
+                .frame(width: width, height: PlayerDisplayLayout.spectrumHeight)
+                // Stands on the same line as the wave, above the ruler.
+                .padding(.bottom, Self.rulerRoom)
+        case .tube:
+            MagicEye(size: width)
         }
-        .onGlass()
-        .frame(height: PlayerBarLayout.contentHeight)
     }
 }
 
@@ -66,16 +84,20 @@ struct PlayerBarSeek: View {
 
     var body: some View {
         HStack(spacing: plan.gap) {
-            Text(verbatim: SongWaveGeometry.clock(shownElapsed))
-                .font(HiFiFont.display(plan.clockSize, bold: true))
-                .foregroundStyle(hasSong ? glow.clock.color : tokens.hifi.cellOff.color)
-                .lineLimit(1)
-                .frame(width: plan.clockWidth, alignment: .leading)
-            seekable
-                .frame(width: plan.waveWidth)
-            if plan.showsRemaining {
-                Text(verbatim: hasSong ? "-" + SongWaveGeometry.clock(max(0, duration - shownElapsed)) : "")
-                    .font(HiFiFont.display(plan.remainingSize))
+            clock
+            if tokens.look == .tube {
+                seekable
+                    .frame(width: plan.waveWidth)
+                    .padding(.horizontal, plan.dialPadding)
+                    .frame(maxHeight: .infinity)
+                    .onLitDial()
+            } else {
+                seekable
+                    .frame(width: plan.waveWidth)
+            }
+            if plan.showsRemaining, tokens.look == .neon {
+                Text(verbatim: remaining)
+                    .font(tokens.display(plan.remainingSize))
                     .foregroundStyle(tokens.hifi.textSoft.dark.color)
                     .lineLimit(1)
                     .frame(width: plan.remainingWidth, alignment: .trailing)
@@ -87,13 +109,33 @@ struct PlayerBarSeek: View {
         .onChange(of: levels.isEmpty, initial: true) { _, isEmpty in raiseWave(isEmpty: isEmpty) }
     }
 
+    @ViewBuilder
+    private var clock: some View {
+        let time = SongWaveGeometry.clock(shownElapsed)
+        if tokens.look == .tube {
+            NumberTubes(text: time, size: plan.digits, isLit: hasSong)
+                .frame(width: plan.clockWidth, alignment: .leading)
+        } else {
+            Text(verbatim: time)
+                .font(tokens.display(plan.clockSize, bold: true))
+                .foregroundStyle(hasSong ? glow.clock.color : tokens.hifi.cellOff.color)
+                .lineLimit(1)
+                .frame(width: plan.clockWidth, alignment: .leading)
+        }
+    }
+
+    private var remaining: String {
+        hasSong ? "-" + SongWaveGeometry.clock(max(0, duration - shownElapsed)) : ""
+    }
+
     private var seekable: some View {
         SongWave(
             levels: levels,
             progress: shownProgress,
             duration: duration,
             hotspot: hotspot,
-            rise: rise
+            rise: rise,
+            endLabel: tokens.look == .tube && plan.showsRemaining ? remaining : nil
         )
         .overlay(alignment: .topLeading) { mostReplayedTooltip }
         .overlay(alignment: .topLeading) { timeBubble }
@@ -150,7 +192,7 @@ struct PlayerBarSeek: View {
                 .frame(width: 0, height: 0)
                 .overlay(alignment: .bottom) {
                     Text(verbatim: SongWaveGeometry.clock(share * duration))
-                        .font(HiFiFont.display(14, bold: true))
+                        .font(tokens.display(14, bold: true))
                         .foregroundStyle(glow.clock.color)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)

@@ -20,6 +20,7 @@ struct SignalPathButton: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.schemeAroundGlass) private var schemeAroundGlass
 
     @State private var isPresented = false
     @State private var isHovered = false
@@ -30,7 +31,7 @@ struct SignalPathButton: View {
                 isPresented.toggle()
             } label: {
                 Text(verbatim: display)
-                    .font(HiFiFont.display(12.5))
+                    .font(tokens.display(12.5))
                     .foregroundStyle(tokens.hifi.gold.resolve(scheme))
                     .underline(isHovered)
                     .lineLimit(1)
@@ -47,6 +48,7 @@ struct SignalPathButton: View {
                 SignalPathPopover(trackRecord: trackRecord)
                     .environment(environment)
                     .designTokens(tokens)
+                    .environment(\.colorScheme, schemeAroundGlass ?? scheme)
             }
         }
     }

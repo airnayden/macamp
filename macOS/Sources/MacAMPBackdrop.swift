@@ -1,5 +1,5 @@
 // MacAMPBackdrop — the MacAMP artwork behind the interface: night in dark appearance, the
-// same street by day in light.
+// same street by day in light. The tube look has it in the light of a heated wire.
 //
 // `.stage` is the main window's: as strong as asked for in Settings, with a light wash where
 // the controls stand. Lists put their own soft shade behind each title (`wordShade`), so
@@ -14,15 +14,19 @@ struct MacAMPBackdrop: View {
 
     var strength: Strength = .stage
 
-    @Environment(AppSettings.self) private var settings
-
     var body: some View {
-        if settings.themePreset == .macAMP {
-            StagePicture(strength: strength)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        StagePicture(strength: strength)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension AppSettings {
+    /// The MacAMP artwork as the chosen look has it.
+    func artworkName(for scheme: ColorScheme) -> String {
+        if themePreset == .tube { return "SplashTube" }
+        return scheme == .dark ? "Splash" : "SplashDay"
     }
 }
 
@@ -58,7 +62,7 @@ private struct StagePicture: View {
         let ground = tokens.hifi.stage.resolve(scheme)
         GeometryReader { proxy in
             let frame = StageGeometry.frame(in: proxy.size)
-            Image(scheme == .dark ? "Splash" : "SplashDay")
+            Image(settings.artworkName(for: scheme))
                 .resizable()
                 .frame(width: frame.width, height: frame.height)
                 .offset(x: frame.minX, y: frame.minY)
@@ -71,7 +75,10 @@ private struct StagePicture: View {
     }
 
     private var opacity: Double {
-        strength == .stage ? settings.artworkStrength(whileBrowsing: nav.isBrowsing) : 1
+        guard strength == .stage else { return 1 }
+        let asked = settings.artworkStrength(whileBrowsing: nav.isBrowsing)
+        // In amber the picture has no colours to stand out by, so it is let through a bit more.
+        return settings.themePreset == .tube ? min(1, asked * 1.5) : asked
     }
 
     private func wash(_ ground: Color) -> some View {

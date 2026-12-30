@@ -56,7 +56,7 @@ struct PlaylistSongRow: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(
                         state.isCurrent
-                            ? CoverGlow.macAMP.glyph(for: scheme).color
+                            ? tokens.playingInk(scheme)
                             : tokens.hifi.text.resolve(scheme)
                     )
                     .help(Text(verbatim: song.displayTitle))

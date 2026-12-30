@@ -158,7 +158,7 @@ private struct FinishedDownloadRow: View {
                 Text(verbatim: DownloadHistoryEntryFormat.displayTitle(title: entry.title, sourceURL: entry.sourceURL))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(isCurrent
-                        ? CoverGlow.macAMP.glyph(for: scheme).color
+                        ? tokens.playingInk(scheme)
                         : tokens.hifi.text.resolve(scheme))
                     .accessibilityIdentifier("downloads.history.row.\(position)")
                 Text(verbatim: about)

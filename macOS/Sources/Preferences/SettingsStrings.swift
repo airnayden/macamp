@@ -83,6 +83,32 @@ enum SettingsStrings {
         comment: "Button: shows the open source parts of the app and their licences"
     )
 
+    static let theme = LocalizedStringResource(
+        "app.settings.theme",
+        defaultValue: "Theme",
+        comment: "Setting: what the whole app looks like"
+    )
+    static let themeNeon = LocalizedStringResource(
+        "app.settings.theme.neon",
+        defaultValue: "Neon",
+        comment: "Theme: black or silver hi-fi with neon lights"
+    )
+    static let themeTube = LocalizedStringResource(
+        "app.settings.theme.tube",
+        defaultValue: "Tubes",
+        comment: "Theme: an old amplifier with vacuum tubes"
+    )
+    static let themeDetail = LocalizedStringResource(
+        "app.settings.theme.detail",
+        defaultValue: "A hi-fi lit by neon, by night or by day, or a warm tube amplifier, which is always dark",
+        comment: "What the two themes are"
+    )
+    static let themeWords = LocalizedStringResource(
+        "app.settings.theme.words",
+        defaultValue: "skin, style, vacuum tubes, valves, amplifier, retro, look",
+        comment: "Extra words the theme setting is found by, separated by commas"
+    )
+
     static let appearanceDetail = LocalizedStringResource(
         "app.settings.appearance.detail",
         defaultValue: "Now playing stays dark in both.",

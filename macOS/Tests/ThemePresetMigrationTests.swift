@@ -1,4 +1,4 @@
-// ThemePresetMigrationTests — MacAMP collapsed ten skins to one, and the ten
+// ThemePresetMigrationTests — MacAMP collapsed ten skins to one (the tube look came later), and the ten
 // retired ids are still sitting in every existing install's `UserDefaults` and in
 // every `.macampprofile` archive exported before the change.
 //
@@ -72,11 +72,28 @@ struct ThemePresetMigrationTests {
         #expect(store.string(forKey: Self.themePresetKey) == "macAMP")
     }
 
-    @Test("MacAMP ships exactly one skin")
-    func exactlyOnePreset() {
-        #expect(ThemePreset.allCases == [.macAMP])
-        #expect(ThemePreset.macAMP.rawValue == "macAMP")
-        #expect(ThemePreset.macAMP.id == "macAMP")
+    @Test("the chosen look is kept over a restart and carried to another Mac")
+    func tubeLookIsKept() {
+        let store = Self.store(named: "\(Self.suitePrefix).tube")
+        AppSettings(defaults: store).themePreset = .tube
+        let reloaded = AppSettings(defaults: store)
+        #expect(reloaded.themePreset == .tube)
+
+        let other = AppSettings(defaults: Self.store(named: "\(Self.suitePrefix).tube.other"))
+        PortableSettings(reloaded).apply(to: other)
+        #expect(other.themePreset == .tube)
+    }
+
+    @Test("the tube look is dark whatever the appearance says, and gives it back")
+    func tubeLookIsDark() {
+        let settings = AppSettings(defaults: Self.store(named: "\(Self.suitePrefix).dark"))
+        settings.appearance = .light
+        settings.themePreset = .tube
+        #expect(settings.colorScheme == .dark)
+        #expect(settings.designTokens.look == .tube)
+        settings.themePreset = .macAMP
+        #expect(settings.colorScheme == .light)
+        #expect(settings.designTokens.look == .neon)
     }
 
     // MARK: Archive round-trip

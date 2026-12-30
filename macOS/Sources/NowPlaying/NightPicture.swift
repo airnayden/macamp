@@ -21,7 +21,7 @@ struct NightPicture {
 }
 
 extension NightPicture {
-    static let tailFrames = tailLights.map(\.visibleFrame)
+    static let tailFrames = tailLights(.neon).map(\.visibleFrame)
 
     /// The words under the name with the line of sound below them, and room to fade out around both.
     static let motto = CGRect(x: 424, y: 798, width: 688, height: 212)
@@ -99,7 +99,7 @@ extension NightPicture {
     }
 
     /// Paints both states of the street. Takes a few hundredths of a second.
-    static func make(artwork: CGImage, scene: NightScene, glow: CoverGlow) -> NightPicture? {
+    static func make(artwork: CGImage, scene: NightScene, glow: CoverGlow, look: HiFiLook) -> NightPicture? {
         guard let context = LayerDrawing.bitmap(width: size.width, height: size.height) else { return nil }
         let whole = CGRect(origin: .zero, size: size)
         context.interpolationQuality = .high
@@ -108,7 +108,7 @@ extension NightPicture {
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: 1, y: -1)
         context.setBlendMode(.screen)
-        if let sky = sky(scene) {
+        if let sky = sky(scene, look) {
             context.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
         }
         guard let base = context.makeImage() else { return nil }
@@ -117,10 +117,30 @@ extension NightPicture {
             paint(light, on: context, isOpaque: false)
         }
         guard let lit = context.makeImage() else { return nil }
-        return NightPicture(base: base, lit: lit, tails: tailLights.compactMap { patch($0, over: base) })
+        return NightPicture(base: base, lit: lit, tails: tailLights(look).compactMap { patch($0, over: base) })
     }
 
-    private static func sky(_ scene: NightScene) -> CGGradient? {
+    private static func sky(_ scene: NightScene, _ look: HiFiLook) -> CGGradient? {
+        if look == .tube { return amberSky(scene) }
+        return neonSky(scene)
+    }
+
+    /// The street in amber stays amber: only how bright it is goes with the hour.
+    private static func amberSky(_ scene: NightScene) -> CGGradient? {
+        switch scene {
+        case .night: nil
+        case .sunset: LayerDrawing.gradient([
+                (ColorValue(hex: 0x5A2408), 0), (ColorValue(hex: 0x9A4A14), 0.32), (ColorValue(hex: 0xC4782A), 0.58),
+                (ColorValue(hex: 0x3A1C0A), 0.74), (ColorValue(hex: 0x120804), 1),
+            ])
+        case .dawn: LayerDrawing.gradient([
+                (ColorValue(hex: 0x2A2018), 0), (ColorValue(hex: 0x5C4630), 0.3), (ColorValue(hex: 0x94734A), 0.56),
+                (ColorValue(hex: 0x30241A), 0.72), (ColorValue(hex: 0x0E0A07), 1),
+            ])
+        }
+    }
+
+    private static func neonSky(_ scene: NightScene) -> CGGradient? {
         switch scene {
         case .night: nil
         case .sunset: LayerDrawing.gradient([
@@ -152,16 +172,21 @@ extension NightPicture {
         ]
     }
 
-    private static let tailLights = [
-        Light(
-            centre: CGPoint(x: 34, y: 845), size: CGSize(width: 190, height: 120),
-            inner: ColorValue(hex: 0xFF3C6E), middle: ColorValue(hex: 0xFF145A, opacity: 0.4)
-        ),
-        Light(
-            centre: CGPoint(x: 250, y: 846), size: CGSize(width: 300, height: 130),
-            inner: ColorValue(hex: 0xFF3C6E), middle: ColorValue(hex: 0xFF145A, opacity: 0.4)
-        ),
-    ]
+    /// Pink as the street's neon, or the red of a glowing coal in the amber one.
+    private static func tailLights(_ look: HiFiLook) -> [Light] {
+        let inner = ColorValue(hex: look == .tube ? 0xFF6A2A : 0xFF3C6E)
+        let middle = ColorValue(hex: look == .tube ? 0xE0380C : 0xFF145A, opacity: 0.4)
+        return [
+            Light(
+                centre: CGPoint(x: 34, y: 845), size: CGSize(width: 190, height: 120),
+                inner: inner, middle: middle
+            ),
+            Light(
+                centre: CGPoint(x: 250, y: 846), size: CGSize(width: 300, height: 130),
+                inner: inner, middle: middle
+            ),
+        ]
+    }
 
     private static func paint(_ light: Light, on context: CGContext, isOpaque: Bool) {
         guard let gradient = light.gradient(isOpaque: isOpaque) else { return }
@@ -199,8 +224,9 @@ extension NightPicture {
 
 extension NightScene {
     /// The water behind the motto, from its top down.
-    var water: [ColorValue] {
-        switch self {
+    func water(_ look: HiFiLook) -> [ColorValue] {
+        if look == .tube { return [ColorValue(hex: 0x140A05), ColorValue(hex: 0x0A0503)] }
+        return switch self {
         case .dawn: [ColorValue(hex: 0x120B2B), ColorValue(hex: 0x0B0719)]
         case .sunset: [ColorValue(hex: 0x1A0B26), ColorValue(hex: 0x0E0617)]
         case .night: [ColorValue(hex: 0x08031E), ColorValue(hex: 0x070311)]

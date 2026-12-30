@@ -169,12 +169,12 @@ private struct SideHeading: View {
     var body: some View {
         HStack(spacing: 14) {
             Text(side == .front ? NowPlayingStrings.sideA : NowPlayingStrings.sideB)
-                .font(HiFiFont.display(15.5, bold: true))
+                .font(tokens.display(15.5, bold: true))
                 .fixedSize()
             SegmentBar(fraction: fraction, height: 8)
                 .accessibilityHidden(true)
             time
-                .font(HiFiFont.display(13.5))
+                .font(tokens.display(13.5))
                 .fixedSize()
         }
         .foregroundStyle(tokens.hifi.gold.resolve(scheme))
@@ -216,13 +216,13 @@ private struct LeftOverHeading: View {
     var body: some View {
         HStack(spacing: 14) {
             Text(PlaylistPageStrings.leftOver)
-                .font(HiFiFont.display(15.5, bold: true))
+                .font(tokens.display(15.5, bold: true))
                 .fixedSize()
             Rectangle()
                 .fill(tokens.hifi.veil.resolve(scheme).opacity(0.16))
                 .frame(height: 1)
             Text(verbatim: SongListStrings.summary(count: count, seconds: seconds))
-                .font(HiFiFont.display(13.5))
+                .font(tokens.display(13.5))
                 .lineLimit(1)
         }
         .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))

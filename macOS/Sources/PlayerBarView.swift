@@ -1,10 +1,10 @@
 // PlayerBarView — the hi-fi pinned to the bottom of the window.
 //
-// One slab of brushed metal, black in dark appearance and silver in light, carrying
-// from left to right: the song (cover, title, artist, format, heart), the three
-// transport keys, a black glass display with the song's own loudness wave, the extra
-// keys (shuffle, repeat, karaoke, sound) and the volume. Two colours taken from the
-// cover light the play key, the wave, the clock and the volume.
+// One slab of metal carrying from left to right: previous, play and next in one long lit
+// neon tube, a black glass with the song and its loudness wave (cover, title, artist,
+// format, heart, clocks, spectrum), and shuffle, repeat, karaoke and sound in a slim tube
+// above the volume. Two colours taken from the cover light the tube, the wave, the clock
+// and the volume. The tube look builds the same bar out of brass, glass and walnut.
 //
 // Every zone is its own view and reads only its own slice of the `PlayerViewModel`:
 // the 0.5 s progress ticker lives in the display and never re-renders the rest of the
@@ -29,7 +29,11 @@ struct PlayerBarView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            zones(PlayerBarLayout(width: proxy.size.width, showsProfile: settings.profilesEnabled))
+            zones(PlayerBarLayout(
+                width: proxy.size.width,
+                showsProfile: settings.profilesEnabled,
+                look: settings.designTokens.look
+            ))
         }
         .frame(height: PlayerBarLayout.height)
         .frame(maxWidth: .infinity)
@@ -47,17 +51,29 @@ struct PlayerBarView: View {
             if layout.showsProfile {
                 ProfileAvatarButton(action: { onProfileTap?() })
             }
-            PlayerBarIdentity(layout: layout, trackRecord: trackRecord, onIdentityTap: onIdentityTap)
-            PlayerBarTransport(skipKeyWidth: layout.skipKeyWidth, playKeyWidth: layout.playKeyWidth)
+            PlayerBarTransport(width: layout.transportWidth, height: layout.transportHeight)
                 // With no music in the library there is nothing for them to play.
                 .disabled(nav.isWelcoming)
-            PlayerBarDisplay(layout: layout)
-            PlayerBarExtras(layout: layout)
-            PlayerBarVolume(arrangement: .stacked(width: layout.volumeWidth))
+            PlayerBarDisplay(layout: layout) {
+                PlayerBarIdentity(layout: layout, trackRecord: trackRecord, onIdentityTap: onIdentityTap)
+            }
+            VStack(spacing: 8) {
+                PlayerBarExtras()
+                PlayerBarVolume()
+            }
+            .frame(width: layout.extrasWidth)
         }
         .padding(.horizontal, layout.edgePadding)
-        .padding(.top, PlayerBarLayout.topPadding)
-        .padding(.bottom, PlayerBarLayout.bottomPadding)
+        .padding(.vertical, PlayerBarLayout.padding)
+        .background {
+            if layout.cheekWidth > 0 {
+                HStack {
+                    WalnutCheek().frame(width: layout.cheekWidth)
+                    Spacer()
+                    WalnutCheek().frame(width: layout.cheekWidth)
+                }
+            }
+        }
     }
 
     /// The bar stands in front of the lists. A plain gradient rather than a `shadow`,

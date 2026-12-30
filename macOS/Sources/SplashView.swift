@@ -13,7 +13,7 @@ struct SplashView: View {
     @State private var progress = 0.0
 
     var body: some View {
-        Image("Splash")
+        Image(tokens.look == .tube ? "SplashTube" : "Splash")
             .resizable()
             .aspectRatio(contentMode: .fill)
             .overlay { shade }

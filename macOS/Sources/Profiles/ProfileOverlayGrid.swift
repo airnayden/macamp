@@ -20,7 +20,7 @@ struct ProfileOverlayGrid: View {
         let inRow = min(Self.inOneRow, profiles.count + 1)
         VStack(spacing: 22) {
             Text(ProfileStrings.overlayTitle)
-                .font(.system(size: 30, weight: .semibold))
+                .font(tokens.heading(30))
                 .tracking(-0.5)
                 .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 .accessibilityAddTraits(.isHeader)

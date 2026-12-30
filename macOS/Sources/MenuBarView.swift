@@ -32,9 +32,9 @@ struct MenuBarView: View {
             VStack(spacing: 0) {
                 MiniDisplay()
                 MiniLyrics()
-                PlayerBarTransport(skipKeyWidth: 88, playKeyWidth: 138)
+                PlayerBarTransport(width: Self.width - 2 * Self.edge, height: 58)
                     .padding(.top, 14)
-                PlayerBarVolume(arrangement: .line)
+                PlayerBarVolume()
                     .padding(.top, 12)
                 MiniFoot(onOpen: showMainWindow)
                     .padding(.top, 14)
@@ -51,7 +51,7 @@ struct MenuBarView: View {
         })
         .followsCoverColours()
         .designTokens(settings.designTokens)
-        .onChange(of: settings.appearance) { followAppearance() }
+        .onChange(of: settings.colorScheme) { followAppearance() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(MenuBarStrings.miniPlayer))
     }
@@ -59,10 +59,10 @@ struct MenuBarView: View {
     /// Night or day, as chosen in Settings. `preferredColorScheme` does nothing in the window
     /// of a menu bar extra.
     private func followAppearance() {
-        hostingWindow?.appearance = switch settings.appearance {
-        case .system: nil
+        hostingWindow?.appearance = switch settings.colorScheme {
         case .light: NSAppearance(named: .aqua)
         case .dark: NSAppearance(named: .darkAqua)
+        default: nil
         }
     }
 
@@ -111,11 +111,9 @@ private struct MiniPicture: View {
         let ground = tokens.hifi.stage.resolve(scheme)
         return ZStack(alignment: .top) {
             ground
-            if settings.themePreset == .macAMP {
-                Image(scheme == .dark ? "Splash" : "SplashDay")
-                    .resizable()
-                    .frame(width: Self.artworkWidth, height: Self.artworkWidth * StageGeometry.aspect)
-            }
+            Image(settings.artworkName(for: scheme))
+                .resizable()
+                .frame(width: Self.artworkWidth, height: Self.artworkWidth * StageGeometry.aspect)
         }
         .frame(width: MenuBarView.width, height: Self.height, alignment: .top)
         // It is larger than what is to be seen of it.
@@ -183,20 +181,26 @@ private struct MiniPicture: View {
 // MARK: - The display and the line being sung
 
 private struct MiniDisplay: View {
+    private static let padding: CGFloat = 12
+
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
 
     var body: some View {
+        // The tube look's dial and number tubes stand on the metal itself.
+        let padding = tokens.look == .tube ? 0 : Self.padding
         let plan = PlayerDisplayLayout(
-            width: MenuBarView.width - 2 * MenuBarView.edge,
+            width: MenuBarView.width - 2 * MenuBarView.edge - 2 * padding,
             isCompact: true,
             duration: environment.player.duration,
-            wantsSpectrum: false
+            wantsSpectrum: false,
+            look: tokens.look
         )
-        PlayerBarSeek(plan: plan)
-            .padding(.horizontal, plan.padding)
+        let row = PlayerBarSeek(plan: plan)
+            .padding(.horizontal, padding)
             .frame(maxWidth: .infinity)
-            .frame(height: PlayerBarLayout.contentHeight)
-            .onGlass()
+            .frame(height: 88)
+        if tokens.look == .tube { row } else { row.onGlass() }
     }
 }
 

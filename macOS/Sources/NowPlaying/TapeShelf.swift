@@ -80,7 +80,7 @@ private struct TapeRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isInTheDeck {
                     Text(NowPlayingStrings.inTheDeck)
-                        .font(HiFiFont.display(13))
+                        .font(tokens.display(13))
                         .foregroundStyle(tokens.hifi.gold.dark.color)
                         .fixedSize()
                 } else {

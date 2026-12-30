@@ -298,7 +298,7 @@ private struct AlbumSongRow: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(
                         state.isCurrent
-                            ? CoverGlow.macAMP.glyph(for: scheme).color
+                            ? tokens.playingInk(scheme)
                             : tokens.hifi.text.resolve(scheme)
                     )
                     .help(Text(verbatim: song.displayTitle))
@@ -355,7 +355,7 @@ private struct AlbumSongRow: View {
                         .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 } else if state.isCurrent {
                     PlayingBars(
-                        color: CoverGlow.macAMP.glyph(for: scheme).color,
+                        color: tokens.playingInk(scheme),
                         isMoving: state.isPlaying,
                         size: CGSize(width: 14, height: 12)
                     )

@@ -77,7 +77,7 @@ struct DownloadLinkBar: View {
             }
             .textFieldStyle(.plain)
             .lineLimit(1 ... 6)
-            .font(HiFiFont.display(15))
+            .font(tokens.display(15))
             .foregroundStyle(tokens.hifi.text.dark.color)
             .focused($isFocused)
             .onSubmit(submit)

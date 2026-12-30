@@ -131,7 +131,7 @@ struct DeckLip: View {
             }
             key
         }
-        .font(HiFiFont.display(14))
+        .font(tokens.display(14))
     }
 
     private var position: Tape.Position? {

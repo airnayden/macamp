@@ -25,7 +25,7 @@ private struct CoverColours: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .coverGlow(settings.usesCoverColours ? theme?.glow ?? .macAMP : .macAMP)
+            .coverGlow(glow)
             .themePresentation(presentation)
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: settings.designTokens.motion.expressive),
@@ -40,6 +40,11 @@ private struct CoverColours: ViewModifier {
                 Self.latest = found
                 if theme != found { theme = found }
             }
+    }
+
+    private var glow: CoverGlow {
+        if settings.themePreset == .tube { return .wire }
+        return settings.usesCoverColours ? theme?.glow ?? .macAMP : .macAMP
     }
 
     private var presentation: ThemePresentationOptions {

@@ -16,9 +16,9 @@ import ViewModels
 import Visualizer
 
 final class InlineSpectrumNSView: NSView {
-    private static let barCount = 24
+    private static let barCount = 18
 
-    private var bars = [CGFloat](repeating: 2, count: InlineSpectrumNSView.barCount)
+    private(set) var bars = [CGFloat](repeating: 2, count: InlineSpectrumNSView.barCount)
     private var timer: Timer?
 
     /// This view's OWN envelope, stepped off the wall clock so its 30 fps pull
@@ -43,9 +43,24 @@ final class InlineSpectrumNSView: NSView {
         didSet { if oldValue != isActive { restartTimer() } }
     }
 
-    private let neonPink = NSColor(SpectrumColors.neonPink.color).cgColor
-    private let neonCyan = NSColor(SpectrumColors.neonCyan.color).cgColor
-    private let neonPurple = NSColor(SpectrumColors.neonPurple.color).cgColor
+    var isEye = false {
+        didSet { if oldValue != isEye { needsDisplay = true } }
+    }
+
+    /// The colours of its foot, middle and top, taken from the cover like the rest of the bar.
+    var lights = [SpectrumColors.neonPink, SpectrumColors.neonPurple, SpectrumColors.neonCyan] {
+        didSet {
+            guard oldValue != lights, lights.count == 3 else { return }
+            foot = NSColor(lights[0].color).cgColor
+            middle = NSColor(lights[1].color).cgColor
+            top = NSColor(lights[2].color).cgColor
+            needsDisplay = true
+        }
+    }
+
+    private var foot = NSColor(SpectrumColors.neonPink.color).cgColor
+    private var middle = NSColor(SpectrumColors.neonPurple.color).cgColor
+    private var top = NSColor(SpectrumColors.neonCyan.color).cgColor
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -121,6 +136,7 @@ final class InlineSpectrumNSView: NSView {
 
     override func draw(_: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
+        if isEye { return drawEye(context) }
         switch currentMode {
         case .bars: drawBars(context)
         case .oscilloscope: drawOscilloscope(context)
@@ -138,7 +154,7 @@ private extension InlineSpectrumNSView {
     }
 
     func drawBars(_ context: CGContext) {
-        guard let fill = gradient([neonPink, neonPurple, neonCyan]) else { return }
+        guard let fill = gradient([foot, middle, top]) else { return }
         let spacing: CGFloat = 2
         let slot = bounds.width / CGFloat(bars.count)
         let barWidth = max(1, slot - spacing)
@@ -165,7 +181,7 @@ private extension InlineSpectrumNSView {
     }
 
     func drawOscilloscope(_ context: CGContext) {
-        guard bars.count > 1, let stroke = gradient([neonPink, neonCyan]) else { return }
+        guard bars.count > 1, let stroke = gradient([foot, top]) else { return }
         let midY = bounds.height * 0.5
         let segmentWidth = bounds.width / CGFloat(bars.count - 1)
         let path = CGMutablePath()
@@ -195,7 +211,7 @@ private extension InlineSpectrumNSView {
         context.restoreGState()
 
         context.saveGState()
-        context.setStrokeColor(neonPurple.copy(alpha: 0.3) ?? neonPurple)
+        context.setStrokeColor(middle.copy(alpha: 0.3) ?? middle)
         context.setLineWidth(0.5)
         context.move(to: CGPoint(x: 0, y: midY))
         context.addLine(to: CGPoint(x: bounds.width, y: midY))
@@ -211,7 +227,7 @@ private extension InlineSpectrumNSView {
             let energy = min(bar / 34.0, 1.0)
             let posY = bottom - energy * bottom * 0.9
             let dotSize = 2 + energy * 5
-            let color = fraction < 0.33 ? neonPink : (fraction < 0.66 ? neonPurple : neonCyan)
+            let color = fraction < 0.33 ? foot : (fraction < 0.66 ? middle : top)
             let rect = CGRect(x: posX - dotSize / 2, y: posY - dotSize / 2, width: dotSize, height: dotSize)
             context.setFillColor(color)
             context.fillEllipse(in: rect)
@@ -237,9 +253,9 @@ private extension InlineSpectrumNSView {
     func drawAurora(_ context: CGContext) {
         guard bars.count > 1 else { return }
         let fillColors = [
-            neonPink.copy(alpha: 0.8) ?? neonPink,
-            neonPurple.copy(alpha: 0.6) ?? neonPurple,
-            neonCyan.copy(alpha: 0.8) ?? neonCyan,
+            foot.copy(alpha: 0.8) ?? foot,
+            middle.copy(alpha: 0.6) ?? middle,
+            top.copy(alpha: 0.8) ?? top,
         ]
         guard let fill = gradient(fillColors) else { return }
         let bottom = bounds.height

@@ -36,7 +36,7 @@ struct SongCover: View {
                         .font(.system(size: 14))
                         .foregroundStyle(tokens.hifi.text.dark.color)
                 } else {
-                    PlayingBars(color: CoverGlow.macAMP.glyph(for: .dark).color, isMoving: isPlaying)
+                    PlayingBars(color: tokens.playingInk(.dark), isMoving: isPlaying)
                 }
             }
         }

@@ -20,8 +20,12 @@ import Visualizer
 
 struct InlineSpectrumHost: NSViewRepresentable {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.coverGlow) private var glow
 
     var forcePaused = false
+
+    /// Draws the tube look's green eye instead of the spectrum.
+    var isEye = false
 
     /// Redraw cadence; consumer-side pull rate only — never touches the
     /// audio-thread spectrum producer.
@@ -42,11 +46,13 @@ struct InlineSpectrumHost: NSViewRepresentable {
         nsView.visualizer = environment.visualizer
         nsView.minimumInterval = minimumInterval
         nsView.currentMode = environment.visualizer.mode
+        nsView.isEye = isEye
+        nsView.lights = [glow.high, glow.high, glow.clock]
         nsView.isActive = environment.player.isPlaying && !forcePaused
     }
 
-    func sizeThatFits(_: ProposedViewSize, nsView _: InlineSpectrumNSView, context _: Context) -> CGSize? {
-        CGSize(width: 90, height: 36)
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView _: InlineSpectrumNSView, context _: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 90, height: 36))
     }
 }
 

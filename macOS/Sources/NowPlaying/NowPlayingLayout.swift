@@ -95,6 +95,27 @@ struct NowPlayingLayout: Equatable {
         }
     }
 
+    /// The tube look's amplifier and the panel beside it.
+    struct AmplifierPlan: Equatable {
+        let width: CGFloat
+        let panelSize: CGSize
+        let gap: CGFloat
+
+        /// - Parameter size: the window, without the player bar.
+        init(size: CGSize) {
+            gap = NowPlayingLayout.gap(size.width)
+            let room = max(0, size.height - topBar - bottomGap)
+            let free = max(0, size.width - 2 * edge - gap)
+            let panel = min(480, max(panelWidths.lowerBound, free * 0.36))
+            let shape = Amplifier.size
+            width = max(0, min(free - panel, room * shape.width / shape.height, 1080))
+            panelSize = CGSize(
+                width: min(panelWidths.upperBound, free - width),
+                height: min(room, max(width * shape.height / shape.width, 620))
+            )
+        }
+    }
+
     private static func gap(_ width: CGFloat) -> CGFloat {
         width < 980 ? 24 : 30
     }

@@ -13,12 +13,12 @@ import SwiftUI
 
 // MARK: - ThemePreset
 
-/// MacAMP ships exactly one skin. The enum is retained (rather than dropped for a
-/// bare constant) so the persisted `rawValue`, the archive payload, and the
-/// preferences picker all keep their existing shapes — and so a second skin costs
-/// one `case` rather than a schema change.
+/// What the hi-fi is built of.
 public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
+    /// Black or silver metal, black glass and neon, lit in the colours of the cover.
     case macAMP
+    /// A tube amplifier: brass, walnut, lit dials and glowing wire. Always dark.
+    case tube
 
     public var id: String {
         rawValue
@@ -26,15 +26,14 @@ public enum ThemePreset: String, CaseIterable, Identifiable, Sendable {
 
     /// Resolves the persisted preference, rewriting any legacy skin id (`viceCity`,
     /// `purple`, `midnight`, …), any unrecognised value, and a missing value to the
-    /// one shipped skin.
+    /// look MacAMP ships with.
     ///
     /// The write-back is explicit because `AppSettings` hydrates in `init`, where
     /// the stored property's `didSet` never fires — without it the stale string
     /// would survive on disk and every future read would re-migrate it.
     static func migratingStoredValue(in defaults: UserDefaults, forKey key: String) -> ThemePreset {
-        if defaults.string(forKey: key) != ThemePreset.macAMP.rawValue {
-            defaults.set(ThemePreset.macAMP.rawValue, forKey: key)
-        }
+        if let stored = defaults.string(forKey: key).flatMap(ThemePreset.init) { return stored }
+        defaults.set(ThemePreset.macAMP.rawValue, forKey: key)
         return .macAMP
     }
 }

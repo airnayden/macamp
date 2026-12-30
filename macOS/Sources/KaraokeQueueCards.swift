@@ -142,7 +142,7 @@ private struct KaraokePercent: View {
                 environment.karaokeQueueStore.currentProgress,
                 format: .percent.precision(.fractionLength(0)).rounded(rule: .down)
             )
-            .font(HiFiFont.display(15, bold: true))
+            .font(tokens.display(15, bold: true))
             .foregroundStyle(tokens.hifi.gold.resolve(scheme))
             .frame(minWidth: 40, alignment: .trailing)
         }

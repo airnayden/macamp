@@ -12,7 +12,12 @@ import ViewModels
 import Visualizer
 
 struct VUMetersView: NSViewRepresentable {
+    /// Between the two dials.
+    var gap = NowPlayingLayout.Deck.meterGap
+    var isListening: Bool?
+
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
     @Environment(\.locale) private var locale
 
     func makeNSView(context _: Context) -> VUMetersNSView {
@@ -29,7 +34,9 @@ struct VUMetersView: NSViewRepresentable {
             name.locale = locale
             return String(localized: name)
         }
-        view.isListening = environment.player.isPlaying
+        view.gap = gap
+        view.look = tokens.look
+        view.isListening = isListening ?? environment.player.isPlaying
     }
 }
 
@@ -42,7 +49,11 @@ enum VUDial {
     static let needleLength: CGFloat = 124
 
     private static let ink = ColorValue(hex: 0x3A1D10)
-    private static let red = ColorValue(hex: 0xB01650)
+
+    /// The loud end, in the red of each look.
+    private static func red(_ look: HiFiLook) -> ColorValue {
+        ColorValue(hex: look == .tube ? 0xC22B1A : 0xB01650)
+    }
 
     static func point(_ angle: Double, _ distance: CGFloat) -> CGPoint {
         let turn = angle * .pi / 180
@@ -50,7 +61,8 @@ enum VUDial {
     }
 
     @MainActor
-    static func draw(name: String, in context: CGContext) {
+    static func draw(name: String, look: HiFiLook, in context: CGContext) {
+        let red = red(look)
         drawLight(context)
         let first = VUScale.marks.first?.angle ?? -44
         let last = VUScale.marks.last?.angle ?? 44
@@ -59,11 +71,11 @@ enum VUDial {
         for mark in VUScale.marks {
             let color = mark.angle >= VUScale.redAngle ? red : ink
             context.line(from: point(mark.angle, radius), to: point(mark.angle, radius + 9), width: 2, color)
-            let words = words(mark.label, size: 11, bold: true, color)
+            let words = words(mark.label, size: 11, bold: true, color, look)
             let place = point(mark.angle, radius + 19)
             words.draw(at: CGPoint(x: place.x - words.size().width / 2, y: place.y - words.size().height / 2 - 1))
         }
-        let words = words(name, size: 13, bold: false, ink)
+        let words = words(name, size: 13, bold: false, ink, look)
         words.draw(at: CGPoint(x: 16, y: 102 - words.size().height * 0.76))
     }
 
@@ -110,8 +122,13 @@ enum VUDial {
         context.strokePath()
     }
 
-    private static func words(_ text: String, size: CGFloat, bold: Bool, _ color: ColorValue) -> NSAttributedString {
-        let name = bold ? HiFiFont.boldName : HiFiFont.regularName
+    private static func words(
+        _ text: String, size: CGFloat, bold: Bool, _ color: ColorValue, _ look: HiFiLook
+    ) -> NSAttributedString {
+        let name = switch look {
+        case .neon: bold ? HiFiFont.boldName : HiFiFont.regularName
+        case .tube: HiFiFont.tubeBoldName
+        }
         return NSAttributedString(string: text, attributes: [
             .font: NSFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular),
             .foregroundColor: NSColor(cgColor: color.cgColor) ?? .black,
@@ -138,11 +155,20 @@ final class VUMetersNSView: NSView {
     var level: () -> StereoLevel = { .silence }
 
     var names = ["", ""] {
-        didSet {
-            guard oldValue != names else { return }
-            drawnSize = .zero
-            needsLayout = true
-        }
+        didSet { if oldValue != names { redraw() } }
+    }
+
+    var gap = NowPlayingLayout.Deck.meterGap {
+        didSet { if oldValue != gap { redraw() } }
+    }
+
+    var look = HiFiLook.neon {
+        didSet { if oldValue != look { redraw() } }
+    }
+
+    private func redraw() {
+        drawnSize = .zero
+        needsLayout = true
     }
 
     /// While music plays the needles follow it; without it they sink back and lie still.
@@ -195,7 +221,7 @@ final class VUMetersNSView: NSView {
     }
 
     private func arrange() {
-        let width = (bounds.width - NowPlayingLayout.Deck.meterGap) / 2
+        let width = (bounds.width - gap) / 2
         let scale = window?.backingScaleFactor ?? 2
         guard width > 1, drawnSize != bounds.size || drawnScale != scale else { return }
         drawnSize = bounds.size
@@ -204,12 +230,12 @@ final class VUMetersNSView: NSView {
         for (index, meter) in meters.enumerated() {
             let size = CGSize(width: width, height: VUDial.size.height * unit)
             meter.dial.frame = CGRect(
-                origin: CGPoint(x: CGFloat(index) * (width + NowPlayingLayout.Deck.meterGap), y: 0), size: size
+                origin: CGPoint(x: CGFloat(index) * (width + gap), y: 0), size: size
             )
             meter.dial.contentsScale = scale
             meter.dial.contents = LayerDrawing.image(size: size, scale: scale) { context in
                 context.scaleBy(x: unit, y: unit)
-                VUDial.draw(name: names.indices.contains(index) ? names[index] : "", in: context)
+                VUDial.draw(name: names.indices.contains(index) ? names[index] : "", look: look, in: context)
             }
             // Turning about its own foot, which is the pivot below the dial.
             meter.needle.bounds = CGRect(x: 0, y: 0, width: 2 * unit, height: VUDial.needleLength * unit)

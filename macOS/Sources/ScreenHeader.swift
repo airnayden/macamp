@@ -21,7 +21,7 @@ struct ScreenHeader<Field: View, Buttons: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(verbatim: title)
-                .font(.system(size: 30, weight: .semibold))
+                .font(tokens.heading(30))
                 .tracking(-0.5)
                 .foregroundStyle(tokens.hifi.text.resolve(scheme))
                 .lineLimit(1)

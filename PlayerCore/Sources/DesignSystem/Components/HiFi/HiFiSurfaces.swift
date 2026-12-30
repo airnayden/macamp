@@ -32,8 +32,16 @@ public struct MetalSurface: View {
 
     private var grain: some View {
         let shade = tokens.hifi.grain.resolve(scheme)
+        // Brushed upwards, or along the front of the amplifier.
+        let isLevel = tokens.look == .tube
         return Canvas { context, size in
             var lines = Path()
+            guard !isLevel else {
+                for row in stride(from: 0, to: size.height, by: 3) {
+                    lines.addRect(CGRect(x: 0, y: row, width: size.width, height: 1))
+                }
+                return context.fill(lines, with: .color(shade))
+            }
             for column in stride(from: 0, to: size.width, by: 3) {
                 lines.addRect(CGRect(x: column, y: 0, width: 1, height: size.height))
             }
@@ -50,16 +58,23 @@ public extension View {
     }
 }
 
+public extension EnvironmentValues {
+    /// Night or day in front of the glass a view stands on, for a popover that opens from it.
+    @Entry var schemeAroundGlass: ColorScheme?
+}
+
 private struct GlassPanel: ViewModifier {
     let cornerRadius: CGFloat
 
     @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let colors = tokens.hifi
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .environment(\.colorScheme, .dark)
+            .environment(\.schemeAroundGlass, scheme)
             .background {
                 shape
                     .fill(colors.glass.color.shadow(.inner(color: .black, radius: 5, y: 2)))
@@ -98,8 +113,30 @@ public struct HiFiLamp: View {
     }
 
     public var body: some View {
+        if tokens.look == .tube { jewel } else { lamp }
+    }
+
+    /// A cut glass jewel in a brass ring.
+    private var jewel: some View {
+        let bright = tint ?? glow.high.color
+        return Circle()
+            .fill(RadialGradient(
+                colors: isOn
+                    ? [ColorValue(hex: 0xFFF6DC).color, bright, ColorValue(hex: 0xB4460C).color]
+                    : [ColorValue(hex: 0x8A6240).color, ColorValue(hex: 0x4A2A14).color, tokens.hifi.lampOff.color],
+                center: UnitPoint(x: 0.38, y: 0.32),
+                startRadius: 0,
+                endRadius: size * 0.75
+            ))
+            .frame(width: size, height: size)
+            .background { Circle().fill(Brass.middle.color.opacity(isOn ? 1 : 0.6)).padding(-1.5) }
+            .shadow(color: isOn ? bright.opacity(0.8) : .clear, radius: isOn ? 5 : 0)
+            .accessibilityHidden(true)
+    }
+
+    private var lamp: some View {
         let lit = tint ?? glow.high.color
-        Circle()
+        return Circle()
             .fill(isOn ? lit : tokens.hifi.lampOff.color)
             .overlay {
                 // A lit lamp needs an outline only on silver, where its glow is lost.

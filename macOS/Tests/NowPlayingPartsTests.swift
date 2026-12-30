@@ -120,10 +120,15 @@ struct NowPlayingPartsTests {
 
     // MARK: Night drive
 
-    @Test("every time of night has its picture, with lights that add light", arguments: NightScene.allCases)
-    func nightPicture(scene: NightScene) throws {
-        let artwork = try #require(NSImage(named: "Splash")?.cgImage(forProposedRect: nil, context: nil, hints: nil))
-        let picture = try #require(NightPicture.make(artwork: artwork, scene: scene, glow: .macAMP))
+    @Test(
+        "every time of night has its picture, with lights that add light",
+        arguments: NightScene.allCases,
+        HiFiLook.allCases
+    )
+    func nightPicture(scene: NightScene, look: HiFiLook) throws {
+        let name = look == .tube ? "SplashTube" : "Splash"
+        let artwork = try #require(NSImage(named: name)?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let picture = try #require(NightPicture.make(artwork: artwork, scene: scene, glow: .macAMP, look: look))
 
         #expect(picture.base.width == Int(NightPicture.size.width))
         #expect(picture.lit.height == Int(NightPicture.size.height))

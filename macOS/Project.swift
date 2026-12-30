@@ -112,11 +112,11 @@ private let appInfoPlist: [String: Plist.Value] = [
 ]
 
 /// Reproduces Tuist's former literals exactly, so an un-parameterized build
-/// (Xcode, CI, `build-macamp.sh` with no `--app-version`) still yields `1.0 (1)`.
+/// (Xcode, CI, `build-macamp.sh` with no `--app-version`) still yields `1.1 (1)`.
 /// A release overrides both on the `xcodebuild` command line, which outranks
 /// project *and* target settings — so this is never edited per release.
 private let appVersionSettings: SettingsDictionary = [
-    "MARKETING_VERSION": "1.0",
+    "MARKETING_VERSION": "1.1",
     "CURRENT_PROJECT_VERSION": "1",
 ]
 

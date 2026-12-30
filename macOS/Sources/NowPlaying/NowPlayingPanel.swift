@@ -75,7 +75,7 @@ private struct NowPlayingSong: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: title)
-                .font(.system(size: 25, weight: .semibold))
+                .font(tokens.heading(25))
                 .tracking(-0.4)
                 .foregroundStyle(tokens.hifi.text.dark.color)
                 .lineLimit(2)

@@ -28,7 +28,7 @@ struct SearchField: View {
                     Text(SearchStrings.prompt)
                 }
                 .textFieldStyle(.plain)
-                .font(HiFiFont.display(18))
+                .font(tokens.display(18))
                 .foregroundStyle(tokens.hifi.text.dark.color)
                 .focused($isFocused)
                 .onSubmit(onSubmit)

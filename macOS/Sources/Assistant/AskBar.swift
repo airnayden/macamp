@@ -74,13 +74,13 @@ struct AskBar<Notices: View>: View {
             TextField(text: $text) { EmptyView() }
                 .labelsHidden()
                 .textFieldStyle(.plain)
-                .font(HiFiFont.display(17))
+                .font(tokens.display(17))
                 .foregroundStyle(tokens.hifi.text.dark.color)
                 .focused($isFocused)
                 .overlay(alignment: .leading) {
                     if text.isEmpty {
                         Text(prompt)
-                            .font(HiFiFont.display(17))
+                            .font(tokens.display(17))
                             .foregroundStyle(tokens.hifi.label.dark.color)
                             .lineLimit(1)
                             .allowsHitTesting(false)

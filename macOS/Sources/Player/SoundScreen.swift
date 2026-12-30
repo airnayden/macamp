@@ -131,10 +131,10 @@ private struct SoundStripItem: View {
             HiFiLamp(isOn: isLit, size: 7).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
-                    .font(HiFiFont.display(12.5))
+                    .font(tokens.display(12.5))
                     .foregroundStyle(tokens.hifi.gold.resolve(scheme))
                 value
-                    .font(HiFiFont.display(15, bold: true))
+                    .font(tokens.display(15, bold: true))
                     .foregroundStyle(tokens.hifi.text.resolve(scheme))
             }
             .lineLimit(1)

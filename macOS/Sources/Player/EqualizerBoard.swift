@@ -14,9 +14,6 @@ struct EqualizerBoard: View {
 
     @State private var showsHeadphones = false
 
-    private static let range = -12.0 ... 12.0
-    private static let faderHeight: CGFloat = 204
-
     var body: some View {
         VStack(spacing: 12) {
             ViewThatFits(in: .horizontal) {
@@ -33,7 +30,14 @@ struct EqualizerBoard: View {
                     headphoneKey
                 }
             }
-            faders
+            if tokens.look == .tube {
+                FaderBoard()
+                    .padding(.vertical, 14)
+                    .litDial(true, cornerRadius: 9)
+                    .padding(.horizontal, 3)
+            } else {
+                FaderBoard()
+            }
         }
         .task { environment.equalizer.loadPresets() }
         .sheet(isPresented: $showsHeadphones) { HeadphoneSheet(model: environment.parametricEqualizer) }
@@ -75,12 +79,22 @@ struct EqualizerBoard: View {
         .pointingHandCursor()
         .accessibilityIdentifier("sound.headphones")
     }
+}
 
-    private var faders: some View {
+/// The ten faders with their gains above and their bands below.
+private struct FaderBoard: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.colorScheme) private var scheme
+
+    private static let range = -12.0 ... 12.0
+    private static let faderHeight: CGFloat = 204
+
+    var body: some View {
         VStack(spacing: 8) {
             row { index, _ in
                 Text(verbatim: HiFiGainFader.written(gain(index)))
-                    .font(HiFiFont.display(14, bold: true))
+                    .font(tokens.display(14, bold: true))
                     .foregroundStyle(tokens.hifi.text.resolve(scheme))
             }
             row { index, band in
@@ -101,7 +115,7 @@ struct EqualizerBoard: View {
             }
             row { _, band in
                 Text(verbatim: band.name)
-                    .font(HiFiFont.display(13))
+                    .font(tokens.display(13))
                     .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             }
         }
@@ -190,6 +204,7 @@ private struct GainCurve: View {
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
     @Environment(\.coverGlow) private var glow
+    @Environment(\.isOnLitDial) private var isOnLitDial
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -200,12 +215,16 @@ private struct GainCurve: View {
             )
             ZStack {
                 marks(geometry)
-                shape.fill(LinearGradient(
-                    colors: [glow.high.color.opacity(0.26), glow.high.color.opacity(0.1)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ))
-                shape.line.stroke(tokens.hifi.text.resolve(scheme).opacity(0.7), lineWidth: 1.4)
+                if isOnLitDial {
+                    shape.line.stroke(DialInk.red, lineWidth: 2.2)
+                } else {
+                    shape.fill(LinearGradient(
+                        colors: [glow.high.color.opacity(0.26), glow.high.color.opacity(0.1)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                    shape.line.stroke(tokens.hifi.text.resolve(scheme).opacity(0.7), lineWidth: 1.4)
+                }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: gains)
         }
@@ -213,11 +232,19 @@ private struct GainCurve: View {
 
     private func marks(_ geometry: HiFiGainFaderGeometry) -> some View {
         let color = tokens.hifi.veil.resolve(scheme)
+        // The dial is ruled from side to side.
+        let isRuled = isOnLitDial
         return Canvas { context, size in
             let column = size.width / CGFloat(max(1, gains.count))
             var small = Path()
             var middle = Path()
-            for index in gains.indices {
+            if isRuled {
+                for gain in stride(from: range.lowerBound, through: range.upperBound, by: 4) {
+                    let ends = [0, size.width].map { CGPoint(x: $0, y: geometry.position(of: gain)) }
+                    if gain == 0 { middle.addLines(ends) } else { small.addLines(ends) }
+                }
+            }
+            for index in isRuled ? 0 ..< 0 : gains.indices {
                 let centre = column * (CGFloat(index) + 0.5)
                 for gain in stride(from: range.lowerBound, through: range.upperBound, by: 2) {
                     let height = geometry.position(of: gain)

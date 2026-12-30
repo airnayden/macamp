@@ -42,6 +42,21 @@ struct SongRow: View {
     /// Where no other song adjoins, so that the shade behind the words ends softly.
     var fade = WordShadeFade.never
 
+    var body: some View {
+        SongRowFace(track: track, state: state, columns: columns, actions: actions, indent: indent, fade: fade)
+            .litDial(state.isCurrent)
+    }
+}
+
+private struct SongRowFace: View {
+    let track: TrackRecord
+    let state: SongRowState
+    let columns: SongColumns
+    let actions: SongRowActions
+    let indent: CGFloat
+    let fade: WordShadeFade
+
+    @Environment(\.isOnLitDial) private var isOnLitDial
     @Environment(\.designTokens) private var tokens
     @Environment(\.colorScheme) private var scheme
     @Environment(\.albumsAreRare) private var albumsAreRare
@@ -100,8 +115,8 @@ struct SongRow: View {
                 Text(verbatim: track.displayTitle)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(
-                        state.isCurrent
-                            ? CoverGlow.macAMP.glyph(for: scheme).color
+                        state.isCurrent && !isOnLitDial
+                            ? tokens.playingInk(scheme)
                             : tokens.hifi.text.resolve(scheme)
                     )
                     .lineLimit(1)
@@ -215,13 +230,14 @@ struct SongRow: View {
         if isHighlighted {
             let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
             shape
-                .fill(tokens.hifi.stage.resolve(scheme).opacity(scheme == .dark ? 0.58 : 0.72))
+                .fill(isOnLitDial ? .clear : tokens.hifi.stage.resolve(scheme).opacity(scheme == .dark ? 0.58 : 0.72))
                 .overlay { shape.fill(tint) }
         }
     }
 
     private var tint: Color {
         if state.isSelected { return tokens.hifi.pick.resolve(scheme).opacity(isHovered ? 0.24 : 0.18) }
+        if isOnLitDial { return .clear }
         return tokens.hifi.veil.resolve(scheme).opacity(state.isCurrent ? 0.12 : 0.07)
     }
 }

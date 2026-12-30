@@ -12,12 +12,22 @@ struct LookSettings: View {
     var body: some View {
         @Bindable var settings = settings
         @Bindable var nowPlaying = nav.nowPlaying
+        SettingRow(.theme) {
+            HiFiSegments(SettingsStrings.theme, selection: $settings.themePreset, choices: [
+                .init(.macAMP, SettingsStrings.themeNeon, identifier: "preferences.look.theme.neon"),
+                .init(.tube, SettingsStrings.themeTube, identifier: "preferences.look.theme.tube"),
+            ])
+        }
+        // The tube look is always dark, and lit by its own wire.
+        let isTube = settings.themePreset == .tube
         SettingRow(.appearance) {
             HiFiSegments(PreferencesStrings.appearance, selection: $settings.appearance, choices: [
                 .init(.dark, SettingsStrings.night, identifier: "preferences.look.night"),
                 .init(.light, SettingsStrings.day, identifier: "preferences.look.day"),
                 .init(.system, SettingsStrings.sameAsMac, identifier: "preferences.look.system"),
             ])
+            .disabled(isTube)
+            .opacity(isTube ? 0.45 : 1)
         }
         ArtworkSetting()
         SettingRow(.timeOfNight) {
@@ -30,6 +40,7 @@ struct LookSettings: View {
             )
         }
         SettingSwitch(.coverColours, isOn: $settings.usesCoverColours)
+            .disabled(isTube)
         SettingSwitch(.musicLights, isOn: $settings.lightsFollowMusic)
         SettingSwitch(.dimming, isOn: $settings.dimsWhileBrowsing)
         SettingSwitch(.idleDrive, isOn: $settings.drivesWhenIdle)
@@ -68,7 +79,7 @@ private struct ArtworkSetting: View {
                 .accessibilityIdentifier("preferences.look.artwork")
                 Text(SettingsStrings.artworkFull)
                 share
-                    .font(HiFiFont.display(14))
+                    .font(tokens.display(14))
                     .foregroundStyle(tokens.hifi.gold.resolve(scheme))
                     .frame(width: 48, alignment: .trailing)
                     .accessibilityHidden(true)

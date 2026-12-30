@@ -74,7 +74,7 @@ private struct DownloadPhase: View {
             .foregroundStyle(tokens.hifi.textSoft.resolve(scheme))
             if let fraction = leaf.fraction {
                 Text(fraction, format: .percent.precision(.fractionLength(0)))
-                    .font(HiFiFont.display(15, bold: true))
+                    .font(tokens.display(15, bold: true))
                     .foregroundStyle(tokens.hifi.gold.resolve(scheme))
                     .frame(minWidth: 40, alignment: .trailing)
             }

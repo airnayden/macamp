@@ -56,6 +56,7 @@ struct MacAMPApp: App {
                 if isLoading || environment == nil {
                     SplashView(phase: splashPhase)
                         .designTokens(settings.designTokens)
+                        .coverGlow(settings.themePreset == .tube ? .wire : .macAMP)
                 } else if let environment, let navigationModel, let stateRestorationController {
                     MainWindowView()
                         .environment(environment)
@@ -64,7 +65,8 @@ struct MacAMPApp: App {
                         .environment(playIntent)
                         .environment(updater)
                         .designTokens(settings.designTokens)
-                        .preferredColorScheme(settings.appearance.colorScheme)
+                        .coverGlow(settings.themePreset == .tube ? .wire : .macAMP)
+                        .preferredColorScheme(settings.colorScheme)
                         .stateRestoration(controller: stateRestorationController)
                 }
             }

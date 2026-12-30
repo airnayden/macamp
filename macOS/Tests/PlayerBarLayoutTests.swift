@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 @testable import MacAMP
 import SwiftUI
@@ -9,35 +10,67 @@ import ViewModels
 @Suite("PlayerBarLayoutTests")
 struct PlayerBarLayoutTests {
     /// The window's own minimum is 880.
-    static let widths: [CGFloat] = [880, 1000, 1059, 1060, 1180, 1319, 1320, 1440, 1920, 2560]
+    static let widths: [CGFloat] = [880, 1000, 1099, 1100, 1180, 1319, 1320, 1440, 1920, 2560]
 
-    @Test("everything fits, with room for the wave", arguments: widths, [false, true])
-    func fits(width: CGFloat, showsProfile: Bool) {
-        let layout = PlayerBarLayout(width: width, showsProfile: showsProfile)
-        for duration in [0.0, 241, 742, 4300, 40000] {
-            for wantsSpectrum in [false, true] {
-                let display = PlayerDisplayLayout(
-                    width: layout.displayWidth,
-                    isCompact: layout.isCompact,
-                    duration: duration,
-                    wantsSpectrum: wantsSpectrum
-                )
-                #expect(display.waveWidth >= 118, "\(width) pt, \(duration) s")
-                #expect(spent(display) <= layout.displayWidth + 0.5, "\(width) pt, \(duration) s")
+    @Test("everything fits, with room for the wave", arguments: widths, HiFiLook.allCases)
+    func fits(width: CGFloat, look: HiFiLook) {
+        for showsProfile in [false, true] {
+            let layout = PlayerBarLayout(width: width, showsProfile: showsProfile, look: look)
+            for duration in [0.0, 241, 742, 4300, 40000] {
+                for wantsSpectrum in [false, true] {
+                    let display = PlayerDisplayLayout(
+                        width: layout.displayWidth,
+                        isCompact: layout.isCompact,
+                        duration: duration,
+                        wantsSpectrum: wantsSpectrum,
+                        look: look
+                    )
+                    let what = "\(look), \(width) pt, \(duration) s, listeners \(showsProfile)"
+                    // An hour in number tubes is the one clock that takes a little more.
+                    #expect(display.waveWidth >= (look == .tube ? 90 : 118), "\(what)")
+                    #expect(spent(display) <= layout.displayWidth + 0.5, "\(what)")
+                }
             }
         }
     }
 
     private func spent(_ display: PlayerDisplayLayout) -> CGFloat {
-        var total = display.padding * 2 + display.clockWidth + display.gap + display.waveWidth
-        if display.showsRemaining { total += display.gap + display.remainingWidth }
-        if display.showsSpectrum { total += display.gap + PlayerDisplayLayout.spectrumWidth }
+        var total = display.clockWidth + display.gap + display.waveWidth + display.dialPadding * 2
+        if display.showsRemaining, display.remainingWidth > 0 { total += display.gap + display.remainingWidth }
+        if display.showsSpectrum { total += display.gap + display.spectrumWidth }
         return total
+    }
+
+    @Test("the keys, the song and the display add up to the window")
+    func addsUp() {
+        for look in HiFiLook.allCases {
+            for width in Self.widths {
+                let layout = PlayerBarLayout(width: width, look: look)
+                let display = layout.songWidth + layout.songGap + layout.displayWidth + layout.glassPadding * 2
+                let keys = layout.transportWidth + layout.extrasWidth + layout.gap * 2 + layout.edgePadding * 2
+                #expect(abs(display + keys - width) < 0.5, "\(look), \(width) pt")
+            }
+        }
+    }
+
+    @Test("a number tube is never higher than the bar's content")
+    func numberTubes() {
+        for width in Self.widths {
+            let layout = PlayerBarLayout(width: width, look: .tube)
+            for duration in [241.0, 4300, 40000] {
+                let digits = PlayerDisplayLayout(
+                    width: layout.displayWidth, isCompact: layout.isCompact,
+                    duration: duration, wantsSpectrum: true, look: .tube
+                ).digits
+                #expect(digits.height <= PlayerBarLayout.contentHeight)
+                #expect(digits.width >= 14)
+            }
+        }
     }
 
     @Test("a wider window never makes the display narrower inside one tier")
     func growsWithTheWindow() {
-        for tier in [880 ... 1059, 1060 ... 1319, 1320 ... 2000] {
+        for tier in [880 ... 1099, 1100 ... 1319, 1320 ... 2000] {
             let widths = tier.map { PlayerBarLayout(width: CGFloat($0)).displayWidth }
             #expect(zip(widths, widths.dropFirst()).allSatisfy { $0 < $1 })
         }

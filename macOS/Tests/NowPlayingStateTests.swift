@@ -19,17 +19,20 @@ struct NowPlayingStateTests {
         #expect(state.tab == .lyrics)
         #expect(state.timeOfNight == .night)
         #expect(!state.showsCover)
+        #expect(!state.showsDeck)
 
         state.mode = .drive
         state.tab = .tapes
         state.timeOfNight = .clock
         state.showsCover = true
+        state.showsDeck = true
 
         let next = NowPlayingState(defaults: defaults)
         #expect(next.mode == .drive)
         #expect(next.tab == .tapes)
         #expect(next.timeOfNight == .clock)
         #expect(next.showsCover)
+        #expect(next.showsDeck)
     }
 
     @Test("a value from some other version falls back instead of failing")

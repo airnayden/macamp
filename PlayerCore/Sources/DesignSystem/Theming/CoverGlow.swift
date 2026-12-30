@@ -26,6 +26,13 @@ public struct CoverGlow: Sendable, Equatable, Hashable {
             .darkened(untilContrast: 4.5, against: HiFiColors.standard.keyBottom.light)
     }
 
+    /// `high` as the glass of a lit neon tube standing on metal: nearly white by night, deep by day.
+    public func tube(for scheme: ColorScheme) -> ColorValue {
+        scheme == .dark
+            ? high.mixed(with: ColorValue(hex: 0xFFFFFF), amount: 0.36)
+            : high.darkened(untilContrast: 4.5, against: HiFiColors.standard.metalMiddle.light)
+    }
+
     /// `low` as the clock's colour on the glass.
     public var clock: ColorValue {
         low.mixed(with: ColorValue(hex: 0xFFFFFF), amount: 0.24)

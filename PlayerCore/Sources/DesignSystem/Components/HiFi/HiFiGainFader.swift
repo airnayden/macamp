@@ -53,11 +53,13 @@ public struct HiFiGainFader: View {
             let middle = geometry.position(of: 0)
             ZStack(alignment: .top) {
                 groove
-                Capsule()
-                    .fill(glow.high.color)
-                    .shadow(color: glow.high.color.opacity(0.6), radius: 4)
-                    .frame(width: 3, height: abs(position - middle))
-                    .offset(y: min(position, middle))
+                if tokens.look == .neon {
+                    Capsule()
+                        .fill(glow.high.color)
+                        .shadow(color: glow.high.color.opacity(0.6), radius: 4)
+                        .frame(width: 3, height: abs(position - middle))
+                        .offset(y: min(position, middle))
+                }
                 FaderHandle(size: HiFiGainFaderGeometry.handle, mark: .horizontal)
                     .offset(y: position - HiFiGainFaderGeometry.handle.height / 2)
             }

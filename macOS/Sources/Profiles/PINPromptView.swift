@@ -118,7 +118,7 @@ struct PINPromptView: View {
             fieldFocused = true
         } label: {
             Text(verbatim: "\(number)")
-                .font(HiFiFont.display(18, bold: true))
+                .font(tokens.display(18, bold: true))
                 .foregroundStyle(tokens.hifi.gold.resolve(scheme))
         }
         .buttonStyle(HiFiKeyStyle(height: 42))

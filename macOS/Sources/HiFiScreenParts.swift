@@ -82,7 +82,7 @@ struct SectionHeading: View {
 
     var body: some View {
         text
-            .font(.system(size: 14, weight: .semibold))
+            .font(tokens.heading(14))
             .foregroundStyle(tokens.hifi.text.resolve(scheme))
             .lineLimit(1)
             .shadow(color: scheme == .dark ? tokens.hifi.stage.dark.color.opacity(0.85) : .clear, radius: 2, y: 1)

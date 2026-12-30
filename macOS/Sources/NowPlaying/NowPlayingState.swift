@@ -51,6 +51,11 @@ final class NowPlayingState {
         didSet { defaults.set(showsCover, forKey: Key.cover) }
     }
 
+    /// The cassette deck in place of the tube look's amplifier.
+    var showsDeck: Bool {
+        didSet { defaults.set(showsDeck, forKey: Key.deck) }
+    }
+
     var tab: NowPlayingTab {
         didSet { defaults.set(tab.rawValue, forKey: Key.tab) }
     }
@@ -79,6 +84,7 @@ final class NowPlayingState {
     private enum Key {
         static let mode = "com.example.macamp.nowPlaying.mode"
         static let cover = "com.example.macamp.nowPlaying.showsCover"
+        static let deck = "com.example.macamp.nowPlaying.showsDeck"
         static let tab = "com.example.macamp.nowPlaying.tab"
         static let time = "com.example.macamp.nowPlaying.timeOfNight"
     }
@@ -89,6 +95,7 @@ final class NowPlayingState {
         self.patience = patience
         mode = Self.stored(Key.mode, in: defaults) ?? .cassette
         showsCover = defaults.bool(forKey: Key.cover)
+        showsDeck = defaults.bool(forKey: Key.deck)
         tab = Self.stored(Key.tab, in: defaults) ?? .lyrics
         timeOfNight = Self.stored(Key.time, in: defaults) ?? .night
     }

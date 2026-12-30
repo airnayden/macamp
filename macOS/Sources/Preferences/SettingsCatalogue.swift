@@ -74,6 +74,9 @@ extension Setting {
     static let about = Setting(.general, "about", SettingsStrings.about)
     private static let general = [language, menuBarPlayer, updates, about]
 
+    static let theme = Setting(
+        .look, "theme", SettingsStrings.theme, SettingsStrings.themeDetail, words: SettingsStrings.themeWords
+    )
     static let appearance = Setting(
         .look, "appearance", PreferencesStrings.appearance, SettingsStrings.appearanceDetail,
         words: SettingsStrings.appearanceWords
@@ -100,7 +103,8 @@ extension Setting {
         .look, "visualizerStart", SettingsStrings.visualizerStart, SettingsStrings.visualizerStartDetail
     )
     private static let look = [
-        appearance, artwork, timeOfNight, coverColours, musicLights, dimming, idleDrive, meters, visualizerStart,
+        theme, appearance, artwork, timeOfNight, coverColours, musicLights, dimming, idleDrive, meters,
+        visualizerStart,
     ]
 
     static let folders = Setting(.library, "folders", FileAccessStrings.title, FileAccessStrings.description)

@@ -4,6 +4,9 @@
 // the cover's colours, the rest is dark, and a bright line marks the position. Below it
 // runs a ruler with minute marks and a gold bar over the part replayed most.
 //
+// On the tube look's lit dial it is printed in dark ink instead, and the position is the
+// red needle of a radio's tuning scale.
+//
 // The geometry lives in `SongWaveGeometry`, a plain enum, NOT on the view: every member
 // of a `View` inherits main-actor isolation, and the maths has to be callable from a
 // nonisolated test (the `ReplayHeatGeometry` precedent).
@@ -90,6 +93,7 @@ public struct SongWave: View, Animatable {
     private let duration: Double
     private let hotspot: ClosedRange<Double>?
     private var rise: Double
+    private let endLabel: String?
 
     @Environment(\.designTokens) private var tokens
     @Environment(\.coverGlow) private var glow
@@ -98,18 +102,21 @@ public struct SongWave: View, Animatable {
     ///   - levels: loudness over the song, `0...1`; empty draws a flat line.
     ///   - progress: played share, `0...1`. The position line is hidden without a duration.
     ///   - rise: `0` flat, `1` full height — animate it to let the wave grow in.
+    ///   - endLabel: printed at the right end of the ruler, in place of a mark there.
     public init(
         levels: [Float],
         progress: Double,
         duration: Double,
         hotspot: ClosedRange<Double>? = nil,
-        rise: Double = 1
+        rise: Double = 1,
+        endLabel: String? = nil
     ) {
         self.levels = levels
         self.progress = progress.clampedUnit
         self.duration = duration.isFinite ? max(0, duration) : 0
         self.hotspot = hotspot
         self.rise = rise
+        self.endLabel = endLabel
     }
 
     public nonisolated var animatableData: Double {
@@ -128,6 +135,10 @@ public struct SongWave: View, Animatable {
         .accessibilityHidden(true)
     }
 
+    private var onDial: Bool {
+        tokens.look == .tube
+    }
+
     private func drawWave(in context: GraphicsContext, width: CGFloat) {
         let columns = SongWaveGeometry.columnCount(width: width)
         guard columns > 0 else { return }
@@ -138,6 +149,12 @@ public struct SongWave: View, Animatable {
         var dark = Path()
         for (column, count) in rows.enumerated() {
             let left = CGFloat(column) * pitch
+            if onDial {
+                let height = CGFloat(count) * SongWaveGeometry.rowPitch
+                let bar = CGRect(x: left, y: SongWaveGeometry.waveHeight - height, width: pitch / 2, height: height)
+                if left + pitch / 2 <= played { lit.addRect(bar) } else { dark.addRect(bar) }
+                continue
+            }
             for row in 0 ..< count {
                 let cell = CGRect(
                     x: left,
@@ -147,6 +164,11 @@ public struct SongWave: View, Animatable {
                 )
                 if left + pitch / 2 <= played { lit.addRect(cell) } else { dark.addRect(cell) }
             }
+        }
+        if onDial {
+            context.fill(dark, with: .color(DialInk.faint))
+            context.fill(lit, with: .color(DialInk.strong))
+            return
         }
         context.fill(dark, with: .color(tokens.hifi.cellOff.color))
         context.fill(lit, with: .linearGradient(
@@ -167,17 +189,25 @@ public struct SongWave: View, Animatable {
             guard position <= width - 1 else { break }
             lines.addRect(CGRect(x: position, y: top, width: 1, height: index.isMultiple(of: 4) ? 9 : 5))
         }
-        context.fill(lines, with: .color(tokens.hifi.ruler.color))
+        context.fill(lines, with: .color(onDial ? DialInk.strong : tokens.hifi.ruler.color))
 
-        let gold = tokens.hifi.gold.dark.color
+        let gold = onDial ? DialInk.strong : tokens.hifi.gold.dark.color
+        let end = endLabel == nil ? width - 16 : width - 74
         for index in 0 ... Int(duration / step) {
             let seconds = Double(index) * step
             let position = CGFloat(seconds / duration) * width
-            guard position <= width - 16 else { break }
+            guard position <= end else { break }
             context.draw(
-                Text(verbatim: SongWaveGeometry.clock(seconds)).font(HiFiFont.display(12)).foregroundStyle(gold),
+                Text(verbatim: SongWaveGeometry.clock(seconds)).font(tokens.display(12)).foregroundStyle(gold),
                 at: CGPoint(x: position, y: top + 11),
                 anchor: index == 0 ? .topLeading : .top
+            )
+        }
+        if let endLabel {
+            context.draw(
+                Text(verbatim: endLabel).font(tokens.display(12)).foregroundStyle(gold),
+                at: CGPoint(x: width, y: top + 11),
+                anchor: .topTrailing
             )
         }
         if let hotspot {
@@ -187,7 +217,7 @@ public struct SongWave: View, Animatable {
                 width: (hotspot.upperBound - hotspot.lowerBound) * width,
                 height: 3
             )
-            context.fill(Path(bar), with: .color(gold))
+            context.fill(Path(bar), with: .color(onDial ? DialInk.red : gold))
         }
     }
 
@@ -195,12 +225,19 @@ public struct SongWave: View, Animatable {
     private var playhead: some View {
         if duration > 0 {
             GeometryReader { proxy in
-                Rectangle()
-                    .fill(tokens.hifi.playhead.color)
-                    .shadow(color: glow.low.color.opacity(0.8), radius: 5)
-                    .shadow(color: glow.low.color.opacity(0.6), radius: 2)
-                    .frame(width: 2, height: SongWaveGeometry.waveHeight + 15)
-                    .offset(x: progress * proxy.size.width - 1, y: -4)
+                if onDial {
+                    DialInk.red
+                        .shadow(color: .black.opacity(0.35), radius: 1.5, x: 1.5)
+                        .frame(width: 2.5, height: 91)
+                        .offset(x: progress * proxy.size.width - 1.25, y: -9)
+                } else {
+                    Rectangle()
+                        .fill(tokens.hifi.playhead.color)
+                        .shadow(color: glow.low.color.opacity(0.8), radius: 5)
+                        .shadow(color: glow.low.color.opacity(0.6), radius: 2)
+                        .frame(width: 2, height: SongWaveGeometry.waveHeight + 15)
+                        .offset(x: progress * proxy.size.width - 1, y: -4)
+                }
             }
         }
     }

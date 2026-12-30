@@ -47,6 +47,8 @@ public struct HiFiFader: View {
         case gold
         /// The cover's colour and a printed scale, for what is turned while listening.
         case cover
+        /// The cover's colour on a thin line, with a small round handle: the volume.
+        case line
     }
 
     @Binding private var value: Double
@@ -93,7 +95,7 @@ public struct HiFiFader: View {
             let position = HiFiFaderGeometry.position(of: value, in: range, length: length)
             ZStack(alignment: .leading) {
                 groove(filledTo: position, length: length)
-                FaderHandle(size: HiFiFaderGeometry.handle, mark: .vertical)
+                handle
                     .offset(x: position - HiFiFaderGeometry.handle.width / 2)
             }
             .frame(height: proxy.size.height)
@@ -138,20 +140,33 @@ public struct HiFiFader: View {
         return restsInMiddle ? min(share, 0.5) ... max(share, 0.5) : 0 ... share
     }
 
+    @ViewBuilder
+    private var handle: some View {
+        if light == .line, tokens.look == .neon {
+            Circle()
+                .fill(ColorValue(hex: 0xFFFAF2).color)
+                .shadow(color: tokens.hifi.keyShadow.resolve(scheme), radius: 2.5, y: 1)
+                .frame(width: 16, height: 16)
+                .frame(width: HiFiFaderGeometry.handle.width)
+        } else {
+            FaderHandle(size: HiFiFaderGeometry.handle, mark: .vertical)
+        }
+    }
+
     private func groove(filledTo position: CGFloat, length: CGFloat) -> some View {
         let from = restsInMiddle ? min(position, length / 2) : 0
         let upTo = restsInMiddle ? max(position, length / 2) : max(6, position)
         return Capsule()
-            .fill(tokens.hifi.glass.color)
+            .fill(light == .line && scheme == .light ? tokens.hifi.keyBorder.light.color : tokens.hifi.glass.color)
             .overlay(alignment: .leading) {
                 Capsule()
-                    .fill(light == .cover ? glow.high.color : tokens.hifi.gold.dark.color)
+                    .fill(light == .gold ? tokens.hifi.gold.dark.color : glow.high.color)
                     .frame(width: upTo - from)
                     .offset(x: from)
             }
-            .frame(height: 6)
+            .frame(height: light == .line ? 3 : 6)
             .padding(1)
-            .background(.black, in: Capsule())
+            .background(light == .line && scheme == .light ? .clear : .black, in: Capsule())
             .background { Capsule().fill(.white.opacity(scheme == .dark ? 0.12 : 0.7)).offset(y: 1) }
     }
 }
@@ -197,10 +212,36 @@ public struct FaderHandle: View {
         self.mark = mark
     }
 
-    /// Black metal in both appearances, like the glass.
     public var body: some View {
+        if tokens.look == .tube { brass } else { blackMetal }
+    }
+
+    /// Turned out of one piece, with a dark line cut across it.
+    private var brass: some View {
+        let isUpright = mark == .vertical
+        return RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(LinearGradient(
+                stops: [
+                    Gradient.Stop(color: Brass.dark.color, location: 0),
+                    Gradient.Stop(color: Brass.light.color, location: 0.2),
+                    Gradient.Stop(color: ColorValue(hex: 0xD9BC88).color, location: 0.42),
+                    Gradient.Stop(color: ColorValue(hex: 0x3A2410).color, location: 0.46),
+                    Gradient.Stop(color: ColorValue(hex: 0x3A2410).color, location: 0.54),
+                    Gradient.Stop(color: ColorValue(hex: 0xD9BC88).color, location: 0.58),
+                    Gradient.Stop(color: Brass.dark.color, location: 1),
+                ],
+                startPoint: isUpright ? .leading : .top,
+                endPoint: isUpright ? .trailing : .bottom
+            ))
+            .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+            .frame(width: size.width, height: size.height)
+            .accessibilityHidden(true)
+    }
+
+    /// Black metal in both appearances, like the glass.
+    private var blackMetal: some View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
-        shape
+        return shape
             .fill(LinearGradient(
                 colors: [ColorValue(hex: 0x6F6875).color, ColorValue(hex: 0x26222A).color],
                 startPoint: .top,
@@ -225,6 +266,7 @@ public struct FaderHandle: View {
     VStack(spacing: 30) {
         HiFiFader(value: $value, label: DesignSystemStrings.volumeLabel, valueText: text)
         HiFiFader(value: $value, light: .cover, label: DesignSystemStrings.volumeLabel, valueText: text)
+        HiFiFader(value: $value, light: .line, label: DesignSystemStrings.volumeLabel, valueText: text)
         HiFiFader(
             value: $value, light: .cover, restsInMiddle: true, label: DesignSystemStrings.balanceLabel, valueText: text
         )
