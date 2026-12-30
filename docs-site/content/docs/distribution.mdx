@@ -212,7 +212,7 @@ no-op. Two guards exist for exactly that:
   `build-macamp.sh` directly without `--app-version`.
 
 Defaults are unchanged for everyone else: a plain `build-macamp.sh`, an Xcode
-build, or CI still produces `1.1 (1)`.
+build, or CI still produces `1.2 (1)`.
 
 ### Measured (ad-hoc, model bundled)
 
@@ -521,10 +521,10 @@ different CI, or reproducing half a release by hand.
 tools/separation/fetch-and-convert-model.sh
 
 # 1. Build a Release .app. --app-version is what stamps the bundle; omit it and
-#    you ship a 1.1 (1) bundle Sparkle will never offer as an update.
+#    you ship a 1.2 (1) bundle Sparkle will never offer as an update.
 scripts/build-macamp.sh --release --app-version 1.2.3    # -> build/MacAMP.app
 APP="build/MacAMP.app"
-#    (or drive xcodebuild yourself — pass BOTH settings, or you get 1.1 (1):)
+#    (or drive xcodebuild yourself — pass BOTH settings, or you get 1.2 (1):)
 # DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 #   xcodebuild -workspace MacAMP.xcworkspace -scheme macampMac \
 #     -configuration Release -archivePath build/MacAMP.xcarchive archive \

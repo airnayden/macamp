@@ -47,7 +47,7 @@
 #
 # VERSION STAMPING (--app-version <v>)
 #   Sparkle compares the BUNDLE's version, never the .dmg file name. Without this
-#   flag the bundle keeps macOS/Project.swift's defaults, 1.1 (1) — an update that
+#   flag the bundle keeps macOS/Project.swift's defaults, 1.2 (1) — an update that
 #   would never be offered. With it:
 #       CFBundleShortVersionString <- <v>            (MARKETING_VERSION)
 #       CFBundleVersion            <- build number   (CURRENT_PROJECT_VERSION)
@@ -427,7 +427,7 @@ run_clean_slate_stage
 
 # ---------------------------------------------------------------- 4. BUILD
 # Empty unless --app-version was passed, so an un-stamped build is byte-for-byte
-# the command it has always been and keeps macOS/Project.swift's 1.1 (1).
+# the command it has always been and keeps macOS/Project.swift's 1.2 (1).
 VERSION_SETTINGS=()
 if [[ -n "${APP_VERSION}" ]]; then
     BUILD_NUMBER="$(resolve_build_number)"

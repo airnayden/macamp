@@ -99,6 +99,10 @@ MCP is a **wire format with a versioned specification** — JSON-RPC framing, ca
 
 **Cost measured, not assumed.** The `MCP` library target links only `swift-system`, `swift-log`, and `eventsource`. `swift-nio`, `swift-atomics`, and `swift-collections` appear in `Tuist/Package.resolved` because SwiftPM resolves the whole manifest, but they belong to the SDK's conformance executables and are never linked here — `otool -L` on the built app finds zero NIO images. The SDK is wired to `macampMac` only; `iOS/Project.swift` is untouched.
 
+### Phone remote (`macOS/Sources/Remote/`, `macOS/Resources/Remote/`)
+
+A second small HTTP server, off by default, on port 46115. It uses `Network.framework` and adds no dependency. Unlike the MCP server it can be reached from the network, so `RemoteReach` hangs up on any address outside the Mac's own network (and Tailscale's, when allowed), and `RemoteRouter` asks for the phone's key before it answers anything about the library. `RemotePairing` hands out the keys. Only the HTTP framing in `macOS/Sources/HTTP/` is shared with the MCP server. The page itself is plain HTML, CSS and JavaScript without a build step; its words come from `Localizable.xcstrings` through `RemoteStrings`. File paths must never appear in what the server sends.
+
 ---
 
 ## Prerequisites

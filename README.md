@@ -31,9 +31,10 @@ MacAMP plays the files on your drive, from MP3 to 24-bit FLAC and DSD, and adds 
 - **Listening stats.** A listening clock, top tracks, artists and genres, and a replay heatmap of the parts you keep going back to.
 - **Sound.** 10-band graphic EQ, parametric EQ with AutoEq headphone profiles, crossfeed, ReplayGain, gapless playback and a signal-path view.
 - **Library.** Live folder watching, instant search, smart playlists, M3U/PLS/JSPF import and export, and safe tag editing.
+- **Phone remote.** Control the music on your Mac from the browser of any phone on the same Wi-Fi: play, search, volume, equalizer and playlists. Nothing to install. Off by default.
 - **Listeners.** Separate libraries, playlists and stats per person, with an optional PIN.
 - **MCP server.** Let AI apps on your Mac, like Claude Desktop, search and play your library. Off by default.
-- **Everywhere on the Mac.** A look that is dark by night and pastel by day, keys that take the colours of the cover, a menu-bar player, media keys and Control Center.
+- **Everywhere on the Mac.** Keys that take the colours of the cover, a menu-bar player, media keys and Control Center.
 
 **Formats:** FLAC, ALAC, AAC/M4A, MP3, Opus, Ogg Vorbis, WavPack, Monkey's Audio, Musepack, WAV, AIFF, DSD (DSF/DFF) and tracker modules (MOD, XM, IT, S3M).
 
@@ -64,7 +65,7 @@ MacAMP is distributed directly, not through the App Store, and updates itself wi
 
 ## Privacy
 
-Playback, karaoke, stats and your library stay on your Mac. To fill in missing info, lyrics and album covers, MacAMP looks them up online by song, artist and album name; each has its own switch in **Settings › Online**. AI features are opt-in: with a local Ollama server nothing leaves your Mac, and with a cloud provider MacAMP shows exactly what may be shared before anything is sent. File paths, audio, artwork and lyrics are never sent to any model. Details: [AI features](https://docs.macamp.si/intelligence/).
+Playback, karaoke, stats and your library stay on your Mac. To fill in missing info, lyrics and album covers, MacAMP looks them up online by song, artist and album name; each has its own switch in **Settings › Library**. AI features are opt-in: with a local Ollama server nothing leaves your Mac, and with a cloud provider MacAMP shows exactly what may be shared before anything is sent. File paths, audio, artwork and lyrics are never sent to any model. Details: [AI features](https://docs.macamp.si/intelligence/).
 
 ## Build from source
 

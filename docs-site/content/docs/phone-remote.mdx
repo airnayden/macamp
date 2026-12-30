@@ -1,0 +1,123 @@
+---
+title: The phone remote
+description: Control the music on your Mac from the browser of any phone on the same Wi-Fi. No app to install and no account.
+---
+
+MacAMP can turn a phone into its remote control. The phone opens a page in its browser, and that page comes straight from your Mac. There is nothing to install, no account and nothing in between. **The music keeps playing on the Mac.**
+
+It works with any phone, tablet or computer that has a current browser: iPhone and Android, Safari, Chrome and Firefox.
+
+> **New in version 1.2, on the Mac.** The remote is off until you switch it on.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+<img src="/assets/remote-now.webp" alt="The remote on an iPhone: the cover, the song's wave, shuffle and repeat, playlist keys, and the glowing keys below" width={240} height={522} />
+<img src="/assets/remote-playlists.webp" alt="Playlists on the remote: six cassettes, each with a play key" width={240} height={522} />
+<img src="/assets/remote-sound.webp" alt="The equalizer on the remote: presets and ten faders" width={240} height={522} />
+</div>
+
+## Switch it on
+
+1. On the Mac, open **Settings** (**⌘,**) and choose **Phone remote**.
+2. Switch on **Control MacAMP from a phone**.
+
+The lamp says **Ready on your Wi-Fi**, with the address below it. The first time, the window **Add a phone** opens by itself.
+
+![Settings, Phone remote: the switch, the address, the phones that may use it, and the switches for staying awake and for Tailscale](/assets/mac-prefs-remote.webp)
+
+macOS may ask whether MacAMP may accept incoming connections. Choose **Allow**, or no phone can reach it.
+
+## Add a phone
+
+![Add a phone: a picture for the camera, and beside it the address and a six-digit code](/assets/mac-remote-add.webp)
+
+**With the camera.** Point the phone's camera at the picture and tap the link. The page opens and connects by itself.
+
+**By hand.** Open the address in the phone's browser, for example `living-room-mac.local:46115`, and type the six digits. If the phone can't find the name, use the address with the numbers below it. Some older Android phones need that.
+
+The code works for five minutes, for one phone, and only while the window is open. After five wrong codes no more are taken for five minutes. **New code** makes another one at once.
+
+A phone has to be added only once. After that, open the address again, or keep the page as a bookmark.
+
+## What the phone can do
+
+| Page | What is there |
+|---|---|
+| **Now** | The cover, the song and its wave (tap or drag to jump), shuffle and repeat, the favourites heart, and **+** to add the song somewhere |
+| **Up next** | Your queue and the songs that follow |
+| **Playlists** | Every playlist as a cassette. Play it, or open it and start with any song |
+| **Search** | Your whole library. Tap a song to play it, or **+** to play it next, queue it or add it to a playlist |
+| **Sound** | The equalizer: its presets and ten faders |
+
+Previous, Play, Next and the volume stay at the bottom of every page. The volume is MacAMP's own, not the Mac's.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+<img src="/assets/remote-queue.webp" alt="Up next on the remote: the songs that follow, with their covers" width={240} height={522} />
+<img src="/assets/remote-search.webp" alt="Search on the remote, with the songs it found" width={240} height={522} />
+<img src="/assets/remote-add.webp" alt="Adding a song: play next, add to queue, and the playlists with a check beside those that have it" width={240} height={522} />
+</div>
+
+**Playlist keys.** The first page has keys for up to six playlists, so one tap starts them. At first they are simply your first playlists. To choose your own, open a playlist on the phone and switch on **Quick key**. Every phone keeps its own keys.
+
+**What it can't do.** A phone can't delete, rename or create anything, edit tags, download songs or open MacAMP's settings.
+
+With [separate listeners](./settings#listeners), the phone shows the music of whoever is listening on the Mac at that moment.
+
+## It looks like your Mac
+
+The page wears the look of the Mac: neon at night, silver by day, or the [tube theme](./tube-theme). It speaks the language of the phone, as long as that is one of MacAMP's seven.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+<img src="/assets/remote-tube.webp" alt="The remote in the tube theme: the amplifier with the cover, number tubes and a lit dial" width={240} height={522} />
+<img src="/assets/remote-day.webp" alt="The remote by day, in silver" width={240} height={522} />
+</div>
+
+## Your phones
+
+**Settings > Phone remote** lists every phone you have added, and when it was last used. **Connected now** means that it has the page open. Click the **bin** beside a phone to remove it. It is cut off at once and needs a new code to come back.
+
+## When the connection drops
+
+The page finds its way back by itself: after the phone was asleep, when the Wi-Fi is back, and when MacAMP or the Mac was started again. The music on the Mac goes on without it.
+
+**Keep this Mac awake** is on at first. While music plays or a phone is connected, the Mac doesn't go to sleep by itself. Closing the lid still sends it to sleep.
+
+## Away from home, with Tailscale
+
+[Tailscale](https://tailscale.com) is a separate app that joins your own devices in a private, encrypted network, wherever they are. With it, the remote also works from outside your Wi-Fi.
+
+1. Install Tailscale on the Mac and on the phone, and sign in on both with the same account.
+2. On the Mac, switch on **Settings > Phone remote > Use it away from home**.
+3. Click **Add a phone**, choose **Away from home**, and scan the picture.
+
+A phone keeps one address. Add it with **Away from home** and it uses Tailscale at home, too. You don't need Tailscale for the remote on your own Wi-Fi.
+
+## Is it safe?
+
+- **Off at first.** Nothing listens on your network until you switch it on.
+- **Your own network only.** MacAMP hangs up on anybody who isn't on the Mac's own network, or in your Tailscale network if you allowed that.
+- **A key for every phone.** Without one, the page shows nothing about your music. The Mac keeps only a fingerprint of each key.
+- **No file locations.** The phone gets titles, covers and playlists. Where your files are is never sent, and the music itself isn't either.
+- **Not encrypted at home.** Somebody on the same Wi-Fi with the right tools could read along. Use the remote on a Wi-Fi you trust, not in a café. Through Tailscale, the connection is encrypted.
+
+This is a different thing from [External Access](./external-access), the door for AI apps on the same Mac. Each has its own switch.
+
+## If it doesn't work
+
+### The phone can't open the page
+
+- Is the phone on the **same Wi-Fi** as the Mac? Mobile data and guest networks don't work. Many guest networks keep devices apart on purpose.
+- Try the address with the **numbers**, for example `192.168.1.20:46115`.
+- Look at **System Settings > Network > Firewall** on the Mac. If it is on, MacAMP has to be allowed under **Options**.
+- A **VPN** on the phone or the Mac can hide them from each other. Switch it off for a moment.
+
+### "Another app is in the way"
+
+Another program uses port 46115, most often a second copy of MacAMP. Quit it. MacAMP tries again by itself every few seconds.
+
+### "Can't reach the Mac"
+
+The Mac is asleep, MacAMP is closed, or the remote was switched off. As soon as it is back, the page connects by itself. **Try again now** doesn't wait for that.
+
+### The phone asks for a code again
+
+It was removed on the Mac, or its browser has forgotten it. Private windows forget it when you close them, and so does clearing the browser's data. Add the phone once more.

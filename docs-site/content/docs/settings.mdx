@@ -7,7 +7,7 @@ description: All configurable options in MacAMP on macOS and iOS.
 
 Press **⌘,**, or click **Settings** at the foot of the sidebar. Settings open inside the main window. Press **Esc** or click **✕** at the top right to go back to exactly where you were.
 
-The kinds of settings stand on the left: [General](#general), [Look](#look), [Library](#library), [Playback](#playback), [Downloads](#downloads), [Karaoke](#karaoke), [Listeners](#listeners) and [Assistant](#assistant). Every change takes effect at once, unless this page says otherwise.
+The kinds of settings stand on the left: [General](#general), [Look](#look), [Library](#library), [Playback](#playback), [Downloads](#downloads), [Karaoke](#karaoke), [Listeners](#listeners), [Phone remote](#phone-remote) and [Assistant](#assistant). Every change takes effect at once, unless this page says otherwise.
 
 **Find a setting.** Type a word at the top, and MacAMP shows every setting that has to do with it, whichever kind it belongs to. Other names work too: "ReplayGain" finds **Even loudness**, "dark mode" finds **Appearance**. The [search panel](./playback#search) (**⌘F**) finds settings as well.
 
@@ -182,6 +182,21 @@ Several people can share MacAMP, each with their own music folders, favourites, 
 ![The question for a listener's PIN](/assets/mac-profile-pin.webp)
 
 ![Changing a listener: the name, the picture and the PIN](/assets/mac-profile-editor.webp)
+
+---
+
+### Phone remote
+
+Turns the browser of any phone on the same Wi-Fi into a remote control for this Mac. [The phone remote](./phone-remote) has the whole story.
+
+![Settings, Phone remote: the switch, the address, the phones that may use it, and the switches for staying awake and for Tailscale](/assets/mac-prefs-remote.webp)
+
+| Setting | What it does | Default |
+|---|---|---|
+| Control MacAMP from a phone | The main switch. The address for the phone is below it, with **Copy address** | Off |
+| Phones | The phones that may use it. **Add a phone** shows a picture for the camera and a six-digit code; the **bin** beside a phone removes it at once | None |
+| Keep this Mac awake | The Mac doesn't go to sleep by itself while music plays or a phone is connected | On |
+| Use it away from home | Lets your phones in through [Tailscale](./phone-remote#away-from-home-with-tailscale), too | Off |
 
 ---
 
