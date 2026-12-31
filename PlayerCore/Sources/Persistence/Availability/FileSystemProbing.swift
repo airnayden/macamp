@@ -63,12 +63,18 @@ public struct SystemFileSystem: FileSystemProbing {
     }
 
     public func volume(forPath path: String) -> VolumeIdentity {
+        Self.volume(forPath: path, mounted: mountedVolumeURLs())
+    }
+
+    /// - Parameter mounted: The volumes attached right now. The startup disk is always one
+    ///   of them, and every path lies below its root.
+    static func volume(forPath path: String, mounted: [URL]) -> VolumeIdentity {
         let pathComponents = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
 
         // Prefer the longest mounted volume that is an ancestor of the path.
         var bestRoot: URL?
         var bestCount = -1
-        for volumeURL in mountedVolumeURLs() {
+        for volumeURL in mounted {
             let root = volumeURL.standardizedFileURL
             let rootComponents = root.pathComponents
             guard rootComponents.count <= pathComponents.count else { continue }
@@ -79,21 +85,30 @@ public struct SystemFileSystem: FileSystemProbing {
             }
         }
 
-        if let root = bestRoot {
-            return VolumeIdentity(root: root, isExternal: Self.isExternalVolume(root), isMounted: true)
-        }
-
         // Not mounted: derive the mount root from the /Volumes/<name> convention
-        // so an offline external drive is still recognised as external.
-        if pathComponents.count >= 3, pathComponents[1] == "Volumes" {
-            let root = URL(fileURLWithPath: "/Volumes/\(pathComponents[2])").standardizedFileURL
+        // so an offline external drive is still recognised as external. Asked before
+        // the startup disk gets to answer: it holds /Volumes too, and would claim the
+        // songs of every unplugged drive as its own, deleted ones.
+        if bestCount <= 1, let root = offlineMountPoint(pathComponents) {
             return VolumeIdentity(root: root, isExternal: true, isMounted: false)
+        }
+        if let root = bestRoot {
+            return VolumeIdentity(root: root, isExternal: isExternalVolume(root), isMounted: true)
         }
         return VolumeIdentity(
             root: URL(fileURLWithPath: "/").standardizedFileURL,
             isExternal: false,
             isMounted: true
         )
+    }
+
+    /// Where the drive of a path below `/Volumes` would be mounted. The startup disk stands
+    /// there under its own name as well, as a link to `/`, and is never offline.
+    private static func offlineMountPoint(_ pathComponents: [String]) -> URL? {
+        guard pathComponents.count >= 3, pathComponents[1] == "Volumes" else { return nil }
+        let path = "/Volumes/\(pathComponents[2])"
+        guard (try? FileManager.default.destinationOfSymbolicLink(atPath: path)) == nil else { return nil }
+        return URL(fileURLWithPath: path).standardizedFileURL
     }
 
     private static func isExternalVolume(_ root: URL) -> Bool {
