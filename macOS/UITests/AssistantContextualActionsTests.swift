@@ -49,15 +49,15 @@ extension AssistantFlowTests {
         snap("contextual-more-like-this-proposal")
     }
 
-    /// The plan's failure path. A track whose file is gone still SHOWS the item — so
+    /// The plan's failure path. A track whose file is out of reach still SHOWS the item — so
     /// the listener can see why — but cannot be clicked, and no proposal is produced.
     func testMoreLikeThisIsDisabledForAMissingTrack() {
         launchWithContextualFixture()
         rightClickTrack("Vanished Echo")
 
         let action = menuItem("More Like “Vanished Echo”")
-        XCTAssertTrue(action.waitForExistence(timeout: 15), "the item stays visible for a missing track")
-        XCTAssertFalse(action.isEnabled, "but a missing file cannot seed a mix")
+        XCTAssertTrue(action.waitForExistence(timeout: 15), "the item stays visible for a track out of reach")
+        XCTAssertFalse(action.isEnabled, "but a file out of reach cannot seed a mix")
         XCTAssertFalse(element("assistant.proposalList").exists, "and no proposal may have been produced")
         snap("contextual-more-like-this-missing")
     }

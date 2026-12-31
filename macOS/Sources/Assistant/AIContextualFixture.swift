@@ -24,15 +24,15 @@ import Persistence
         static let environmentKey = "UITEST_SEED_AI_CONTEXT"
         /// The playlist the "Organize…" tests drive.
         static let playlistName = "Fixture Mix"
-        /// A track whose file is gone, so the unavailable-seed path is reachable.
+        /// A track whose file is out of reach, so the unavailable-seed path is reachable.
         static let missingTrackTitle = "Vanished Echo"
         /// A SECOND library row for the first fixture recording. Its title differs
         /// only in case, which ``SortKey`` folds away, so the duplicate pass groups
         /// the two while XCUITest can still address each row by its own label.
         static let duplicateTrackTitle = "AURORA ANTHEM"
 
-        /// Gives the existing fixture tracks a real artist row, adds one `missing`
-        /// track and one duplicate recording, and builds a playlist holding the
+        /// Gives the existing fixture tracks a real artist row, adds one track
+        /// that cannot be played and one duplicate recording, and builds a playlist holding the
         /// duplicate alongside the original.
         static func seed(into database: AppDatabase) throws {
             try database.writer.write { db in
@@ -44,7 +44,7 @@ import Persistence
                     track.artistId = artistId
                     try track.update(db)
                 }
-                try insertMissingTrack(artistId: artistId, into: db)
+                try insertUnreachableTrack(artistId: artistId, into: db)
                 let duplicateId = try insertDuplicateTrack(of: present.first, artistId: artistId, into: db)
                 let trailing = duplicateId.map { [$0] } ?? []
                 try insertPlaylist(membership: present.compactMap(\.id) + trailing, into: db)
@@ -60,8 +60,11 @@ import Persistence
             into db: Database
         ) throws -> Int64? {
             guard let original else { return nil }
+            let filePath = "\(original.filePath).duplicate.mp3"
+            // The check at launch takes songs without a file out of the library.
+            FileManager.default.createFile(atPath: filePath, contents: Data())
             var record = TrackRecord(
-                filePath: "\(original.filePath).duplicate.mp3",
+                filePath: filePath,
                 title: duplicateTrackTitle,
                 sortTitle: "zzz \(duplicateTrackTitle.lowercased())",
                 artistName: original.artistName,
@@ -73,17 +76,17 @@ import Persistence
             return record.id
         }
 
-        /// No file is created for it: `availability` is the column the UI reads, and
-        /// a row pointing at a path that does not exist is exactly the state the
-        /// availability reconciler leaves behind when media vanishes.
-        private static func insertMissingTrack(artistId: Int64, into db: Database) throws {
+        /// On a drive that is not plugged in. A song whose file is plainly gone leaves the
+        /// library as soon as the app checks it at launch; this one stays, and cannot be
+        /// played either.
+        private static func insertUnreachableTrack(artistId: Int64, into db: Database) throws {
             var record = TrackRecord(
-                filePath: "/nonexistent/\(missingTrackTitle).mp3",
+                filePath: "/Volumes/MacAMP UI Test Drive/\(missingTrackTitle).mp3",
                 title: missingTrackTitle,
                 sortTitle: missingTrackTitle.lowercased(),
                 artistName: "Fixture Artist",
                 duration: 90,
-                availability: .missing
+                availability: .externalOffline
             )
             record.artistId = artistId
             try record.insert(db)

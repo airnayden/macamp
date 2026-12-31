@@ -72,9 +72,7 @@ final class SmokeTests: XCTestCase {
     /// The album's tab is only there while an album is picked, and the queue has a screen of
     /// its own.
     func testRightPanelShowsLyricsAndTheSong() {
-        let picker = app.descendants(matching: .any)
-            .matching(identifier: "rightPanel.tabPicker").firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 30))
+        app.openSidePanel()
         for (tab, isThere) in ["lyrics": true, "about": true, "album": false, "queue": false] {
             let element = app.descendants(matching: .any)
                 .matching(identifier: "rightPanel.tab.\(tab)").firstMatch
@@ -83,16 +81,13 @@ final class SmokeTests: XCTestCase {
     }
 
     /// The button moves to the edge of the window while the panel is closed.
-    func testRightPanelClosesAndOpensAgain() {
-        let picker = app.descendants(matching: .any)
-            .matching(identifier: "rightPanel.tabPicker").firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 30))
-        let button = app.buttons["rightPanel.toggle"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        button.click()
-        XCTAssertTrue(picker.waitForNonExistence(timeout: 10))
-        button.click()
-        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+    @MainActor
+    func testRightPanelClosesAndOpensAgain() throws {
+        app.openSidePanel()
+        try XCTUnwrap(app.sidePanelButton).click()
+        XCTAssertTrue(app.sidePanelTabs.waitForNonExistence(timeout: 10))
+        try XCTUnwrap(app.sidePanelButton).click()
+        XCTAssertTrue(app.sidePanelTabs.waitForExistence(timeout: 10))
     }
 
     func testPlayerBarExists() {

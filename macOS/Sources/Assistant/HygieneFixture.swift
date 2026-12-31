@@ -71,8 +71,11 @@ import Persistence
             into db: Database
         ) throws -> Int64? {
             guard let original else { return nil }
+            let filePath = "\(original.filePath).hygiene-duplicate.mp3"
+            // The check at launch takes songs without a file out of the library.
+            FileManager.default.createFile(atPath: filePath, contents: Data())
             var record = TrackRecord(
-                filePath: "\(original.filePath).hygiene-duplicate.mp3",
+                filePath: filePath,
                 title: duplicateTrackTitle,
                 sortTitle: "zzz \(duplicateTrackTitle.lowercased())",
                 artistName: original.artistName,

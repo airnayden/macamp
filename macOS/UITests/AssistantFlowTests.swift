@@ -145,7 +145,7 @@ final class AssistantFlowTests: XCTestCase {
                 + "must NOT restore into the assistant pane"
         )
         XCTAssertTrue(
-            app.staticTexts["Aurora Anthem"].exists,
+            app.staticTexts["Aurora Anthem"].waitForExistence(timeout: 15),
             "the relaunch should restore the default destination it fell back to"
         )
         snap("assistant-fallback-persisted")

@@ -103,6 +103,8 @@ final class DownloadsFlowTests: XCTestCase {
         let play = app.buttons["library.playAll"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 30))
         play.click()
+        // After the click: over the list, the panel would cover the key.
+        app.openSidePanel()
 
         XCTAssertTrue(element("lyrics.fetch.progress").waitForExistence(timeout: 5))
         addCapture("Lyrics fetch in progress")
