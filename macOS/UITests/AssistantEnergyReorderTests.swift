@@ -164,6 +164,7 @@ private extension AssistantFlowTests {
     func rightClickPlaylistRow(_ name: String = "Fixture Mix") {
         let row = app.staticTexts[name]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the fixture playlist should be listed in the sidebar")
+        app.scrollSidebar(to: row)
         row.rightClick()
     }
 

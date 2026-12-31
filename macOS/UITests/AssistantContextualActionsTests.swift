@@ -107,8 +107,10 @@ extension AssistantFlowTests {
             element("assistant.proposalList").waitForExistence(timeout: 30),
             "the duplicate the fixture playlist lists twice should open a proposal"
         )
+        // With its artist, as the panel writes it. The name alone is in the list beside it too.
         XCTAssertTrue(
-            app.staticTexts["AURORA ANTHEM"].waitForExistence(timeout: 15),
+            app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "AURORA ANTHEM —")).firstMatch
+                .waitForExistence(timeout: 15),
             "the preview should name the redundant entry it would drop"
         )
         XCTAssertTrue(element("assistant.discardButton").exists, "reviewable, and discardable, before anything changes")
@@ -214,12 +216,14 @@ private extension AssistantFlowTests {
     func rightClickSidebarPlaylist(_ name: String = "Fixture Mix") {
         let row = app.staticTexts[name]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the fixture playlist should be listed in the sidebar")
+        app.scrollSidebar(to: row)
         row.rightClick()
     }
 
     func openFixturePlaylist() {
         let row = app.staticTexts["Fixture Mix"]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the fixture playlist should be listed in the sidebar")
+        app.scrollSidebar(to: row)
         row.click()
         XCTAssertTrue(
             app.staticTexts["Zephyr Waltz"].waitForExistence(timeout: 15),

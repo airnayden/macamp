@@ -84,6 +84,7 @@ final class NowPlayingFlowTests: XCTestCase {
     }
 
     /// Every seeded album holds one song of the same name, by an artist of its own.
+    @MainActor
     func testTheArtistAndTheAlbumOpenTheirPages() {
         launch(seeds: ["UITEST_SEED_ALBUM_GRID"], showing: "Album 001")
         app.staticTexts["Album 001"].firstMatch.doubleClick()
@@ -96,7 +97,8 @@ final class NowPlayingFlowTests: XCTestCase {
         // An album is picked on the page when the next artist is asked for.
         album("Album 001").click()
         XCTAssertTrue(says("Album 001", "album.title"), "its songs show beside the page")
-        XCTAssertTrue(element("artist.name").exists, "which stays")
+        app.uncoverThePage()
+        XCTAssertTrue(element("artist.name").waitForExistence(timeout: 5), "which stays")
         app.buttons["Next track"].firstMatch.click()
         openPlayer()
         XCTAssertTrue(titleSays("Album 002"))
@@ -111,9 +113,10 @@ final class NowPlayingFlowTests: XCTestCase {
         openPlayer()
         element("nowPlaying.album").click()
         XCTAssertTrue(element("nowPlaying.screen").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(element("albums.view").waitForExistence(timeout: 5))
         XCTAssertTrue(says("Album 002", "album.title"))
         capture("The album among all albums")
+        app.uncoverThePage()
+        XCTAssertTrue(element("albums.view").waitForExistence(timeout: 5))
     }
 
     func testNightDrivePutsItsControlsAwayAndBringsThemBack() {
