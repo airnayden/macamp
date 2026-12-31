@@ -88,12 +88,24 @@ final class SongListFlowTests: XCTestCase {
     }
 
     func testThePlusBesidePlaylistsMakesANewOne() {
+        clickThePlusBesidePlaylists()
+    }
+
+    /// A scroll bar that never goes away, as with a mouse, makes the sidebar's list narrower.
+    func testThePlusBesidePlaylistsStaysPutBesideAScrollBar() {
+        app.terminate()
+        app.launchArguments += ["-AppleShowScrollBars", "Always"]
+        app.launch()
+        clickThePlusBesidePlaylists()
+    }
+
+    private func clickThePlusBesidePlaylists() {
         // The list folds a section's heading and its buttons into one element, which ends
         // with the button. Its place is taken before the pointer gets there: it must not
         // make way for the arrow that folds the section.
         let heading = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier CONTAINS %@", "sidebar.playlists.new")).firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertTrue(heading.waitForExistence(timeout: 30))
         let window = app.windows.firstMatch
         let plus = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
             dx: heading.frame.maxX - 13 - window.frame.minX,

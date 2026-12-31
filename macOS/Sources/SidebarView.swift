@@ -18,6 +18,7 @@ struct SidebarView: View {
     @State private var renameText = ""
     @State private var deleteTarget: PlaylistRecord?
     @State private var listEdge = SidebarMetrics.edgeWithChevrons
+    @State private var rowEnd = WindowPanes.sidebarWidth - SidebarMetrics.rowEdge - SidebarMetrics.trailingGutter
 
     private nonisolated static let listSpace = "sidebar.list"
 
@@ -116,7 +117,7 @@ struct SidebarView: View {
                         .accessibilityIdentifier("sidebar.playlists.new")
                 }
                 .padding(.trailing, SidebarMetrics.headerInset)
-                .headerWithButtons()
+                .headerWithButtons(rowEnd: rowEnd)
                 .accessibilityElement(children: .contain)
             }
             Section(isExpanded: expansionBinding(.folders)) {
@@ -227,7 +228,7 @@ struct SidebarView: View {
             .accessibilityIdentifier("sidebar.folders.add")
         }
         .padding(.trailing, SidebarMetrics.headerInset)
-        .headerWithButtons()
+        .headerWithButtons(rowEnd: rowEnd)
         .accessibilityElement(children: .contain)
     }
 
@@ -241,6 +242,7 @@ struct SidebarView: View {
             dropTarget: destination.dropTarget
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.listSpace)).minX } action: { listEdge = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.listSpace)).maxX } action: { rowEnd = $0 }
         .bareSidebarRow()
         .tag(destination)
         .accessibilityIdentifier("sidebar.row.\(section.rawValue)")

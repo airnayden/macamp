@@ -22,9 +22,15 @@ enum SidebarMetrics {
     static let trailingGutter: CGFloat = 4
     /// Section names stand over the icons of their rows.
     static let headerInset: CGFloat = 8
-    /// What is left of a section's line while the pointer is over it: the system then puts
-    /// its fold arrow at the end.
-    static let headerWidthBesideArrow: CGFloat = 184
+    /// What a section's line cannot use of the way to the end of the rows while the pointer
+    /// is over it: where it starts, and the fold arrow the system then puts at its end.
+    static let headerRoomForArrow: CGFloat = 24
+
+    /// - Parameter rowEnd: where the rows of the list end. A scroll bar that is always
+    ///   there moves it in.
+    static func headerWidth(rowEnd: CGFloat) -> CGFloat {
+        max(0, rowEnd - headerRoomForArrow)
+    }
 }
 
 extension EnvironmentValues {
@@ -35,7 +41,7 @@ extension EnvironmentValues {
 extension View {
     /// Keeps the buttons of a section's line where they are when the fold arrow comes up.
     /// They would make way for it, and a click meant for one would fold the section.
-    func headerWithButtons() -> some View {
-        frame(maxWidth: SidebarMetrics.headerWidthBesideArrow, alignment: .leading)
+    func headerWithButtons(rowEnd: CGFloat) -> some View {
+        frame(maxWidth: SidebarMetrics.headerWidth(rowEnd: rowEnd), alignment: .leading)
     }
 }

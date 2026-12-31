@@ -41,13 +41,19 @@ struct PaneSplit<Screen: View, Front: View, Sidebar: View, Panel: View>: View {
         Stand(panes: panes, hasFront: hasFront)
     }
 
+    /// A pane lies over the content, and a click beside it only closes that pane. Nor may
+    /// VoiceOver find what is behind it, in place of the pane's own buttons.
+    private var isUnderPane: Bool {
+        panes.isSidebarOverContent || panes.isPanelOverContent
+    }
+
     var body: some View {
         let stand = stand ?? goal
         ZStack(alignment: .leading) {
             screen
                 .opacity(stand.hasFront ? 0 : 1)
                 .allowsHitTesting(!hasFront)
-                .hiddenFromAssistants(while: hasFront)
+                .hiddenFromAssistants(while: hasFront || isUnderPane)
                 // Nor may the keys reach a list nobody sees.
                 .disabled(hasFront)
                 .padding(.leading, screenPanes.leading)
@@ -56,11 +62,12 @@ struct PaneSplit<Screen: View, Front: View, Sidebar: View, Panel: View>: View {
             front
                 .opacity(stand.hasFront ? 1 : 0)
                 .allowsHitTesting(hasFront)
+                .hiddenFromAssistants(while: isUnderPane)
                 // Never the panel: `panes` leaves it out for as long as this is up, and
                 // making room for it on the way out would be work for nothing.
                 .padding(.leading, panes.leading)
                 .clipShape(BetweenPanes(stand.panes))
-            if panes.isSidebarOverContent || panes.isPanelOverContent {
+            if isUnderPane {
                 Color.black.opacity(0.001)
                     .onTapGesture(perform: onTapBeside)
                     .accessibilityHidden(true)
