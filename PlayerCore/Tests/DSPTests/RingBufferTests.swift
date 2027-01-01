@@ -63,6 +63,15 @@ struct RingBufferTests {
         #expect(output == [12, 13, 14, 15, 16, 17, 18, 19])
     }
 
+    @Test func aBlockLongerThanTheRingKeepsItsEnd() {
+        let ring = SPSCRingBuffer(capacity: 8)
+        writeSamples(ring, [100, 101, 102])
+        writeSamples(ring, (0 ..< 20).map { Float($0) })
+        #expect(peekLatest(ring, count: 8) == [12, 13, 14, 15, 16, 17, 18, 19])
+        writeSamples(ring, [20, 21])
+        #expect(readSamples(ring, count: 8) == [14, 15, 16, 17, 18, 19, 20, 21])
+    }
+
     @Test func underrunReturnsAvailable() {
         let ring = SPSCRingBuffer(capacity: 64)
         writeSamples(ring, (0 ..< 4).map { Float($0) })

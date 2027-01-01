@@ -38,21 +38,25 @@ final class SPSCRingBuffer: @unchecked Sendable {
 
     /// Producer path. Copies `count` samples into the ring with wraparound.
     /// Zero heap allocation or waiting. Drops this block if a consumer owns the
-    /// storage; only accepted samples advance `writeCount`. `count` must not
-    /// exceed `capacity`.
+    /// storage; only accepted samples advance `writeCount`.
+    ///
+    /// Of a block longer than the ring only the end is kept, which is what would
+    /// be left of it anyway. The system decides how long a block is, not the
+    /// caller, so no length may be a reason to stop the process.
     func write(_ ptr: UnsafePointer<Float>, count: Int) {
-        precondition(count <= capacity, "write count exceeds capacity")
         guard let base = storage.baseAddress, count > 0 else { return }
         guard access.tryAcquire() else { return }
         defer { access.release() }
+        let kept = min(count, capacity)
+        let source = ptr + (count - kept)
         let start = producerCursor & mask
-        let firstChunk = min(count, capacity - start)
-        memcpy(base + start, ptr, firstChunk * MemoryLayout<Float>.size)
-        if count > firstChunk {
-            memcpy(base, ptr + firstChunk, (count - firstChunk) * MemoryLayout<Float>.size)
+        let firstChunk = min(kept, capacity - start)
+        memcpy(base + start, source, firstChunk * MemoryLayout<Float>.size)
+        if kept > firstChunk {
+            memcpy(base, source + firstChunk, (kept - firstChunk) * MemoryLayout<Float>.size)
         }
-        producerCursor += count
-        writeIndex.add(count)
+        producerCursor += kept
+        writeIndex.add(kept)
     }
 
     // MARK: Consumer

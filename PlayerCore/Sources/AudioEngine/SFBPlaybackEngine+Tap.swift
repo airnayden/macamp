@@ -13,14 +13,12 @@ import AVFAudio
 import DSP
 
 extension SFBPlaybackEngine {
-    /// Frames requested per tap callback — the visualizer's DELIVERY latency.
-    ///
-    /// Core Audio fills a whole tap buffer before invoking the closure, so this
-    /// value is the floor on how long a transient waits before it even reaches
-    /// the ring: 4096 frames ≈ 93 ms at 44.1 kHz, 1024 ≈ 23 ms. The ring
-    /// (16384) and the analyzer's 4096-sample FFT read are deliberately
-    /// UNCHANGED — a smaller request only makes the history the analyzer peeks
-    /// fresher. The 4× callback rate costs nothing: the tap body is two memcpys.
+    /// Frames REQUESTED per tap callback. The system is free to deliver another
+    /// number, and does: measured on macOS 26.5, a tap gets 100 ms at a time
+    /// whatever was asked for — 4410 frames at 44.1 kHz, 19 200 at 192 kHz, 35 280
+    /// at the 352.8 kHz a DSD64 file plays at. Nothing behind the tap may rely on
+    /// this number as an upper bound; a block longer than the ring (16384) keeps
+    /// its newest samples.
     nonisolated static let tapBufferSize: AVAudioFrameCount = 1024
 
     /// Installs the POST-EQ tap on `node`, replacing any existing tap.
